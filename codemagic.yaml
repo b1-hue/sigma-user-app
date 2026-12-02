@@ -4,7 +4,7 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 90
     environment:
-      flutter: 3.27.4
+      flutter: stable
       java: 17
       ndk: 28.2.13676358
       vars:
