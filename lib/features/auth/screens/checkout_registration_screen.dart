@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -7,7 +8,7 @@ import 'package:flutter_sixvalley_ecommerce/features/auth/controllers/auth_contr
 import 'package:flutter_sixvalley_ecommerce/features/auth/widgets/checkout_registration_form.dart';
 import 'package:flutter_sixvalley_ecommerce/features/cart/controllers/cart_controller.dart';
 import 'package:flutter_sixvalley_ecommerce/helper/route_healper.dart';
-import 'package:flutter_sixvalley_ecommerce/features/auth/widgets/required_registration_policy_links.dart';
+import 'package:flutter_sixvalley_ecommerce/theme/sigma_care_tokens.dart';
 
 class CheckoutRegistrationScreen extends StatefulWidget {
   final bool resumeCheckoutRoute;
@@ -91,9 +92,13 @@ class _CheckoutRegistrationScreenState
         }
       }
     } catch (error) {
-      if (mounted)
-        setState(() => _error =
-            'تعذر إنشاء الحساب. تحقق من البيانات والاتصال. إذا كان الرقم مسجلًا، سجّل الدخول.');
+      final status = error is DioException ? error.response?.statusCode : null;
+      final message = error is DioException && error.response == null
+          ? 'تعذّر الاتصال. تأكد من الإنترنت وحاول مرة أخرى.'
+          : status == 422 || status == 409
+              ? 'تعذّر إنشاء الحساب. راجع بياناتك، أو سجّل الدخول إن كان لديك حساب.'
+              : 'حدث خطأ غير متوقع. حاول مرة أخرى.';
+      if (mounted) setState(() => _error = message);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -101,27 +106,29 @@ class _CheckoutRegistrationScreenState
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('إكمال الشراء')),
+        backgroundColor: SigmaCare.page,
+        appBar: AppBar(
+            backgroundColor: SigmaCare.page,
+            elevation: 0,
+            scrolledUnderElevation: 0),
         body: SafeArea(
             child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
                 child: AutofillGroup(
-                    child: Column(children: [
-                  CheckoutRegistrationForm(
-                    busy: _busy || !_policiesReady || _accountCreated,
-                    error: _error,
-                    onSubmit: _register,
-                    onLogin: () {
-                      final cart = context.read<CartController>();
-                      RouterHelper.getLoginRoute(
-                          action: RouteAction.push,
-                          fromPage: RouterHelper.cartScreen,
-                          onLoginSuccess: () async {
-                            await cart.mergeGuestCart();
-                          });
-                    },
-                  ),
-                  RequiredRegistrationPolicyLinks(policies: _policies),
-                ])))),
+                    child: CheckoutRegistrationForm(
+                  busy: _busy || !_policiesReady || _accountCreated,
+                  error: _error,
+                  policies: _policies,
+                  onSubmit: _register,
+                  onLogin: () {
+                    final cart = context.read<CartController>();
+                    RouterHelper.getLoginRoute(
+                        action: RouteAction.push,
+                        fromPage: RouterHelper.cartScreen,
+                        onLoginSuccess: () async {
+                          await cart.mergeGuestCart();
+                        });
+                  },
+                )))),
       );
 }
