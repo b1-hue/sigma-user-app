@@ -4,12 +4,35 @@ class ErrorResponse {
   ErrorResponse({this.errors});
 
   ErrorResponse.fromJson(Map<String, dynamic> json) {
-    if (json['errors'] != null) {
-      errors = <Errors>[];
-      json['errors'].forEach((v) {
-        errors!.add(Errors.fromJson(v));
+    final items = <Errors>[];
+    void add(Object? code, Object? message) {
+      if (message is String && message.trim().isNotEmpty) {
+        items.add(Errors(code: code?.toString(), message: message));
+      }
+    }
+
+    final errorsData = json['errors'];
+    if (errorsData is List) {
+      for (final item in errorsData) {
+        if (item is Map) {
+          add(item['code'], item['message']);
+        } else {
+          add(null, item);
+        }
+      }
+    } else if (errorsData is Map) {
+      errorsData.forEach((key, value) {
+        if (value is List) {
+          for (final message in value) {
+            add(key, message);
+          }
+        } else {
+          add(key, value);
+        }
       });
     }
+    if (items.isEmpty) add(null, json['message']);
+    errors = items;
   }
 
 }

@@ -80,11 +80,6 @@ class OrderDetailsController with ChangeNotifier {
         _orderDetails!.add(orderDetailsModel);
       });
     }
-    if (_orderDetails != null) {
-      for (var order in _orderDetails!) {
-        print("ID: ${order.orderId}, Price: ${order.price}");
-      }
-    }
     notifyListeners();
     return apiResponse;
   }
