@@ -58,47 +58,70 @@ class _DeleteAccountBottomSheetState extends State<DeleteAccountBottomSheet> {
     });
     final dio = di.sl<DioClient>();
     try {
-      if (_stage == 1) {
-        final response =
-            await dio.post('$_base/begin', data: {'password': _password.text});
-        if (!mounted) return;
-        final data = response.data;
-        final token = data is Map ? data['flow_token'] : null;
-        if (token is! String || token.length != 64) {
-          throw StateError('Invalid account deletion flow token');
-        }
-        _token = token;
-        _password.clear();
-        setState(() {
-          _stage = 2;
-          _hidden = true;
-        });
-      } else if (_stage == 2) {
-        await dio.post('$_base/reason',
-            data: {'flow_token': _token, 'reason': _reason.text.trim()});
-        if (!mounted) return;
-        setState(() => _stage = 3);
-      } else {
-        final response = await dio.post('$_base/finish', data: {
-          'flow_token': _token,
-          'password': _password.text,
-          'confirmation': true,
-        });
-        if (response.data is! Map || response.data['deleted'] != true) {
-          throw StateError('Deletion was not confirmed');
-        }
-        if (!mounted) return;
-        await Provider.of<AuthController>(context, listen: false)
-            .clearSharedData();
-        if (mounted) {
-          RouterHelper.getLoginRoute(
-              action: RouteAction.pushNamedAndRemoveUntil);
-        }
+      switch (_stage) {
+        case 1:
+          await _begin(dio);
+          break;
+        case 2:
+          await _submitReason(dio);
+          break;
+        case 3:
+          await _finish(dio);
+          break;
+        default:
+          throw StateError('Invalid deletion stage');
       }
     } catch (e) {
       if (mounted) setState(() => _error = _message(e));
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _begin(DioClient dio) async {
+    final response = await dio.post('$_base/begin',
+        data: {'password': _password.text});
+    if (!mounted) return;
+    final data = response.data;
+    final token = data is Map ? data['flow_token'] : null;
+    if (token is! String || token.length != 64) {
+      throw StateError('Invalid account deletion flow token');
+    }
+    _token = token;
+    _password.clear();
+    setState(() {
+      _stage = 2;
+      _hidden = true;
+    });
+  }
+
+  Future<void> _submitReason(DioClient dio) async {
+    await dio.post('$_base/reason',
+        data: {'flow_token': _token, 'reason': _reason.text.trim()});
+    if (mounted) setState(() => _stage = 3);
+  }
+
+  Future<void> _finish(DioClient dio) async {
+    final auth = context.read<AuthController>();
+    final session = auth.getUserToken();
+    final response = await dio.post('$_base/finish', data: {
+      'flow_token': _token,
+      'password': _password.text,
+      'confirmation': true,
+    });
+    if (response.data is! Map || response.data['deleted'] != true) {
+      throw StateError('Deletion was not confirmed');
+    }
+    if (auth.getUserToken() != session) return;
+    final cleared = await Future.wait([
+      auth.clearSharedData(),
+      auth.clearUserEmailAndPassword(),
+    ]);
+    if (cleared.contains(false)) {
+      throw StateError('Could not clear deleted account data');
+    }
+    if (mounted && auth.getUserToken().isEmpty) {
+      RouterHelper.getLoginRoute(action: RouteAction.pushNamedAndRemoveUntil);
     }
   }
 
