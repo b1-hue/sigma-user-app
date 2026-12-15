@@ -1,3 +1,4 @@
+import 'package:flutter_sixvalley_ecommerce/helper/payment_proof.dart';
 import 'package:flutter_sixvalley_ecommerce/helper/price_converter.dart';
 import 'package:flutter_sixvalley_ecommerce/helper/egypt_phone_helper.dart';
 import 'dart:math';
@@ -64,7 +65,7 @@ class _OrderPaymentRetryScreenState extends State<OrderPaymentRetryScreen> {
             'sender_phone': EgyptPhoneHelper.normalizeLocal(senderPhone.text),
             'sender_name': senderName.text.trim(),
             'payment_proof':
-                await MultipartFile.fromFile(proof!.path, filename: proof!.name)
+                await paymentProofPart(proof!)
           }));
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {

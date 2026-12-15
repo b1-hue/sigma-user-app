@@ -1,3 +1,4 @@
+import 'package:flutter_sixvalley_ecommerce/helper/payment_proof.dart';
 import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -64,8 +65,7 @@ class _OrderOfflinePaymentScreenState extends State<OrderOfflinePaymentScreen> {
               'sender_phone': EgyptPhoneHelper.normalizeLocal(phone.text),
               'sender_name': name.text.trim()
             }))),
-            'payment_proof': await MultipartFile.fromFile(proof!.path,
-                filename: proof!.name),
+            'payment_proof': await paymentProofPart(proof!),
           }));
       if (!mounted) return;
       await context

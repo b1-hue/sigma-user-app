@@ -1,6 +1,7 @@
+import 'package:flutter_sixvalley_ecommerce/helper/payment_proof.dart';
 import 'package:flutter_sixvalley_ecommerce/helper/egypt_phone_helper.dart';
 import 'package:flutter/material.dart';
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_sixvalley_ecommerce/common/basewidget/custom_button_widget.dart';
 import 'package:flutter_sixvalley_ecommerce/common/basewidget/sigma_responsive_content.dart';
@@ -39,7 +40,16 @@ class _OfflinePaymentScreenState extends State<OfflinePaymentScreen> {
   final TextEditingController senderIdentifierController =
       TextEditingController();
   final GlobalKey<FormState> offlineFormKey = GlobalKey<FormState>();
-  File? _pickedImage;
+  XFile? _pickedImage;
+  Uint8List? _preview;
+
+  @override
+  void dispose() {
+    paymentController.dispose();
+    senderNameController.dispose();
+    senderIdentifierController.dispose();
+    super.dispose();
+  }
 
   int _senderIdentifierIndex(CheckoutController checkout) =>
       checkout.keyList.indexWhere((key) =>
@@ -61,28 +71,37 @@ class _OfflinePaymentScreenState extends State<OfflinePaymentScreen> {
         .trim();
   }
 
+  void _showProofError(String key) {
+    ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(getTranslated(key, context)!)));
+  }
+
   Future<void> _pickPaymentProof(BuildContext context,
       CheckoutController checkout, int? fieldIndex) async {
-    final image = await ImagePicker()
-        .pickImage(source: ImageSource.gallery, imageQuality: 75);
-    if (image == null) return;
-    final file = File(image.path);
-    final extension = image.path.split('.').last.toLowerCase();
-    final validType = const ['jpg', 'jpeg', 'png', 'webp'].contains(extension);
-    final validSize = await file.length() <= 5 * 1024 * 1024;
-    if (!mounted || !context.mounted) return;
-    if (!validType || !validSize) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(getTranslated(
-                validType
-                    ? 'wallet_proof_too_large'
-                    : 'wallet_proof_invalid_type',
-                context) ??
-            ''),
-      ));
+    late final XFile image;
+    try {
+      final picked = await ImagePicker()
+          .pickImage(source: ImageSource.gallery, imageQuality: 75);
+      if (picked == null || !mounted) return;
+      image = picked;
+      if (!hasPaymentProofExtension(image.name)) {
+        _showProofError('wallet_proof_invalid_type');
+        return;
+      }
+      final preview = await readPaymentProof(image);
+      if (!mounted) return;
+      setState(() {
+        _pickedImage = image;
+        _preview = preview;
+      });
+    } on FormatException {
+      if (mounted) _showProofError('wallet_proof_too_large');
+      return;
+    } catch (error) {
+      debugPrint('Receipt selection failed (${error.runtimeType})');
+      if (mounted) _showProofError('wallet_proof_invalid_format');
       return;
     }
-    setState(() => _pickedImage = file);
     if (fieldIndex != null &&
         fieldIndex < checkout.inputFieldControllerList.length) {
       checkout.inputFieldControllerList[fieldIndex].text = image.path;
@@ -179,8 +198,8 @@ class _OfflinePaymentScreenState extends State<OfflinePaymentScreen> {
                                                 child: ClipRRect(
                                                   borderRadius:
                                                       BorderRadius.circular(12),
-                                                  child: Image.file(
-                                                      _pickedImage!,
+                                                  child: Image.memory(
+                                                      _preview!,
                                                       height: 140,
                                                       width: double.infinity,
                                                       fit: BoxFit.cover),
@@ -251,8 +270,8 @@ class _OfflinePaymentScreenState extends State<OfflinePaymentScreen> {
                                                         borderRadius: BorderRadius
                                                             .circular(Dimensions
                                                                 .paddingSizeSmall),
-                                                        child: Image.file(
-                                                            _pickedImage!,
+                                                        child: Image.memory(
+                                                            _preview!,
                                                             fit: BoxFit.cover),
                                                       )
                                                     : Column(

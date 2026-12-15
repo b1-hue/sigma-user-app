@@ -1,3 +1,5 @@
+import 'package:image_picker/image_picker.dart';
+import 'package:flutter_sixvalley_ecommerce/helper/payment_proof.dart';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_sixvalley_ecommerce/data/datasource/remote/dio/dio_client.dart';
@@ -75,8 +77,8 @@ class CheckoutRepository implements CheckoutRepositoryInterface{
       if (imagePath != null && imagePath.isNotEmpty) {
         formData.files.add(MapEntry(
           'payment_proof', // الكي المطلوب والمدعوم في خادم الأدمن لاستقبال الصورة
-          await MultipartFile.fromFile(
-            imagePath,
+          await paymentProofPart(
+            XFile(imagePath),
             filename: 'payment_screenshot.jpg',
           ),
         ));
