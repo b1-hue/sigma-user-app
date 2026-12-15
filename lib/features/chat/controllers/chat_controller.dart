@@ -529,7 +529,7 @@ class ChatController extends ChangeNotifier {
     );
 
     if (kDebugMode) {
-      print('-----task-----${task != null} || $openFileUrl');
+      print('Chat attachment or message processed');
     }
 
     if(task !=null){

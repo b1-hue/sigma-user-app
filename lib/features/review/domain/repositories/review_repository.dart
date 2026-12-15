@@ -49,7 +49,7 @@ class ReviewRepository implements ReviewRepositoryInterface{
         '_method' : "put",
         'rating': reviewBody.rating!});
     }else{
-      log("----repo===>${reviewBody.orderId}");
+      log('Review submission prepared');
       request.fields.addAll(<String, String>{
         "order_id" : reviewBody.orderId?? "100264",
         'product_id': reviewBody.productId!,
@@ -57,9 +57,9 @@ class ReviewRepository implements ReviewRepositoryInterface{
         'rating': reviewBody.rating!});
     }
 
-    log("Here is Body==> ${request.fields.toString()}===>");
+    log('Review repository request prepared');
     http.StreamedResponse response = await request.send();
-    log("Here is Body==> ${request.fields.toString()}===> ${response.statusCode}/${response.stream.asBroadcastStream()}");
+    log('Review repository request prepared');
     return response;
   }
 

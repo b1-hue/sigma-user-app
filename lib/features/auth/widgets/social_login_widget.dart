@@ -252,7 +252,7 @@ Future<void> googleLogin(BuildContext context, String? fromPage, VoidCallback? o
       await Provider.of<AuthController>(Get.context!, listen: false).socialLogin(socialLogin, route, fromPage, onLoginSuccess);
     }
   } catch (er) {
-    debugPrint('access token error is : $er');
+    debugPrint('Social login widget request failed');
   }
 }
 
@@ -276,7 +276,7 @@ Future<void> facebookLogin(BuildContext context, String? fromPage, VoidCallback?
       await Provider.of<AuthController>(Get.context!, listen: false).socialLogin(socialLogin, route, fromPage, onLoginSuccess);
     }
   } catch (er) {
-    debugPrint('access token error is : $er');
+    debugPrint('Social login widget request failed');
   }
 }
 
@@ -305,7 +305,7 @@ Future<void> appleLogin(BuildContext context, String? fromPage, VoidCallback? on
 
 
   } catch (er) {
-    debugPrint('access token error is : $er');
+    debugPrint('Social login widget request failed');
   }
 }
 
