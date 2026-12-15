@@ -1,7 +1,7 @@
+import 'package:provider/single_child_widget.dart';
 import 'package:flutter_sixvalley_ecommerce/data/datasource/remote/dio/dio_client.dart';
 import 'package:flutter_sixvalley_ecommerce/features/dashboard/widgets/customer_account_notices.dart';
 import 'package:flutter_sixvalley_ecommerce/features/subscription/screens/monthly_subscription_screen.dart';
-import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:app_links/app_links.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -84,28 +84,50 @@ Future<void> main() async {
     RouterHelper.goRoutes.refresh();
   };
 
-  flutterLocalNotificationsPlugin
-      .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>()
-      ?.requestNotificationsPermission();
-  String? path;
-  NotificationBody? body;
-
-  try {
-    final RemoteMessage? remoteMessage =
-        await FirebaseMessaging.instance.getInitialMessage();
-    if (remoteMessage != null) {
-      body = NotificationHelper.convertNotification(remoteMessage.data);
-    }
-    await NotificationHelper.initialize(flutterLocalNotificationsPlugin);
-    FirebaseMessaging.onBackgroundMessage(myBackgroundMessageHandler);
-    path = await initDynamicLinks();
-  } catch (_) {}
+  final body = kIsWeb ? null : await _initializeNotifications();
+  final path = kIsWeb ? null : await initDynamicLinks();
 
   GoRouter.optionURLReflectsImperativeAPIs = true;
 
   runApp(MultiProvider(
     providers: [
+      ..._catalogProviders(),
+      ..._accountAndPreferencesProviders(),
+      ..._checkoutAndOrdersProviders(),
+    ],
+    child: MyApp(body: body, route: path),
+  ));
+}
+
+Future<NotificationBody?> _initializeNotifications() async {
+  NotificationBody? body;
+  try {
+    await flutterLocalNotificationsPlugin
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>()
+        ?.requestNotificationsPermission();
+    final message = await FirebaseMessaging.instance.getInitialMessage();
+    if (message != null) {
+      body = NotificationHelper.convertNotification(message.data);
+    }
+    await NotificationHelper.initialize(flutterLocalNotificationsPlugin);
+    FirebaseMessaging.onBackgroundMessage(myBackgroundMessageHandler);
+  } catch (error) {
+    debugPrint('Notification setup failed (${error.runtimeType})');
+  }
+  return body;
+}
+
+Future<String?> initDynamicLinks() async {
+  try {
+    return (await AppLinks().getInitialLink())?.path;
+  } catch (error) {
+    debugPrint('Initial link unavailable (${error.runtimeType})');
+    return null;
+  }
+}
+
+List<SingleChildWidget> _catalogProviders() => [
       ChangeNotifierProvider(create: (context) => di.sl<CategoryController>()),
       ChangeNotifierProvider(create: (context) => di.sl<FlashDealController>()),
       ChangeNotifierProvider(
@@ -115,6 +137,9 @@ Future<void> main() async {
       ChangeNotifierProvider(create: (context) => di.sl<BannerController>()),
       ChangeNotifierProvider(
           create: (context) => di.sl<ProductDetailsController>()),
+    ];
+
+List<SingleChildWidget> _accountAndPreferencesProviders() => [
       ChangeNotifierProvider(
           create: (context) => di.sl<OnBoardingController>()),
       ChangeNotifierProvider(create: (context) => di.sl<AuthController>()),
@@ -137,6 +162,9 @@ Future<void> main() async {
           create: (context) => di.sl<GoogleSignInController>()),
       ChangeNotifierProvider(
           create: (context) => di.sl<FacebookLoginController>()),
+    ];
+
+List<SingleChildWidget> _checkoutAndOrdersProviders() => [
       ChangeNotifierProvider(create: (context) => di.sl<AddressController>()),
       ChangeNotifierProvider(create: (context) => di.sl<WalletController>()),
       ChangeNotifierProvider(create: (context) => di.sl<CheckoutController>()),
@@ -148,34 +176,7 @@ Future<void> main() async {
       ChangeNotifierProvider(create: (context) => di.sl<RefundController>()),
       ChangeNotifierProvider(create: (context) => di.sl<ReOrderController>()),
       ChangeNotifierProvider(create: (context) => di.sl<ReviewController>()),
-      ChangeNotifierProvider(create: (context) => di.sl<RestockController>()),
-    ],
-    child: MyApp(body: body, route: path),
-  ));
-}
-
-StreamSubscription<Uri?>? _sub;
-
-Future<String?> initDynamicLinks() async {
-  final appLinks = AppLinks();
-
-  final uri = await appLinks.getInitialLink();
-  if (uri != null) {
-    return uri.path;
-  }
-
-  _sub = appLinks.uriLinkStream.listen((Uri? uri) {
-    if (uri != null) {
-      Future.delayed(const Duration(milliseconds: 300), () {
-        if (navigatorKey.currentContext != null) {
-          // navigatorKey.currentContext!.go(uri.path);
-        }
-      });
-    }
-  });
-
-  return null;
-}
+      ChangeNotifierProvider(create: (context) => di.sl<RestockController>()),    ];
 
 class MyApp extends StatefulWidget {
   final NotificationBody? body;
@@ -190,15 +191,9 @@ class _MyAppState extends State<MyApp> {
   @override
   void initState() {
     SchedulerBinding.instance.addPostFrameCallback((_) {
-      _loadData();
+      if (mounted) _loadData();
     });
     super.initState();
-  }
-
-  @override
-  void dispose() {
-    _sub?.cancel();
-    super.dispose();
   }
 
   void _loadData() async {
@@ -215,7 +210,7 @@ class _MyAppState extends State<MyApp> {
         Provider.of<SplashController>(context, listen: false)
             .initConfig(context, (_) {}, (ConfigModel? configModel) async {
           if (configModel != null) {
-            if (authProvider.isLoggedIn()) {
+            if (mounted && authProvider.isLoggedIn()) {
               await authProvider.updateToken(context);
             }
           }
