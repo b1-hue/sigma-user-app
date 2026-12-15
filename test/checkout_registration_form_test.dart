@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_sixvalley_ecommerce/features/auth/widgets/checkout_registration_form.dart';
 
+import 'package:flutter_sixvalley_ecommerce/utill/images.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
@@ -38,6 +40,10 @@ void main() {
       home: Directionality(textDirection: TextDirection.rtl, child: Scaffold(appBar: AppBar(title: const Text('إكمال الشراء')),
         body: RepaintBoundary(key: const Key('preview'), child: Padding(padding: const EdgeInsets.all(24), child: CheckoutRegistrationForm(onSubmit: (_, __, ___) async {}, onLogin: () {}))),
       ))));
+    final logo = find.image(const AssetImage(Images.sigmaPrimaryLogo));
+    expect(logo, findsOneWidget);
+    await tester.runAsync(() => precacheImage(
+        const AssetImage(Images.sigmaPrimaryLogo), tester.element(logo)));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     await expectLater(find.byType(Scaffold), matchesGoldenFile('goldens/customer_checkout_registration.png'));

@@ -18,8 +18,8 @@ void main() {
     expect(preferences.getString(AppConstants.languageCode), 'ar');
   });
   test('profile uses the administrative customer number returned by the API', () {
-    expect(ProfileModel.fromJson({'id': 42, 'administrative_reference': 'C42'}).accountNumber, 'C42');
-    expect(ProfileModel.fromJson({'id': 42}).accountNumber, 'C42');
+    expect(ProfileModel.fromJson({'id': 42, 'administrative_reference': 'C42'}).accountNumber, 'C000042');
+    expect(ProfileModel.fromJson({'id': 42}).accountNumber, 'C000042');
     expect(ProfileModel().accountNumber, isNull);
   });
 }

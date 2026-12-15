@@ -64,8 +64,9 @@ void main() {
     final images = File('lib/utill/images.dart').readAsStringSync();
 
     expect(cartWidget, isNot(contains('CustomCheckbox')));
-    expect(profile, contains('if (isGuestMode) ...['));
-    expect(support, contains("rawSubject == 'customer_account_activation'"));
+    expect(profile, contains('final guest = !Provider.of<AuthController>'));
+    expect(profile, contains('? const _GuestBody()'));
+    expect(support, contains("widget.supportTicketModel.purpose == 'account_activation'"));
     expect(support, contains('Icons.add_photo_alternate_outlined'));
     expect(images, contains('onboarding_secure_payment.png'));
     expect(images, contains('onboarding_medical_delivery.png'));
