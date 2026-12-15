@@ -1,110 +1,65 @@
-
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter_sixvalley_ecommerce/data/model/error_response.dart';
 import 'package:flutter_sixvalley_ecommerce/features/auth/controllers/auth_controller.dart';
 import 'package:flutter_sixvalley_ecommerce/main.dart';
 import 'package:provider/provider.dart';
 
 class ApiErrorHandler {
   static dynamic getMessage(dynamic error) {
-    dynamic errorDescription = "";
-    if (error is Exception) {
-      try {
-        if (error is DioException) {
-          switch (error.type) {
-            case DioExceptionType.cancel:
-              errorDescription = "Request to API server was cancelled";
-              break;
-            case DioExceptionType.connectionTimeout:
-              errorDescription = "Connection timeout with API server";
-              break;
-            case DioExceptionType.sendTimeout:
-              errorDescription = "Send timeout";
-              break;
-            case DioExceptionType.receiveTimeout:
-              errorDescription = "Receive timeout in connection with API server";
-              break;
-            case DioExceptionType.badResponse:
-              switch (error.response!.statusCode) {
-
-                case 403:
-                  if(error.response!.data['errors'] != null){
-                    ErrorResponse errorResponse = ErrorResponse.fromJson(error.response?.data);
-                    errorDescription = errorResponse.errors?[0].message;
-                  }else{
-                    errorDescription = error.response!.data['message'];
-                  }
-
-                  if (kDebugMode) {
-                    print("=================403=============>>$errorDescription");
-                  }
-
-                  break;
-                case 401:
-                  if(error.response!.data['errors'] != null){
-                    ErrorResponse errorResponse = ErrorResponse.fromJson(error.response?.data);
-                    errorDescription = errorResponse.errors?[0].message;
-                  } else{
-                    errorDescription = error.response!.data['message'];
-                  }
-                  final authController = Provider.of<AuthController>(Get.context!, listen: false);
-                  if (authController.isLoggedIn()) {
-                    authController.clearSharedData();
-                  }
-                  break;
-                case 404:
-                  break;
-                case 400:
-                  if(error.response!.data['errors'] != null){
-                    ErrorResponse errorResponse = ErrorResponse.fromJson(error.response?.data);
-                    errorDescription = errorResponse.errors?[0].message;
-                  } else{
-                    errorDescription = error.response?.data['message'] ?? '';
-                  }
-                  break;
-                case 500:
-                  if (kDebugMode) {
-                    print("-----------500------------->>${error.response!.data}");
-                  }
-                  errorDescription = 'Internal server error';
-                case 503:
-                  if(error.response!.data['message'] != null){
-                    errorDescription = error.response!.data['message'];
-                  }
-                case 429:
-                  errorDescription = error.response!.statusMessage;
-                  break;
-                default:
-                  ErrorResponse errorResponse = ErrorResponse.fromJson(error.response!.data);
-                  if (errorResponse.errors != null && errorResponse.errors!.isNotEmpty) {
-                    errorDescription = errorResponse;
-                  } else {errorDescription = "Failed to load data - status code: ${error.response!.statusCode}";
-                  }
-              }
-              break;
-            case DioExceptionType.badCertificate:
-              // TODO: Handle this case.
-              break;
-            case DioExceptionType.connectionError:
-              // TODO: Handle this case.
-              break;
-            case DioExceptionType.unknown:
-              errorDescription = "Request to API call limit excited ";
-              break;
-            case DioExceptionType.transformTimeout:
-              errorDescription = "Transform timeout";
-              break;  
-          }
-        } else {
-          errorDescription = "Unexpected error occured";
-        }
-      } on FormatException catch (e) {
-        errorDescription = e.toString();
-      }
-    } else {
-      errorDescription = "is not a subtype of exception";
-    }
-    return errorDescription;
+    if (error is! DioException) return 'Unexpected error occurred';
+    return switch (error.type) {
+      DioExceptionType.cancel => 'Request to API server was cancelled',
+      DioExceptionType.connectionTimeout => 'Connection timeout with API server',
+      DioExceptionType.sendTimeout => 'Send timeout',
+      DioExceptionType.receiveTimeout => 'Receive timeout',
+      DioExceptionType.badCertificate => 'Server certificate verification failed',
+      DioExceptionType.connectionError => 'Connection to API server failed',
+      DioExceptionType.unknown => 'Unexpected network error',
+      DioExceptionType.badResponse => _responseMessage(error),
+      DioExceptionType.transformTimeout => 'Transform timeout',
+    };
   }
+
+  static String _responseMessage(DioException error) {
+    final status = error.response?.statusCode;
+    final data = error.response?.data;
+    if (status == 500) return 'Internal server error';
+    if (status == 503) return _text(data, 'message') ?? 'Service unavailable';
+    if (status != null && status >= 500) return 'Server error ($status)';
+    if (status == 401) {
+      final auth = Get.context?.read<AuthController>();
+      final sent = error.requestOptions.headers['Authorization'];
+      if (auth != null && auth.isLoggedIn() &&
+          (sent == null || sent == 'Bearer ${auth.getUserToken()}')) {
+        auth.clearSharedData();
+      }
+    }
+    final errors = data is Map ? data['errors'] : null;
+    if (errors is List) {
+      for (final item in errors) {
+        final message = _text(item, 'message');
+        if (message != null) return message;
+      }
+    } else if (errors is Map) {
+      for (final messages in errors.values) {
+        if (messages is! List) continue;
+        for (final message in messages) {
+          if (message is String && message.trim().isNotEmpty) return message;
+        }
+      }
+    }
+    return _text(data, 'message') ?? _statusMessage(status);
+  }
+
+  static String? _text(dynamic data, String key) {
+    final value = data is Map ? data[key] : null;
+    return value is String && value.trim().isNotEmpty ? value : null;
+  }
+
+  static String _statusMessage(int? status) => switch (status) {
+    401 => 'unauthorized',
+    422 => 'Failed to validate request',
+    429 => 'Too many requests',
+    null => 'Missing server response',
+    _ => 'Failed to load data - status code: $status',
+  };
 }

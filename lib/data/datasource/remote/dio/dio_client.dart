@@ -10,6 +10,11 @@ class DioClient {
   /// Called when the server answers that the signed-in account is suspended.
   static void Function()? onAccountSuspended;
 
+  static bool _hasToken(String? value) {
+    final trimmed = value?.trim();
+    return trimmed != null && trimmed.isNotEmpty && trimmed != 'null';
+  }
+
   final String baseUrl;
   final LoggingInterceptor loggingInterceptor;
   final SharedPreferences sharedPreferences;
@@ -33,7 +38,7 @@ class DioClient {
       ..httpClientAdapter
       ..options.headers = {
         'Content-Type': 'application/json; charset=UTF-8',
-        'Authorization': 'Bearer $token',
+        if (_hasToken(token)) 'Authorization': 'Bearer $token',
         'Accept': 'application/json',
         AppConstants.langKey : countryCode == 'US'? 'en': countryCode!.toLowerCase(),
 
@@ -45,6 +50,11 @@ class DioClient {
       final endpoint = uri.path.replaceFirst(RegExp(r'/$'), '');
       final sameOrigin =
           uri.scheme == api.scheme && uri.host == api.host && uri.port == api.port;
+      if (!sameOrigin) {
+        request.headers.removeWhere((key, _) => const {
+          'authorization', 'x-guest-token', 'x-support-token'
+        }.contains(key.toLowerCase()));
+      }
       final merge = endpoint == AppConstants.mergeGuestCart;
       final guestEndpoint = endpoint == '/api/v1/cart' ||
           endpoint.startsWith('/api/v1/cart/') ||
@@ -57,8 +67,7 @@ class DioClient {
           endpoint == '/api/v1/customer/order/place-by-offline-payment';
       final customerToken =
           sharedPreferences.getString(AppConstants.userLoginToken)?.trim();
-      final signedIn =
-          customerToken != null && customerToken.isNotEmpty && customerToken != 'null';
+      final signedIn = _hasToken(customerToken);
       final guestToken = sharedPreferences.getString(AppConstants.guestOrderToken);
       if (sameOrigin && guestEndpoint && (merge || !signedIn) &&
           guestToken != null && guestToken.length == 64) {
@@ -89,7 +98,7 @@ class DioClient {
     dio!.options.headers = {
       'Content-Type': 'application/json; charset=UTF-8',
       'Accept': 'application/json',
-      'Authorization': 'Bearer $token',
+      if (_hasToken(token)) 'Authorization': 'Bearer $token',
       AppConstants.langKey: countryCode == 'US'? 'en':countryCode.toLowerCase(),
     };
   }
