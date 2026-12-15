@@ -274,7 +274,7 @@ class ChatController extends ChangeNotifier {
         pickedMediaStored?.add(MediaFileModel(file: pickedImage, thumbnailPath: pickedImage.path, isVideo: false));
       }
     } else {
-      List<PlatformFile>? filePickerResult =  await FilePicker.pickFiles(
+      final filePickerResult = await FilePicker.pickFiles(
         type: FileType.custom,
         allowMultiple: true,
         allowedExtensions: [
@@ -283,7 +283,7 @@ class ChatController extends ChangeNotifier {
         ],
       );
 
-      _pickedImageFiles = filePickerResult ?? [];
+      _pickedImageFiles = filePickerResult;
       List<PlatformFile> validatedFiles = [];
       bool hasInvalidFile = false;
 
@@ -337,8 +337,7 @@ class ChatController extends ChangeNotifier {
   }
 
   Future<bool> _isCrossMediaMaxLimit() async =>
-      _pickedImageFiles.length == AppConstants.maxLimitOfTotalFileSent
-          && await ImageValidationHelper.getMultipleImageSizeFromXFile(getXFileFromMediaFileModel(pickedMediaStored ?? []) ?? []) > AppConstants.maxLimitOfFileSentINConversation;
+      await ImageValidationHelper.getMultipleImageSizeFromXFile(getXFileFromMediaFileModel(pickedMediaStored ?? []) ?? []) > AppConstants.maxLimitOfFileSentINConversation;
 
   bool _isMediaCrossMaxLen() => pickedMediaStored!.length > AppConstants.maxLimitOfTotalFileSent;
 
@@ -453,67 +452,67 @@ class ChatController extends ChangeNotifier {
   }
 
   Future<void> pickOtherFile(bool isRemove, {int? index}) async {
-    _pickedFIleCrossMaxLimit = false;
-    _pickedFIleCrossMaxLength = false;
-    _singleFIleCrossMaxLimit = false;
-
-    List<String> allowedFileExtensions = [
-      'doc', 'docx', 'txt', 'csv', 'xls', 'xlsx','pdf',
-    ];
-
-    if(!AppConstants.demo) {
-      allowedFileExtensions.addAll(['rar', 'tar', 'targz', 'zip']);
-    }
-
-    if(isRemove){
-      if(pickedFiles!=null){
-        pickedFiles!.removeAt(index!);
+    final existing = pickedFiles;
+    if (isRemove) {
+      if (existing == null || index == null || index < 0 || index >= existing.length) {
+        return;
       }
-    } else{
-      List<PlatformFile>? platformFile = (await FilePicker.pickFiles(
+      existing.removeAt(index);
+    } else {
+      final allowed = <String>[
+        'doc', 'docx', 'txt', 'csv', 'xls', 'xlsx', 'pdf',
+        if (!AppConstants.demo) ...['rar', 'tar', 'targz', 'zip'],
+      ];
+      final selection = await FilePicker.pickFiles(
         type: FileType.custom,
-        allowedExtensions: allowedFileExtensions,
+        allowedExtensions: allowed,
         allowMultiple: true,
         withReadStream: true,
-      ));
-
-      List<PlatformFile> validatedFiles = [];
-      bool hasInvalidFile = false;
-
-      if(platformFile != null) {
-        for (var file in platformFile) {
-          double fileSize =  ImageValidationHelper.getFileSizeFromPlatformFileToDouble(file);
-
-          if(!hasInvalidFile && fileSize > (Provider.of<SplashController>(Get.context!, listen: false).configModel?.systemGeneralFileUploadMaxSize ?? AppConstants.maxSizeOfASingleFile)) {
-            showCustomSnackBarWidget('${getTranslated('maximum_file_size', Get.context!)} ${(Provider.of<SplashController>(Get.context!, listen: false).configModel?.systemGeneralFileUploadMaxSize ?? AppConstants.maxSizeOfASingleFile)}MB', Get.context!, snackBarType: SnackBarType.warning);
-          } else if (
-          allowedFileExtensions.contains(file.extension?.toLowerCase())) {
-            validatedFiles.add(file);
-          } else {
-            hasInvalidFile = true;
-          }
-        }
-      }
-
-      if(hasInvalidFile) {
-        showCustomSnackBarWidget('${getTranslated('invalid_file_type', Get.context!)} ', Get.context!, snackBarType: SnackBarType.error);
-      }
-
-      pickedFiles = [];
-      pickedFiles = validatedFiles;
+      );
+      if (selection.isEmpty) return;
+      final context = Get.context;
+      if (context == null || !context.mounted) return;
+      pickedFiles = _validatedDocuments(context, selection, allowed);
     }
-
-    _pickedFIleCrossMaxLimit = _isCrossedMaxFileLimit(pickedFiles);
-    _pickedFIleCrossMaxLength = _isCrossedMaxFileLen(pickedFiles);
+    final files = pickedFiles ?? <PlatformFile>[];
+    _singleFIleCrossMaxLimit = false;
+    _pickedFIleCrossMaxLength = files.length > AppConstants.maxLimitOfTotalFileSent;
+    _pickedFIleCrossMaxLimit = exceedsDocumentLimit(
+        ImageValidationHelper.getMultipleFileSizeFromPlatformFiles(files));
     notifyListeners();
   }
 
-  bool _isCrossedMaxFileLimit(List<PlatformFile>? platformFile) =>
-      pickedFiles?.length == AppConstants.maxLimitOfTotalFileSent
-          && platformFile != null
-          && ImageValidationHelper.getMultipleFileSizeFromPlatformFiles(platformFile) > AppConstants.maxLimitOfFileSentINConversation;
+  static bool exceedsDocumentLimit(double sizeInMiB) =>
+      !sizeInMiB.isFinite || sizeInMiB > AppConstants.maxLimitOfFileSentINConversation;
 
-  bool _isCrossedMaxFileLen(List<PlatformFile>? platformFile) => platformFile!.length > AppConstants.maxLimitOfTotalFileSent ;
+  List<PlatformFile> _validatedDocuments(BuildContext context,
+      List<PlatformFile> selection, List<String> allowed) {
+    final limit = context.read<SplashController>().configModel
+        ?.systemGeneralFileUploadMaxSize ?? AppConstants.maxSizeOfASingleFile;
+    final valid = <PlatformFile>[];
+    var invalidExtension = false;
+    var tooLarge = false;
+    for (final file in selection) {
+      final size = ImageValidationHelper.getFileSizeFromPlatformFileToDouble(file);
+      if (!size.isFinite || size > limit) {
+        tooLarge = true;
+      } else if (!allowed.contains(file.extension?.toLowerCase())) {
+        invalidExtension = true;
+      } else {
+        valid.add(file);
+      }
+    }
+    if (tooLarge) {
+      showCustomSnackBarWidget(
+          '${getTranslated('maximum_file_size', context)} ${limit}MB',
+          context, snackBarType: SnackBarType.warning);
+    }
+    if (invalidExtension) {
+      showCustomSnackBarWidget('${getTranslated('invalid_file_type', context)} ',
+          context, snackBarType: SnackBarType.error);
+    }
+    return valid;
+  }
 
   void downloadFile(String url, String dir, String openFileUrl, String fileName) async {
 
