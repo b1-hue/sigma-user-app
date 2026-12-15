@@ -14,7 +14,6 @@ import 'package:flutter_sixvalley_ecommerce/features/order_details/widgets/deliv
 import 'package:flutter_sixvalley_ecommerce/features/order_details/widgets/due_amount_card.dart';
 import 'package:flutter_sixvalley_ecommerce/features/order_details/widgets/order_amount_calculation.dart';
 import 'package:flutter_sixvalley_ecommerce/features/order_details/widgets/order_details_status_widget.dart';
-import 'package:flutter_sixvalley_ecommerce/features/order_details/widgets/order_payment_bottomsheet_widget.dart';
 import 'package:flutter_sixvalley_ecommerce/features/order_details/widgets/order_payment_info_widget.dart';
 import 'package:flutter_sixvalley_ecommerce/features/order_details/widgets/post_payment_refund_card.dart';
 import 'package:flutter_sixvalley_ecommerce/features/order_details/widgets/ordered_product_list_widget.dart';
@@ -422,29 +421,6 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
 
 
                                 if(orderProvider.orderDetails![0].order?.editedStatus == 1)...[
-                                  if(orderProvider.orderDetails![0].order?.editedStatus == 1 && (orderProvider.orderDetails?[0].latestEditHistory?.orderDueAmount ?? 0) > 0
-                                    &&  orderProvider.orderDetails![0].latestEditHistory!.orderDuePaymentMethod != 'cash_on_delivery' && orderProvider.orderDetails?[0].latestEditHistory?.orderDuePaymentStatus != 'paid'
-                                      && !(orderProvider.orderDetails![0].latestEditHistory!.orderDuePaymentMethod == 'offline_payment' && orderProvider.orderDetails?[0].latestEditHistory?.orderDuePaymentStatus == 'unpaid'))
-                                  AmountDueCard(
-                                    showButton: true,
-                                    title: getTranslated('pay_due_bill', context)!,
-                                    price: PriceConverter.convertPrice(context, orderProvider.orderDetails![0].latestEditHistory!.orderDueAmount!),
-                                    description: getTranslated('after_editing_your_product_list', context)!,
-                                    buttonText:  getTranslated('pay_now', context)!,
-                                    onTap: () {
-                                      showModalBottomSheet(
-                                        context: context, isScrollControlled: true, backgroundColor: Colors.transparent,
-                                        builder: (c) {
-                                          return OrderPaymentMethodBottomSheetWidget(
-                                            onlyDigital: false,
-                                            orderId: orderProvider.orderDetails![0].orderId.toString(),
-                                            payableAmount : orderProvider.orderDetails![0].latestEditHistory!.orderDueAmount!,
-                                          );
-                                        },
-                                      );
-                                    },
-                                  ),
-
                                   if(orderProvider.orderDetails![0].order?.editedStatus == 1 && (orderProvider.orderDetails?[0].latestEditHistory?.orderReturnAmount ?? 0) > 0 && orderProvider.orderDetails?[0].latestEditHistory?.orderReturnPaymentStatus != 'returned' )
                                   AmountDueCard(
                                     showButton: false,

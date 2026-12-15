@@ -153,92 +153,18 @@ class OrderDetailsRepository implements OrderDetailsRepositoryInterface{
   }
 
   @override
-  Future<ApiResponseModel> duePaymentByCod(int orderId, String paymentMethod, String? bringChangeAmount) async {
-    try {
-      final response = await dioClient!.post(AppConstants.duePaymentByCodUri,
-          data: {
-            'order_id': orderId,
-            'payment_method': paymentMethod,
-            'bring_change_amount': bringChangeAmount
-          });
-      return ApiResponseModel.withSuccess(response);
-    } catch (e) {
-      return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
-    }
-  }
+  Future<ApiResponseModel> duePaymentByCod(int orderId, String paymentMethod, String? bringChangeAmount) async =>
+      ApiResponseModel.withError('لا توجد دفعة إضافية لهذا الطلب.');
 
   @override
-  Future<ApiResponseModel> duePaymentByDigitalPayment(int orderId, String paymentMethod, String? guestId, String? orderDuePaymentNote, String? currencyCode) async {
-    try {
-      final response = await dioClient!.post(AppConstants.duePaymentByDigitalPayment,
-          data: {
-            'order_id': orderId,
-            'payment_method': paymentMethod,
-            'guest_id': guestId,
-            'payment_platform': 'app',
-            'order_due_payment_note': orderDuePaymentNote,
-            'payment_request_from': 'app',
-            'current_currency_code' : currencyCode,
-          });
-      return ApiResponseModel.withSuccess(response);
-    } catch (e) {
-      return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
-    }
-  }
-
+  Future<ApiResponseModel> duePaymentByDigitalPayment(int orderId, String paymentMethod, String? guestId, String? orderDuePaymentNote, String? currencyCode) async =>
+      ApiResponseModel.withError('لا توجد دفعة إضافية لهذا الطلب.');
 
   @override
-  Future<ApiResponseModel> duePaymentByOfflinePayment(int orderId, String paymentMethod, String? orderDueNote, String? methodId) async {
-    try {
-      final response = await dioClient!.post(AppConstants.duePaymentByOfflinePayment,
-          data: {
-            'order_id': orderId,
-            'payment_method': paymentMethod,
-            'order_due_payment_note': orderDueNote,
-            'method_id': methodId,
-          });
-      return ApiResponseModel.withSuccess(response);
-    } catch (e) {
-      return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
-    }
-  }
-
-
-
+  Future<ApiResponseModel> duePaymentByOfflinePayment(int orderId, String paymentMethod, String? orderDueNote, String? methodId) async =>
+      ApiResponseModel.withError('لا توجد دفعة إضافية لهذا الطلب.');
 
   @override
-  Future<ApiResponseModel> duePaymentByWallet(int orderId, String paymentMethod) async {
-    try {
-      final response = await dioClient!.post(AppConstants.duePaymentByWallet,
-        data: {
-          'order_id': orderId,
-          'payment_method': paymentMethod
-        });
-      return ApiResponseModel.withSuccess(response);
-    } catch (e) {
-      return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
-    }
-  }
-
-  // @override
-  // Future<ApiResponseModel> duePaymentByOfflinePayment(int orderId, String paymentMethod, String? orderDuePaymentNote, String? methodId) async {
-  //   try {
-  //     final response = await dioClient!.post(AppConstants.duePaymentByDigitalPayment,
-  //       data: {
-  //         'order_id': orderId,
-  //         'payment_method': paymentMethod,
-  //         'order_due_payment_note': orderDuePaymentNote,
-  //         'method_id' : methodId,
-  //       }
-  //     );
-  //     return ApiResponseModel.withSuccess(response);
-  //   } catch (e) {
-  //     return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
-  //   }
-  // }
-
-
-  // duePaymentByOfflinePayment
-
-
+  Future<ApiResponseModel> duePaymentByWallet(int orderId, String paymentMethod) async =>
+      ApiResponseModel.withError('لا توجد دفعة إضافية لهذا الطلب.');
 }

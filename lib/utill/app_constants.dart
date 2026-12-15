@@ -207,15 +207,6 @@ class AppConstants {
   static const String existingAccountCheck =
       '/api/v1/auth/existing-account-check';
 
-  static const String duePaymentByCodUri =
-      '/api/v1/edit-order/due-payment-by-cod';
-  static const String duePaymentByDigitalPayment =
-      '/api/v1/edit-order/due-payment-by-digital-payment';
-  static const String duePaymentByWallet =
-      '/api/v1/edit-order/due-payment-by-wallet';
-  static const String duePaymentByOfflinePayment =
-      '/api/v1/edit-order/due-payment-by-offline-payment';
-
   static const String setCurrentLanguage = '/api/v1/customer/language-change';
   static const String registerWithSocialMedia =
       '/api/v1/auth/registration-with-social-media';

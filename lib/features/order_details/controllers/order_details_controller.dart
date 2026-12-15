@@ -8,9 +8,7 @@ import 'package:flutter_sixvalley_ecommerce/features/order/domain/models/order_m
 import 'package:flutter_sixvalley_ecommerce/features/order_details/domain/models/order_details_model.dart';
 import 'package:flutter_sixvalley_ecommerce/features/order_details/domain/services/order_details_service_interface.dart';
 import 'package:flutter_sixvalley_ecommerce/features/review/controllers/review_controller.dart';
-import 'package:flutter_sixvalley_ecommerce/features/splash/controllers/splash_controller.dart';
 import 'package:flutter_sixvalley_ecommerce/helper/api_checker.dart';
-import 'package:flutter_sixvalley_ecommerce/helper/route_healper.dart';
 import 'package:flutter_sixvalley_ecommerce/localization/language_constrants.dart';
 import 'package:flutter_sixvalley_ecommerce/main.dart';
 import 'dart:async';
@@ -449,88 +447,17 @@ class OrderDetailsController with ChangeNotifier {
 
 
 
-  Future<ApiResponseModel> duePaymentByCod(int orderId, String paymentMethod, String? bringChangeAmount) async {
-    _isLoading = true;
-    notifyListeners();
-    ApiResponseModel apiResponse = await orderDetailsServiceInterface.duePaymentByCod(orderId, paymentMethod, bringChangeAmount);
-    if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
-      getOrderDetails(orderId.toString());
-      getOrderFromOrderId(orderId.toString());
-      _isLoading = false;
-    } else {
-      _isLoading = false;
-      ApiChecker.checkApi(apiResponse);
-    }
-    notifyListeners();
-    return apiResponse;
-  }
+  Future<ApiResponseModel> duePaymentByCod(int orderId, String paymentMethod, String? bringChangeAmount) async =>
+      ApiResponseModel.withError('لا توجد دفعة إضافية لهذا الطلب.');
 
+  Future<ApiResponseModel> duePaymentByDigitalPayment(int orderId, String paymentMethod, String? guestId, String? orderDuePaymentNote) async =>
+      ApiResponseModel.withError('لا توجد دفعة إضافية لهذا الطلب.');
 
-  Future<ApiResponseModel> duePaymentByDigitalPayment(int orderId, String paymentMethod, String? guestId, String? orderDuePaymentNote) async {
-    _isLoading = true;
-    notifyListeners();
-    ApiResponseModel apiResponse = await orderDetailsServiceInterface.duePaymentByDigitalPayment(
-        orderId,  paymentMethod, guestId, orderDuePaymentNote,
-        Provider.of<SplashController>(Get.context!, listen: false).myCurrency?.code
-    );
-    if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
+  Future<ApiResponseModel> duePaymentByWallet(int orderId, String paymentMethod) async =>
+      ApiResponseModel.withError('لا توجد دفعة إضافية لهذا الطلب.');
 
-      RouterHelper.getDigitalPaymentScreenRoute(
-        url: apiResponse.response?.data['redirect_link'] ?? '',
-        fromWallet: false,
-        orderId: orderId.toString(),
-        action: RouteAction.pushReplacement,
-      );
-
-      getOrderDetails(orderId.toString());
-      getOrderFromOrderId(orderId.toString());
-      _isLoading = false;
-    } else {
-      _isLoading = false;
-      ApiChecker.checkApi(apiResponse);
-    }
-    notifyListeners();
-    return apiResponse;
-  }
-
-
-
-  Future<ApiResponseModel> duePaymentByWallet(int orderId, String paymentMethod) async {
-    _isLoading = true;
-    notifyListeners();
-    ApiResponseModel apiResponse = await orderDetailsServiceInterface.duePaymentByWallet(orderId, paymentMethod);
-    if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
-      getOrderDetails(orderId.toString());
-      getOrderFromOrderId(orderId.toString());
-      _isLoading = false;
-    } else {
-      _isLoading = false;
-      ApiChecker.checkApi(apiResponse);
-    }
-    notifyListeners();
-    return apiResponse;
-  }
-
-  Future<ApiResponseModel> duePaymentByOfflinePayment(int orderId, String paymentMethod, String? orderDueNote, String? methodId) async {
-    _isLoading = true;
-    notifyListeners();
-    ApiResponseModel apiResponse = await orderDetailsServiceInterface.duePaymentByOfflinePayment(orderId, paymentMethod, orderDueNote, methodId);
-    if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
-      getOrderDetails(orderId.toString());
-      getOrderFromOrderId(orderId.toString());
-      _isLoading = false;
-    } else {
-      _isLoading = false;
-      ApiChecker.checkApi(apiResponse);
-    }
-    notifyListeners();
-    return apiResponse;
-  }
-
-
-
-
-
+  Future<ApiResponseModel> duePaymentByOfflinePayment(int orderId, String paymentMethod, String? orderDueNote, String? methodId) async =>
+      ApiResponseModel.withError('لا توجد دفعة إضافية لهذا الطلب.');
 }
 
 
