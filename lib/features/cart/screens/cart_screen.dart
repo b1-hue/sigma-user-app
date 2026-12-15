@@ -1,5 +1,4 @@
 import 'package:flutter_sixvalley_ecommerce/features/checkout/widgets/customer_checkout_steps.dart';
-import 'dart:developer';
 import 'package:flutter/material.dart';
 import 'package:flutter_sixvalley_ecommerce/theme/sigma_care_tokens.dart';
 import 'package:flutter_sixvalley_ecommerce/theme/sigma_icons.dart';
@@ -71,6 +70,7 @@ class CartScreenState extends State<CartScreen> {
   Color _currentColor = Theme.of(Get.context!).cardColor; // Initial color
   final Duration duration = const Duration(milliseconds: 500);
   void changeColor() {
+    if (!mounted) return;
     setState(() {
       _currentColor = (_currentColor == Theme.of(Get.context!).cardColor)
           ? Theme.of(Get.context!).hintColor.withValues(alpha: 0.01)
@@ -83,7 +83,7 @@ class CartScreenState extends State<CartScreen> {
   }
 
   void _scrollToSeller(int? index) async {
-    if (index == null) return;
+    if (index == null || index < 0 || index >= sellerKeys.length) return;
 
     final context = sellerKeys[index].currentContext;
     if (context == null) return;
@@ -91,8 +91,9 @@ class CartScreenState extends State<CartScreen> {
     // Wait for a frame to ensure layout is ready
     await Future.delayed(const Duration(milliseconds: 100));
 
-    Scrollable.ensureVisible(
-      Get.context!,
+    if (!mounted || !context.mounted) return;
+    await Scrollable.ensureVisible(
+      context,
       duration: const Duration(milliseconds: 800),
       curve: Curves.easeInOutCubic,
       alignment: 0.1, // adjust if needed
@@ -100,6 +101,7 @@ class CartScreenState extends State<CartScreen> {
   }
 
   void reBackColor() {
+    if (!mounted) return;
     setState(() {
       _currentColor = (_currentColor == Theme.of(Get.context!).cardColor)
           ? Theme.of(Get.context!).hintColor.withValues(alpha: 0.01)
@@ -200,16 +202,15 @@ class CartScreenState extends State<CartScreen> {
                   cart.cartList[i].quantity!;
               discount +=
                   cart.cartList[i].discount! * cart.cartList[i].quantity!;
-              if (Provider.of<SplashController>(Get.context!, listen: false)
-                      .configModel
-                      ?.systemTaxIncludeStatus !=
-                  1) {
-                tax = CartHelper().calculateVatTax(cartList);
-              }
             }
           }
-          sellerKeys.clear();
-          for (int i = 0; i < sellerList.length; i++) {
+          if (configProvider.configModel?.systemTaxIncludeStatus != 1) {
+            tax = CartHelper().calculateVatTax(cartList);
+          }
+          if (sellerKeys.length > sellerList.length) {
+            sellerKeys.removeRange(sellerList.length, sellerKeys.length);
+          }
+          while (sellerKeys.length < sellerList.length) {
             sellerKeys.add(GlobalKey());
           }
 
@@ -284,67 +285,8 @@ class CartScreenState extends State<CartScreen> {
                                     Expanded(
                                       child: InkWell(
                                         onTap: () async {
-                                          bool hasNull = false;
-                                          bool minimum = false;
                                           bool stockOutProduct = false;
                                           bool closeShop = false;
-                                          double total = 0;
-
-                                          if (configProvider.configModel!
-                                                  .shippingMethod ==
-                                              'sellerwise_shipping') {
-                                            for (int index = 0;
-                                                index < sellerGroupList.length;
-                                                index++) {
-                                              bool hasPhysical = false;
-                                              for (CartModel cart
-                                                  in cartProductList[index]) {
-                                                if (cart.productType ==
-                                                    'physical') {
-                                                  hasPhysical = true;
-                                                  break;
-                                                }
-                                              }
-
-                                              if (hasPhysical &&
-                                                  sellerGroupList[index]
-                                                      .isGroupItemChecked! &&
-                                                  sellerGroupList[index]
-                                                          .shippingType ==
-                                                      'order_wise' &&
-                                                  Provider.of<ShippingController>(
-                                                              context,
-                                                              listen: false)
-                                                          .shippingList![index]
-                                                          .shippingIndex ==
-                                                      -1 &&
-                                                  sellerGroupList[index]
-                                                      .isGroupItemChecked!) {
-                                                hasNull = true;
-                                                break;
-                                              }
-                                            }
-                                          }
-
-                                          for (int index = 0;
-                                              index < sellerGroupList.length;
-                                              index++) {
-                                            total = 0;
-                                            for (CartModel cart
-                                                in cartProductList[index]) {
-                                              if (cart.isChecked ?? false) {
-                                                total += (cart.price! -
-                                                        cart.discount!) *
-                                                    cart.quantity!;
-                                              }
-                                            }
-                                            log("===Here===>$total======${(sellerGroupList[index].minimumOrderAmountInfo ?? 0)}>");
-                                            if (total <
-                                                (sellerGroupList[index].minimumOrderAmountInfo ?? 0)) {
-                                              minimum = true;
-                                            }
-                                          }
-
                                           for (int index = 0;
                                               index < sellerGroupList.length;
                                               index++) {
@@ -452,15 +394,14 @@ class CartScreenState extends State<CartScreen> {
                                                 Get.context!,
                                                 snackBarType:
                                                     SnackBarType.warning);
-                                          } else if (minimum) {
+                                          } else if (requiredMinOrderAmountCart != null) {
                                             showCustomSnackBarWidget(
-                                                '${getTranslated('minimum_order_amount', Get.context!)} ${PriceConverter.convertPrice(Get.context!, requiredMinOrderAmountCart?.sellerCart.minimumOrderAmountInfo)}',
+                                                '${getTranslated('minimum_order_amount', Get.context!)} ${PriceConverter.convertPrice(Get.context!, requiredMinOrderAmountCart.sellerCart.minimumOrderAmountInfo)}',
                                                 Get.context!,
                                                 snackBarType:
                                                     SnackBarType.warning);
                                             _scrollToSeller(
-                                                requiredMinOrderAmountCart
-                                                    ?.sellerIndex);
+                                                requiredMinOrderAmountCart.sellerIndex);
                                             await Future.delayed(const Duration(
                                                 milliseconds: 900));
                                             changeColor();
@@ -485,53 +426,6 @@ class CartScreenState extends State<CartScreen> {
                                             await Future.delayed(const Duration(
                                                 milliseconds: 900));
                                             changeColor();
-                                          } else if (false &&
-                                              hasNull &&
-                                              configProvider
-                                                      .configModel!.shippingMethod ==
-                                                  'sellerwise_shipping' &&
-                                              !onlyDigital) {
-                                            showCustomSnackBarWidget(
-                                                '${getTranslated('select_all_shipping_method', context)}',
-                                                Get.context!,
-                                                snackBarType:
-                                                    SnackBarType.warning);
-
-                                            _scrollToSeller(
-                                                requiredShippingCartModel
-                                                    ?.sellerIndex);
-                                            await Future.delayed(const Duration(
-                                                milliseconds: 900));
-                                            changeColor();
-                                          } else if (false &&
-                                              shippingController
-                                                  .chosenShippingList.isEmpty &&
-                                              configProvider.configModel!
-                                                      .shippingMethod !=
-                                                  'sellerwise_shipping' &&
-                                              configProvider.configModel!
-                                                      .inhouseSelectedShippingType ==
-                                                  'order_wise' &&
-                                              !onlyDigital) {
-                                            showCustomSnackBarWidget(
-                                                getTranslated(
-                                                    'select_shipping_method',
-                                                    context),
-                                                Get.context!,
-                                                snackBarType:
-                                                    SnackBarType.warning);
-
-                                            showModalBottomSheet(
-                                                context: context,
-                                                isScrollControlled: true,
-                                                backgroundColor:
-                                                    Colors.transparent,
-                                                builder: (context) =>
-                                                    const ShippingMethodBottomSheetWidget(
-                                                        groupId:
-                                                            'all_cart_group',
-                                                        sellerIndex: 0,
-                                                        sellerId: 1));
                                           } else {
                                             int sellerGroupLenght = 0;
 
@@ -687,57 +581,25 @@ class CartScreenState extends State<CartScreen> {
                                           }
                                         }
 
-                                        // print('---Shipping-${sellerGroupList[index].shop?.name}---${
-                                        //     (configProvider.configModel!.shippingMethod == 'sellerwise_shipping' &&
-                                        //         sellerGroupList[index].shippingType == 'order_wise' &&
-                                        //         Provider.of<ShippingController>(context, listen: false).shippingList != null &&  Provider.of<ShippingController>(context, listen: false).shippingList!.isNotEmpty &&
-                                        //         Provider.of<ShippingController>(context, listen: false).shippingList?.length == index+1 &&
-                                        //         Provider.of<ShippingController>(context, listen: false).shippingList?[index].shippingIndex == -1 && sellerGroupList[index].isGroupItemChecked == true)
-                                        //}---');
-
-                                        bool showColor = ((sellerGroupList[index].minimumOrderAmountInfo ?? 0) >
-                                                totalCost) ||
-                                            (configProvider.configModel!.shippingMethod ==
-                                                    'sellerwise_shipping' &&
-                                                sellerGroupList[index].shippingType ==
-                                                    'order_wise' &&
-                                                Provider.of<ShippingController>(context, listen: false)
-                                                        .shippingList !=
-                                                    null &&
-                                                Provider.of<ShippingController>(context, listen: false)
-                                                    .shippingList!
-                                                    .isNotEmpty &&
-                                                requiredShippingCartModel
-                                                        ?.sellerIndex ==
-                                                    index &&
-                                                Provider.of<ShippingController>(
-                                                            context,
-                                                            listen: false)
-                                                        .shippingList?[index]
-                                                        .shippingIndex ==
-                                                    -1 &&
-                                                sellerGroupList[index].isGroupItemChecked == true);
-
-                                        bool isNotValidated = ((sellerGroupList[index].minimumOrderAmountInfo ?? 0) >
-                                                totalCost) ||
-                                            (configProvider.configModel!.shippingMethod ==
-                                                    'sellerwise_shipping' &&
-                                                sellerGroupList[index].shippingType ==
-                                                    'order_wise' &&
-                                                Provider.of<ShippingController>(context, listen: false)
-                                                        .shippingList !=
-                                                    null &&
-                                                Provider.of<ShippingController>(context,
-                                                        listen: false)
-                                                    .shippingList!
-                                                    .isNotEmpty &&
-                                                Provider.of<ShippingController>(
-                                                            context,
-                                                            listen: false)
-                                                        .shippingList?[index]
-                                                        .shippingIndex ==
-                                                    -1 &&
-                                                sellerGroupList[index].isGroupItemChecked == true);
+                                        final group = sellerGroupList[index];
+                                        final belowMinimum = (group.minimumOrderAmountInfo ?? 0) > totalCost;
+                                        final shipping = shippingController.shippingList;
+                                        final entry = shipping != null && index < shipping.length ? shipping[index] : null;
+                                        final methods = entry?.shippingMethodList;
+                                        final selected = entry?.shippingIndex;
+                                        final selectedMethod = methods != null && selected != null &&
+                                                selected >= 0 && selected < methods.length &&
+                                                shippingController.chosenShippingList.isNotEmpty
+                                            ? methods[selected]
+                                            : null;
+                                        final missingShipping = configProvider.configModel!.shippingMethod ==
+                                                'sellerwise_shipping' &&
+                                            group.shippingType == 'order_wise' &&
+                                            entry?.shippingIndex == -1 &&
+                                            group.isGroupItemChecked == true;
+                                        final showColor = belowMinimum ||
+                                            (missingShipping && requiredShippingCartModel?.sellerIndex == index);
+                                        final isNotValidated = belowMinimum || missingShipping;
 
                                         return AnimatedContainer(
                                           key: sellerKeys[index],
@@ -822,72 +684,13 @@ class CartScreenState extends State<CartScreen> {
                                                                             ]),
                                                                           ],
                                                                         ))),
-                                                                false &&
-                                                                        configProvider.configModel!.shippingMethod ==
-                                                                            'sellerwise_shipping' &&
-                                                                        sellerGroupList[index].shippingType ==
-                                                                            'order_wise' &&
-                                                                        hasPhysical
-                                                                    ? SizedBox(
-                                                                        width:
-                                                                            180,
-                                                                        child: configProvider.configModel!.shippingMethod == 'sellerwise_shipping' &&
-                                                                                sellerGroupList[index].shippingType == 'order_wise' &&
-                                                                                hasPhysical
-                                                                            ? Padding(
-                                                                                padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                                                                                child: InkWell(
-                                                                                  onTap: () {
-                                                                                    showModalBottomSheet(
-                                                                                      context: context,
-                                                                                      isScrollControlled: true,
-                                                                                      backgroundColor: Colors.transparent,
-                                                                                      builder: (context) => ShippingMethodBottomSheetWidget(groupId: sellerGroupList[index].cartGroupId, sellerIndex: index, sellerId: sellerGroupList[index].id),
-                                                                                    );
-                                                                                  },
-                                                                                  child: Container(
-                                                                                    decoration: BoxDecoration(border: Border.all(width: 1.5, color: Theme.of(context).primaryColor.withValues(alpha: 0.15)), borderRadius: const BorderRadius.all(Radius.circular(Dimensions.radiusSmall))),
-                                                                                    child: Padding(
-                                                                                      padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-                                                                                      child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                                                                                        if (shippingController.shippingList == null || shippingController.shippingList!.isEmpty || shippingController.shippingList?[index].shippingMethodList == null || shippingController.chosenShippingList.isEmpty || shippingController.shippingList![index].shippingIndex == -1)
-                                                                                          Row(children: [
-                                                                                            SizedBox(width: 15, height: 15, child: Image.asset(Images.delivery, color: Theme.of(context).textTheme.bodyLarge?.color)),
-                                                                                            const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                                                                                            Text(
-                                                                                              getTranslated('choose_shipping', context)!,
-                                                                                              style: textRegular.copyWith(color: Theme.of(context).textTheme.bodySmall?.color),
-                                                                                              overflow: TextOverflow.ellipsis,
-                                                                                              maxLines: 1,
-                                                                                            ),
-                                                                                          ]),
-                                                                                        Expanded(child: Text(((shippingController.shippingList != null && shippingController.shippingList!.isNotEmpty && shippingController.shippingList?[index].shippingMethodList != null) && (shippingController.chosenShippingList.isNotEmpty && shippingController.shippingList![index].shippingIndex != -1)) ? shippingController.shippingList![index].shippingMethodList![shippingController.shippingList![index].shippingIndex!].title.toString() : '', style: titilliumSemiBold.copyWith(color: Theme.of(context).hintColor), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.start)),
-                                                                                        SizedBox(width: 15, child: Icon(Icons.keyboard_arrow_down, color: Theme.of(context).textTheme.bodyLarge?.color)),
-                                                                                        SizedBox(width: Dimensions.paddingSizeExtraSmall)
-                                                                                      ]),
-                                                                                    ),
-                                                                                  ),
-                                                                                ),
-                                                                              )
-                                                                            : const SizedBox(),
-                                                                      )
-                                                                    : const SizedBox(),
+                                                                    const SizedBox(),
                                                               ],
                                                             ),
                                                           ),
                                                         )
                                                       : const SizedBox(),
-                                                  if (((sellerGroupList[index].minimumOrderAmountInfo ?? 0) >
-                                                          totalCost) ||
-                                                      (false &&
-                                                          configProvider
-                                                                  .configModel!
-                                                                  .shippingMethod ==
-                                                              'sellerwise_shipping' &&
-                                                          sellerGroupList[index]
-                                                                  .shippingType ==
-                                                              'order_wise' &&
-                                                          hasPhysical))
+                                                  if (belowMinimum)
                                                     Padding(
                                                       padding: EdgeInsets.only(
                                                           left: Dimensions
@@ -914,19 +717,7 @@ class CartScreenState extends State<CartScreen> {
                                                                   'order_wise' &&
                                                               hasPhysical)
                                                             Container(
-                                                              child: ((shippingController
-                                                                                  .shippingList !=
-                                                                              null &&
-                                                                          shippingController
-                                                                              .shippingList!
-                                                                              .isNotEmpty &&
-                                                                          shippingController.shippingList![index].shippingMethodList !=
-                                                                              null &&
-                                                                          shippingController.shippingList![index].shippingIndex !=
-                                                                              -1) &&
-                                                                      shippingController
-                                                                          .chosenShippingList
-                                                                          .isNotEmpty)
+                                                              child: selectedMethod != null
                                                                   ? Row(
                                                                       crossAxisAlignment:
                                                                           CrossAxisAlignment
@@ -935,22 +726,19 @@ class CartScreenState extends State<CartScreen> {
                                                                           Row(
                                                                             children: [
                                                                               Text(
-                                                                                (shippingController.shippingList == null || shippingController.shippingList![index].shippingMethodList == null || shippingController.chosenShippingList.isEmpty || shippingController.shippingList![index].shippingIndex == -1) ? '' : '${getTranslated('shipping_cost', context) ?? ''} : ',
+                                                                                '${getTranslated('shipping_cost', context) ?? ''} : ',
                                                                                 style: textRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: Dimensions.fontSizeSmall),
                                                                               ),
-                                                                              Text((shippingController.shippingList == null || shippingController.shippingList![index].shippingMethodList == null || shippingController.chosenShippingList.isEmpty || shippingController.shippingList![index].shippingIndex == -1) ? '' : PriceConverter.convertPrice(context, shippingController.shippingList![index].shippingMethodList![shippingController.shippingList![index].shippingIndex!].cost), style: textRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: Dimensions.fontSizeSmall), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end),
+                                                                              Text(PriceConverter.convertPrice(context, selectedMethod.cost), style: textRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: Dimensions.fontSizeSmall), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end),
                                                                             ],
                                                                           ),
                                                                           const SizedBox(
                                                                               width: Dimensions.paddingSizeSmall),
                                                                           Row(children: [
-                                                                            Text((shippingController.shippingList == null || shippingController.shippingList![index].shippingMethodList == null || shippingController.chosenShippingList.isEmpty || shippingController.shippingList![index].shippingIndex == -1) ? '' : '${getTranslated('shipping_time', context) ?? ''} : ',
+                                                                            Text('${getTranslated('shipping_time', context) ?? ''} : ',
                                                                                 style: textRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: Dimensions.fontSizeSmall)),
                                                                             Text(
-                                                                                (shippingController.shippingList == null || shippingController.shippingList![index].shippingMethodList == null || shippingController.chosenShippingList.isEmpty || shippingController.shippingList![index].shippingIndex == -1)
-                                                                                    ? ''
-                                                                                    : '${shippingController.shippingList![index].shippingMethodList![shippingController.shippingList![index].shippingIndex!].duration.toString()} '
-                                                                                        '',
+                                                                                '${selectedMethod.duration} ',
                                                                                 style: textRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: Dimensions.fontSizeSmall),
                                                                                 maxLines: 1,
                                                                                 overflow: TextOverflow.ellipsis,
@@ -1440,7 +1228,6 @@ class CartScreenState extends State<CartScreen> {
   ) {
     final ConfigModel? configModel =
         Provider.of<SplashController>(context, listen: false).configModel;
-    bool hasNull;
     if (configModel!.shippingMethod == 'sellerwise_shipping') {
       for (int index = 0; index < sellerGroupList.length; index++) {
         bool hasPhysical = false;
@@ -1459,15 +1246,12 @@ class CartScreenState extends State<CartScreen> {
                 null &&
             Provider.of<ShippingController>(context, listen: false)
                 .shippingList!
-                .isNotEmpty &&
+                .length > index &&
             Provider.of<ShippingController>(context, listen: false)
                     .shippingList![index]
                     .shippingIndex ==
                 -1 &&
             sellerGroupList[index].isGroupItemChecked!) {
-          // it breaks here ovider.of<ShippingController>(context, listen: false).shippingList![index].
-
-          hasNull = true;
           return (sellerCart: sellerGroupList[index], sellerIndex: index);
         }
       }
@@ -1501,7 +1285,6 @@ class CartScreenState extends State<CartScreen> {
     List<List<CartModel>> cartProductList,
   ) {
     double total;
-    bool minimum = false;
     for (int index = 0; index < sellerGroupList.length; index++) {
       total = 0;
       for (CartModel cart in cartProductList[index]) {
@@ -1509,9 +1292,7 @@ class CartScreenState extends State<CartScreen> {
           total += (cart.price! - cart.discount!) * cart.quantity!;
         }
       }
-      log("===Here===>$total======${(sellerGroupList[index].minimumOrderAmountInfo ?? 0)}>");
       if (total < (sellerGroupList[index].minimumOrderAmountInfo ?? 0)) {
-        minimum = true;
         return (
           productCart: cartProductList[0][0],
           sellerCart: sellerGroupList[index],

@@ -8,11 +8,7 @@ class CartHelper {
   }
 
   bool hasPhysical(List<List<CartModel>> cartProductList) {
-    for (CartModel cart in cartProductList[0]) {
-      if (cart.productType == 'physical' && cart.isChecked!) {
-        return true;
-      }
-    }
-    return false;
+    return cartProductList.any((group) => group.any(
+        (item) => item.productType == 'physical' && item.isChecked == true));
   }
 }
