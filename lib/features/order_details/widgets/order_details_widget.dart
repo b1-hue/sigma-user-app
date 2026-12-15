@@ -8,7 +8,6 @@ import 'package:flutter_sixvalley_ecommerce/features/order_details/domain/models
 import 'package:flutter_sixvalley_ecommerce/features/order_details/widgets/review_button_widget.dart';
 import 'package:flutter_sixvalley_ecommerce/features/product_details/domain/models/product_details_model.dart';
 import 'package:flutter_sixvalley_ecommerce/features/refund/controllers/refund_controller.dart';
-import 'package:flutter_sixvalley_ecommerce/features/splash/domain/models/config_model.dart';
 import 'package:flutter_sixvalley_ecommerce/helper/price_converter.dart';
 import 'package:flutter_sixvalley_ecommerce/helper/route_healper.dart';
 import 'package:flutter_sixvalley_ecommerce/localization/controllers/localization_controller.dart';
@@ -193,91 +192,6 @@ class _OrderDetailsWidgetState extends State<OrderDetailsWidget> {
               Dimensions.paddingSizeSmall : 0),
 
 
-              ///Refund
-              ///
-              // Consumer<RefundController>(builder: (context,refund,_) {
-              //   return _canRefundRequest(configModel) ?
-              //   InkWell(
-              //     onTap: refund.isRefund ? null : () {
-              //       Provider.of<ReviewController>(context, listen: false).removeData();
-              //       refund.removeRefundDetails();
-              //
-              //       refund.getRefundReqInfo(widget.orderDetailsModel.id).then((value) {
-              //         if(value.response!.statusCode == 200) {
-              //           if(context.mounted){
-              //             Navigator.push(context, MaterialPageRoute(builder: (_) => RefundRequestWidget(
-              //               product: widget.orderDetailsModel.productDetails,
-              //               orderDetailsId: widget.orderDetailsModel.id!,
-              //               orderId: widget.orderId,
-              //             )));
-              //           }
-              //         }
-              //       });
-              //     },
-              //
-              //       child: refund.isRefund && (widget.orderDetailsModel.id == refund.getSelectedOrderDetailsId) ?
-              //       SizedBox(
-              //         height: Dimensions.paddingSizeExtraLarge,
-              //         width: Dimensions.paddingSizeExtraLarge,
-              //         child: Center(child: CircularProgressIndicator(color: Theme.of(context).primaryColor)),
-              //       ) :
-              //       Container(
-              //         padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeExtraSmall, horizontal: Dimensions.paddingSizeExtraLarge),
-              //         decoration: BoxDecoration(
-              //           border: Border.all(color: Theme.of(context).primaryColor),
-              //           borderRadius: BorderRadius.circular(5),
-              //         ),
-              //         child: Text(getTranslated('refund', context)!,
-              //             style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeSmall,
-              //               color: Theme.of(context).primaryColor,)),
-              //       )
-              //
-              //   ) : const SizedBox();
-              // }),
-              // Consumer<OrderController>(
-              //     builder: (context, orderController, _) {
-              //       return Consumer<RefundController>(builder: (context,refundController,_){
-              //         return (orderController.orderTypeIndex == 1 && widget.orderDetailsModel.refundReq != 0 &&
-              //             widget.orderType != "POS") ?
-              //
-              //         InkWell(onTap: refundController.isRefund ? null : () {
-              //           Provider.of<ReviewController>(context, listen: false).removeData();
-              //           Provider.of<RefundController>(context, listen: false).removeRefundDetails();
-              //           refundController.getRefundReqInfo(widget.orderDetailsModel.id).then((value) {
-              //             if(value.response!.statusCode==200) {
-              //               if(context.mounted) {
-              //                 Navigator.push(context, MaterialPageRoute(builder: (_) =>
-              //                   RefundDetailsWidget(product: widget.orderDetailsModel.productDetails,
-              //                     orderDetailsId: widget.orderDetailsModel.id,
-              //                     orderDetailsModel:  widget.orderDetailsModel, createdAt: widget.orderDetailsModel.createdAt),
-              //                 ));
-              //               }
-              //             }}
-              //           );
-              //         },
-              //         child: isRefundDetailButtonPressed(refundController) ?
-              //         SizedBox(
-              //           height: Dimensions.paddingSizeExtraLarge,
-              //           width: Dimensions.paddingSizeExtraLarge,
-              //           child: Center(child: CircularProgressIndicator(color: Theme.of(context).primaryColor)),
-              //         ) :
-              //         Container(
-              //           margin: const EdgeInsets.only(left: Dimensions.paddingSizeSmall),
-              //           padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeExtraSmall, horizontal: Dimensions.paddingSizeDefault),
-              //           decoration: BoxDecoration(
-              //             border: Border.all(color: Theme.of(context).primaryColor),
-              //             borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),),
-              //
-              //           child: Text(getTranslated('refund_status_btn', context)??'',
-              //             style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeSmall,
-              //             color: Theme.of(context).primaryColor)),)) :const SizedBox();}
-              //       );
-              //     }
-              // ),
-              ///
-              ///
-
-
             ]),
           ]),
 
@@ -345,13 +259,6 @@ class _OrderDetailsWidgetState extends State<OrderDetailsWidget> {
     return refundController.isRefund
         && (widget.orderDetailsModel.id == refundController.getSelectedOrderDetailsId);
   }
-
-  bool _canRefundRequest(ConfigModel? configModel) => widget.orderDetailsModel.order?.status == 'delivered'
-      && widget.orderDetailsModel.refundReq == 0
-      && widget.orderType != "POS"
-      && widget.orderDetailsModel.refundStartedAt != null
-      && DateTime.parse(widget.orderDetailsModel.refundStartedAt!).difference(DateTime.now()).inDays.abs() <= (configModel?.refundDayLimit ?? 0)
-      && (configModel?.refundDayLimit != 0);
 
   void _downloadProduct(){
     String url = widget.orderDetailsModel.productDetails!.digitalProductType == 'ready_after_sell'?
