@@ -24,13 +24,17 @@ class NotificationBody {
 
   NotificationBody.fromJson(Map<String, dynamic> json) {
     orderId = int.tryParse('${json['order_id'] ?? ''}');
-    type = json['type'];
-    messageKey = json['message_key'];
-    title = json['title'];
-    productId = json['product_id'];
-    slug = json['slug'];
-    image = json['image'];
-    status = json['status'];
+    type = json['type'] is String ? json['type'] : null;
+    if ((orderId ?? 0) <= 0) {
+      orderId = null;
+      if (type?.toLowerCase() == 'order') type = 'notification';
+    }
+    messageKey = json['message_key'] is String ? json['message_key'] : null;
+    title = json['title'] is String ? json['title'] : null;
+    productId = int.tryParse('${json['product_id']}')?.toString();
+    slug = json['slug'] is String ? json['slug'] : null;
+    image = json['image'] is String ? json['image'] : null;
+    status = json['status'] is String ? json['status'] : null;
   }
 
   Map<String, dynamic> toJson() {
@@ -41,7 +45,6 @@ class NotificationBody {
     data['title'] = title;
     data['product_id'] = productId;
     data['slug'] = slug;
-    data['image'] = image;
     data['image'] = image;
     data['status'] = status;
     return data;
