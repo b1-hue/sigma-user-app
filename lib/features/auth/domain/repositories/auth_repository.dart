@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -365,28 +366,58 @@ class AuthRepository implements AuthRepoInterface{
   static const _remembered = 'customer_login_remembered';
   String _loginData = '';
 
-  Future<void> restoreRememberedLogin() async {
-    final preferences = sharedPreferences!;
-    final legacy = preferences.getString(AppConstants.userLogData);
+  Future<void> _pendingLoginChange = Future<void>.value();
+
+  Future<T> _serializeLogin<T>(Future<T> Function() action) async {
+    final previous = _pendingLoginChange;
+    final done = Completer<void>();
+    _pendingLoginChange = done.future;
     try {
-      if (legacy != null) {
-        final decoded = jsonDecode(legacy);
-        if (decoded is! Map<String, dynamic>) {
-          throw const FormatException('Invalid saved login');
-        }
-        await saveUserEmailAndPassword(legacy);
-      } else if (preferences.getBool(_remembered) == true) {
-        _loginData = await _storage.read(key: AppConstants.userLogData) ?? '';
-      }
-    } on FormatException {
-      debugPrint('Discarded malformed saved login');
+      await previous;
+      return await action();
+    } finally {
+      done.complete();
+    }
+  }
+
+  String _validatedLogin(String raw) {
+    final data = jsonDecode(raw);
+    const fields = ['country_code', 'phone_number', 'email', 'password'];
+    if (data is! Map<String, dynamic> ||
+        fields.any((key) => data[key] != null && data[key] is! String)) {
+      throw const FormatException('Invalid saved login');
+    }
+    return raw;
+  }
+
+  Future<void> restoreRememberedLogin() => _serializeLogin(() async {
+    _loginData = '';
+    try {
+      await _restoreLogin();
     } on PlatformException {
       debugPrint('Secure storage unavailable for remembered login');
     } finally {
       await _removeLegacyLogin();
     }
-  }
+  });
 
+  Future<void> _restoreLogin() async {
+    final preferences = sharedPreferences!;
+    final legacy = preferences.get(AppConstants.userLogData);
+    try {
+      if (legacy != null) {
+        if (legacy is! String) throw const FormatException('Invalid login');
+        await _saveLogin(legacy);
+      } else if (preferences.get(_remembered) == true) {
+        final record = await _storage.read(key: AppConstants.userLogData);
+        if (record == null) throw const FormatException('Missing login');
+        _loginData = _validatedLogin(record);
+      }
+    } on FormatException {
+      debugPrint('Discarded malformed saved login');
+      if (!await _clearLogin()) throw StateError('Could not forget login');
+    }
+  }
   Future<void> _removeLegacyLogin() async {
     final preferences = sharedPreferences!;
     for (final key in [AppConstants.userLogData, AppConstants.userPassword,
@@ -398,9 +429,16 @@ class AuthRepository implements AuthRepoInterface{
   }
 
   @override
-  Future<void> saveUserEmailAndPassword(String userData) async {
+  Future<void> saveUserEmailAndPassword(String userData) =>
+      _serializeLogin(() => _saveLogin(userData));
+
+  Future<void> _saveLogin(String userData) async {
+    _validatedLogin(userData);
     await _storage.write(key: AppConstants.userLogData, value: userData);
-    await sharedPreferences!.setBool(_remembered, true);
+    if (!await sharedPreferences!.setBool(_remembered, true)) {
+      await _storage.delete(key: AppConstants.userLogData);
+      throw StateError('Could not remember login');
+    }
     _loginData = userData;
     await _removeLegacyLogin();
   }
@@ -412,10 +450,12 @@ class AuthRepository implements AuthRepoInterface{
   String getUserPassword() => '';
 
   @override
-  Future<bool> clearUserEmailAndPassword() async {
+  Future<bool> clearUserEmailAndPassword() => _serializeLogin(_clearLogin);
+
+  Future<bool> _clearLogin() async {
     _loginData = '';
     final preferences = sharedPreferences!;
-    final hadRecord = preferences.getBool(_remembered) == true;
+    final hadRecord = preferences.get(_remembered) == true;
     await _removeLegacyLogin();
     if (!hadRecord) return true;
     await _storage.delete(key: AppConstants.userLogData);

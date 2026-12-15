@@ -51,6 +51,34 @@ void main() {
     expect(next.getUserEmail(), isEmpty);
   });
 
+  test('forget wins over an unfinished credential write', () async {
+    final writing = repository.saveUserEmailAndPassword(record);
+    final forgetting = repository.clearUserEmailAndPassword();
+    await Future.wait([writing, forgetting]);
+    expect(repository.getUserEmail().isEmpty, isTrue);
+    expect(await secure.containsKey(key: AppConstants.userLogData), isFalse);
+    final next = AuthRepository(dioClient: null, sharedPreferences: preferences);
+    await next.restoreRememberedLogin();
+    expect(next.getUserEmail().isEmpty, isTrue);
+  });
+
+  test('invalid legacy field types cannot reach the login form', () async {
+    await preferences.setString(AppConstants.userLogData, jsonEncode({'email': []}));
+    await repository.restoreRememberedLogin();
+    expect(repository.getUserEmail().isEmpty, isTrue);
+    expect(preferences.containsKey(AppConstants.userLogData), isFalse);
+    expect(await secure.containsKey(key: AppConstants.userLogData), isFalse);
+  });
+
+  test('malformed secure JSON is discarded on restore', () async {
+    await repository.saveUserEmailAndPassword(record);
+    await secure.write(key: AppConstants.userLogData, value: '{');
+    final next = AuthRepository(dioClient: null, sharedPreferences: preferences);
+    await next.restoreRememberedLogin();
+    expect(next.getUserEmail().isEmpty, isTrue);
+    expect(await secure.containsKey(key: AppConstants.userLogData), isFalse);
+  });
+
   test('device notification identifiers are not logged', () {
     final source = File('lib/features/auth/domain/repositories/auth_repository.dart')
         .readAsStringSync();
