@@ -20,20 +20,7 @@ class ReviewReplyWidget extends StatefulWidget {
   State<ReviewReplyWidget> createState() => _ReviewReplyWidgetState();
 }
 
-class _ReviewReplyWidgetState extends State<ReviewReplyWidget> with TickerProviderStateMixin {
-
-  late AnimationController _controller;
-  late Animation<double> _animation;
-
-  @override
-  void initState() {
-
-    super.initState();
-  }
-
-
-  // reviewController.isLoading ? HorizontalLoader():
-
+class _ReviewReplyWidgetState extends State<ReviewReplyWidget> {
   @override
   Widget build(BuildContext context) {
     return Consumer<OrderDetailsController>(

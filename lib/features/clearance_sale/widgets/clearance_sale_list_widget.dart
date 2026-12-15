@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_sixvalley_ecommerce/common/basewidget/product_widget.dart';
@@ -22,13 +22,12 @@ class ClearanceListWidget extends StatelessWidget {
         final isTablet = ResponsiveHelper.isTab(context);
 
         // original card width
-        final cardAspectRatio = 200 / (Platform.isIOS ? 260 : 270);
+        final cardAspectRatio = 200 / (defaultTargetPlatform == TargetPlatform.iOS ? 260 : 270);
         final viewportFraction = isTablet ? 0.4 : 0.6;
 
         // Reduce spacing by ~5px
         final cardWidth = screenWidth * viewportFraction;
         final reducedCardWidth = cardWidth + 5; // add 5px width to reduce space
-        final newViewportFraction = reducedCardWidth / screenWidth;
         final cardHeight = reducedCardWidth / cardAspectRatio;
 
 

@@ -222,7 +222,7 @@ class _CartQuantityControlsWidget extends StatelessWidget {
           button(false, cart.decrement ?? false),
           SizedBox(
             width: 44,
-            child: Text('⁦$quantity⁩',
+            child: Text('\u2066$quantity\u2069',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                     fontSize: 15,
