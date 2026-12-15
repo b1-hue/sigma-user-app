@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:flutter_sixvalley_ecommerce/features/profile/domain/repositories/profile_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,6 +51,16 @@ void main() {
   tearDown(() async {
     localization.dispose();
     await di.sl.reset();
+  });
+
+  test('legacy deletion cannot bypass the three stages', () async {
+    final profile = ProfileRepository(
+        dioClient: di.sl<DioClient>(),
+        sharedPreferences: await SharedPreferences.getInstance());
+    final result = await profile.delete(123);
+    expect(result.isSuccess, isFalse);
+    expect(result.error, isNotEmpty);
+    expect(adapter.requests, isEmpty);
   });
 
   Future<void> show(WidgetTester tester) async {

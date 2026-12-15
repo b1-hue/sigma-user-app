@@ -25,13 +25,8 @@ class ProfileRepository implements ProfileRepositoryInterface {
 
   @override
   Future<ApiResponseModel> delete(int customerId) async {
-    try {
-      final response = await dioClient!
-          .get('${AppConstants.deleteCustomerAccount}/$customerId');
-      return ApiResponseModel.withSuccess(response);
-    } catch (e) {
-      return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
-    }
+    // Deletion requires the password, reason and final confirmation flow.
+    return ApiResponseModel.withError('Account deletion requires confirmation.');
   }
 
   @override

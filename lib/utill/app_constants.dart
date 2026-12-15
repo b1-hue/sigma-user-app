@@ -135,7 +135,6 @@ class AppConstants {
       '/api/v1/shipping-method/check-shipping-type';
   static const String dealOfTheDay = '/api/v1/dealsoftheday/deal-of-the-day';
   static const String walletTransactionUri = '/api/v1/customer/wallet/list';
-  static const String deleteCustomerAccount = '/api/v1/customer/account-delete';
   static const String deliveryRestrictedCountryList =
       '/api/v1/customer/get-restricted-country-list';
   static const String deliveryRestrictedZipList =
