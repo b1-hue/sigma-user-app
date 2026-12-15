@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:developer';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_sixvalley_ecommerce/features/auth/domain/models/register_model.dart';
@@ -181,7 +180,10 @@ class AuthController with ChangeNotifier {
             socialLogin.email, socialLogin.name, fromPage, onLoginSuccess);
       } else {
         showCustomSnackBarWidget(
-            getTranslated('wrong_credential', Get.context!), Get.context!);
+            Localizations.localeOf(Get.context!).languageCode == 'ar'
+                ? 'بيانات تسجيل الدخول غير صحيحة'
+                : 'Invalid login credentials',
+            Get.context!);
       }
     } else {
       ApiChecker.checkApi(apiResponse);
@@ -703,15 +705,8 @@ class AuthController with ChangeNotifier {
     if (apiResponse.response != null &&
         apiResponse.response!.statusCode == 200) {
       Map map = apiResponse.response!.data;
-      String? token;
-      String? tempToken;
-
-      try {
-        token = map["token"];
-        tempToken = map["temp_token"];
-      } catch (error) {
-        log('$error');
-      }
+      final token = map['token'] is String ? map['token'] as String : null;
+      final tempToken = map['temp_token'] is String ? map['temp_token'] as String : null;
 
       if (isForgetPassword) {
         RouterHelper.getResetPasswordRoute(
@@ -1074,15 +1069,16 @@ class AuthController with ChangeNotifier {
   }
 
   UserLogData? getUserData() {
-    UserLogData? userData;
+    final saved = authServiceInterface.getUserEmail();
+    if (saved.isEmpty) return null;
     try {
-      userData =
-          UserLogData.fromJson(jsonDecode(authServiceInterface.getUserEmail()));
-    } catch (error) {
-      debugPrint('error ===> $error');
+      final data = jsonDecode(saved);
+      if (data is Map<String, dynamic>) return UserLogData.fromJson(data);
+      debugPrint('Invalid saved login type');
+    } on FormatException {
+      debugPrint('Invalid saved login encoding');
     }
-
-    return userData;
+    return null;
   }
 
   Future<bool> clearUserEmailAndPassword() async {

@@ -518,7 +518,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                                             password: password,
                                                           ));
                                                         } else {
-                                                          // authProvider.clearUserLogData();
+                                                          await authProvider.clearUserEmailAndPassword();
                                                         }
                                                         if (widget.fromPage ==
                                                                 '/dashboard' &&
