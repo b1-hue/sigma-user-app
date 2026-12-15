@@ -1,0 +1,134 @@
+{
+    "id": 100025,
+    "order_status": "confirmed",
+    "order_amount": 310,
+    "group_order_ids": [
+        100025,
+        100026
+    ],
+    "shipment_count": 2,
+    "tracking_steps": [
+        {
+            "key": "review",
+            "label": "قيد المراجعة",
+            "done": false,
+            "current": true
+        },
+        {
+            "key": "preparing",
+            "label": "جاري التجهيز",
+            "done": false,
+            "current": false
+        },
+        {
+            "key": "ready",
+            "label": "جاهز للشحن",
+            "done": false,
+            "current": false
+        },
+        {
+            "key": "on_the_way",
+            "label": "في الطريق للتسليم",
+            "done": false,
+            "current": false
+        },
+        {
+            "key": "delivered",
+            "label": "تم التسليم",
+            "done": false,
+            "current": false
+        }
+    ],
+    "customer_status": "review",
+    "customer_status_label": "قيد المراجعة",
+    "shipments": [
+        {
+            "order_id": 100025,
+            "number": 1,
+            "customer_status": "delivered",
+            "customer_status_label": "تم التسليم",
+            "tracking_steps": [
+                {
+                    "key": "review",
+                    "label": "قيد المراجعة",
+                    "done": true,
+                    "current": false
+                },
+                {
+                    "key": "preparing",
+                    "label": "جاري التجهيز",
+                    "done": true,
+                    "current": false
+                },
+                {
+                    "key": "ready",
+                    "label": "جاهز للشحن",
+                    "done": true,
+                    "current": false
+                },
+                {
+                    "key": "on_the_way",
+                    "label": "في الطريق للتسليم",
+                    "done": true,
+                    "current": false
+                },
+                {
+                    "key": "delivered",
+                    "label": "تم التسليم",
+                    "done": true,
+                    "current": true
+                }
+            ],
+            "items": [
+                {
+                    "name": "Item 1",
+                    "qty": 1
+                }
+            ]
+        },
+        {
+            "order_id": 100026,
+            "number": 2,
+            "customer_status": "review",
+            "customer_status_label": "قيد المراجعة",
+            "tracking_steps": [
+                {
+                    "key": "review",
+                    "label": "قيد المراجعة",
+                    "done": false,
+                    "current": true
+                },
+                {
+                    "key": "preparing",
+                    "label": "جاري التجهيز",
+                    "done": false,
+                    "current": false
+                },
+                {
+                    "key": "ready",
+                    "label": "جاهز للشحن",
+                    "done": false,
+                    "current": false
+                },
+                {
+                    "key": "on_the_way",
+                    "label": "في الطريق للتسليم",
+                    "done": false,
+                    "current": false
+                },
+                {
+                    "key": "delivered",
+                    "label": "تم التسليم",
+                    "done": false,
+                    "current": false
+                }
+            ],
+            "items": [
+                {
+                    "name": "Item 2",
+                    "qty": 2
+                }
+            ]
+        }
+    ]
+}
