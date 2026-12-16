@@ -65,62 +65,70 @@ class _BottomCartWidgetState extends State<BottomCartWidget> {
         borderRadius: const BorderRadius.only(topLeft: Radius.circular(10), topRight: Radius.circular(10)),
         boxShadow: [BoxShadow(color: Theme.of(context).hintColor, blurRadius: .5, spreadRadius: .1)]
       ),
-      child: Row(children: [
-        Padding(
-          padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-          child: Stack(children: [
-            InkWell(
-              onTap: () => RouterHelper.getCartScreenRoute(action: RouteAction.push),
-              child: Image.asset(Images.cartArrowDownImage, color: Theme.of(context).textTheme.bodyMedium?.color),
-            ),
-            Positioned.fill(
-              child: Container(
-                transform: Matrix4.translationValues(10, -3, 0),
-                child: Align(
-                  alignment: Alignment.topRight,
-                  child: Consumer<CartController>(builder: (context, cart, child) {
-                    if (cart.cartList.isEmpty) {
-                      return const SizedBox.shrink();
-                    }
-                    return Container(height: ResponsiveHelper.isTab(context)? 25 : 20, width: ResponsiveHelper.isTab(context)? 25 : 20,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: Theme.of(context).textTheme.bodyMedium?.color),
-                      child: Center(
-                        child: Text(cart.cartList.length.toString(),
-                          style: textRegular.copyWith(fontSize: Dimensions.fontSizeSmall,
-                              color:Theme.of(context).highlightColor)),
-                      ),
-                    );}),
-                ),
-            ))
-          ])
-        ),
-        const SizedBox(width: Dimensions.paddingSizeDefaultAddress),
-
-        Expanded(child: InkWell(onTap: () {
-            if(vacationIsOn || temporaryClose ) {
-              showCustomSnackBarWidget(getTranslated('this_shop_is_close_now', context), context, snackBarType: SnackBarType.error);
-            }else{
-              showModalBottomSheet(context: context, isScrollControlled: true,
-                backgroundColor: Theme.of(context).primaryColor.withValues(alpha:0),
-                builder: (con) => CartBottomSheetWidget(product: widget.product, callback: (){
-                  showCustomSnackBarWidget(getTranslated('added_to_cart', context), context, snackBarType: SnackBarType.success);
-                },)
-              );
-            }},
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraSmall),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(10),
-              color: Theme.of(context).primaryColor),
-            child: Text(getTranslated('add_to_cart', context)!,
-              style: titilliumSemiBold.copyWith(fontSize: Dimensions.fontSizeLarge,
-                  color: Provider.of<ThemeController>(context, listen: false).darkTheme?
-                  Theme.of(context).hintColor : Theme.of(context).highlightColor),),
-          ),
-        )),
-      ]),
+      child: _buildThisShopIsCloseNowRow(context),
 
     );
+  }
+
+  Row _buildThisShopIsCloseNowRow(BuildContext context) {
+    return Row(children: [
+      Padding(
+        padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
+        child: _buildCartArrowDownImageStack(context)
+      ),
+      const SizedBox(width: Dimensions.paddingSizeDefaultAddress),
+
+      Expanded(child: InkWell(onTap: () {
+          if(vacationIsOn || temporaryClose ) {
+            showCustomSnackBarWidget(getTranslated('this_shop_is_close_now', context), context, snackBarType: SnackBarType.error);
+          }else{
+            showModalBottomSheet(context: context, isScrollControlled: true,
+              backgroundColor: Theme.of(context).primaryColor.withValues(alpha:0),
+              builder: (con) => CartBottomSheetWidget(product: widget.product, callback: (){
+                showCustomSnackBarWidget(getTranslated('added_to_cart', context), context, snackBarType: SnackBarType.success);
+              },)
+            );
+          }},
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraSmall),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(10),
+            color: Theme.of(context).primaryColor),
+          child: Text(getTranslated('add_to_cart', context)!,
+            style: titilliumSemiBold.copyWith(fontSize: Dimensions.fontSizeLarge,
+                color: Provider.of<ThemeController>(context, listen: false).darkTheme?
+                Theme.of(context).hintColor : Theme.of(context).highlightColor),),
+        ),
+      )),
+    ]);
+  }
+
+  Stack _buildCartArrowDownImageStack(BuildContext context) {
+    return Stack(children: [
+      InkWell(
+        onTap: () => RouterHelper.getCartScreenRoute(action: RouteAction.push),
+        child: Image.asset(Images.cartArrowDownImage, color: Theme.of(context).textTheme.bodyMedium?.color),
+      ),
+      Positioned.fill(
+        child: Container(
+          transform: Matrix4.translationValues(10, -3, 0),
+          child: Align(
+            alignment: Alignment.topRight,
+            child: Consumer<CartController>(builder: (context, cart, child) {
+              if (cart.cartList.isEmpty) {
+                return const SizedBox.shrink();
+              }
+              return Container(height: ResponsiveHelper.isTab(context)? 25 : 20, width: ResponsiveHelper.isTab(context)? 25 : 20,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: Theme.of(context).textTheme.bodyMedium?.color),
+                child: Center(
+                  child: Text(cart.cartList.length.toString(),
+                    style: textRegular.copyWith(fontSize: Dimensions.fontSizeSmall,
+                        color:Theme.of(context).highlightColor)),
+                ),
+              );}),
+          ),
+      ))
+    ]);
   }
 }

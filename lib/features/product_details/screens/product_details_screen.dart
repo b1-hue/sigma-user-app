@@ -85,17 +85,7 @@ class _ProductDetailsState extends State<ProductDetails> {
         }
       },
       child: Scaffold(
-        appBar: CustomAppBar(
-          title: getTranslated('product_details', context),
-          onBackPressed: () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            } else {
-              RouterHelper.getDashboardRoute(
-                  action: RouteAction.pushNamedAndRemoveUntil);
-            }
-          },
-        ),
+        appBar: _buildProductDetailsCustomAppBar(context),
         body: SigmaResponsiveContent(
           child: RefreshIndicator(
             onRefresh: () async => _loadData(context),
@@ -173,32 +163,7 @@ class _ProductDetailsState extends State<ProductDetails> {
                                               Dimensions.radiusSmall)),
                                       child: Row(
                                         children: [
-                                          Flexible(
-                                            child: Container(
-                                              decoration: BoxDecoration(
-                                                borderRadius:
-                                                    BorderRadius.circular(
-                                                        Dimensions.radiusSmall),
-                                                color:
-                                                    Theme.of(context).cardColor,
-                                              ),
-                                              padding: EdgeInsets.all(
-                                                  Dimensions.paddingSizeSmall),
-                                              child: Text(
-                                                getTranslated(
-                                                        'this_product_is_now_on_a_flash_deal',
-                                                        context) ??
-                                                    '',
-                                                style: textRegular.copyWith(
-                                                    fontSize: Dimensions
-                                                        .fontSizeSmall,
-                                                    color: Theme.of(context)
-                                                        .textTheme
-                                                        .bodyLarge
-                                                        ?.color),
-                                              ),
-                                            ),
-                                          ),
+                                          _buildThisProductIsNowOnAFlashDealFlexible(context),
                                           Row(
                                               mainAxisAlignment:
                                                   MainAxisAlignment.center,
@@ -317,17 +282,7 @@ class _ProductDetailsState extends State<ProductDetails> {
                                                         .publishingHouse!
                                                         .isNotEmpty)
                                                   WidgetSpan(
-                                                    child: Container(
-                                                      margin: const EdgeInsets
-                                                          .symmetric(
-                                                          horizontal: 8.0),
-                                                      height: 15.0,
-                                                      width: 1.0,
-                                                      color: Theme.of(context)
-                                                          .primaryColor
-                                                          .withValues(
-                                                              alpha: 0.50),
-                                                    ),
+                                                    child: _buildContainer(context),
                                                   ),
                                                 if (details.productDetailsModel
                                                             ?.authors !=
@@ -349,39 +304,7 @@ class _ProductDetailsState extends State<ProductDetails> {
                                             )),
                                           )
                                         : const SizedBox(),
-                                    Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          if ((details.productDetailsModel?.details?.isNotEmpty ?? false) ||
-                                              details.productDetailsModel?.productionDate != null ||
-                                              details.productDetailsModel?.expiryDate != null)
-                                            ProductSpecificationWidget(
-                                              productSpecification: ProductHelper.removeIframe(
-                                                  details.productDetailsModel!.details ?? ''),
-                                              productionDate: details.productDetailsModel?.productionDate,
-                                              expiryDate: details.productDetailsModel?.expiryDate,
-                                            ),
-                                          (details.productDetailsModel
-                                                          ?.videoUrl !=
-                                                      null &&
-                                                  details.isValidYouTubeUrl(
-                                                      details
-                                                          .productDetailsModel!
-                                                          .videoUrl!))
-                                              ? Padding(
-                                                  padding: EdgeInsets.symmetric(
-                                                      horizontal: Dimensions
-                                                          .paddingSizeDefault),
-                                                  child: YoutubeVideoWidget(
-                                                      url: details
-                                                          .productDetailsModel!
-                                                          .videoUrl))
-                                              : const SizedBox(),
-                                          _ProductDetailsProductListWidget(
-                                              scrollController:
-                                                  scrollController),
-                                        ]),
+                                    _buildRemoveIframeColumn(details, scrollController),
                                   ]),
                             ])
                       : const ProductDetailsShimmer(),
@@ -399,6 +322,99 @@ class _ProductDetailsState extends State<ProductDetails> {
         }),
       ),
     );
+  }
+
+  CustomAppBar _buildProductDetailsCustomAppBar(BuildContext context) {
+    return CustomAppBar(
+      title: getTranslated('product_details', context),
+      onBackPressed: () {
+        if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        } else {
+          RouterHelper.getDashboardRoute(
+              action: RouteAction.pushNamedAndRemoveUntil);
+        }
+      },
+    );
+  }
+
+  Flexible _buildThisProductIsNowOnAFlashDealFlexible(BuildContext context) {
+    return Flexible(
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius:
+              BorderRadius.circular(
+                  Dimensions.radiusSmall),
+          color:
+              Theme.of(context).cardColor,
+        ),
+        padding: EdgeInsets.all(
+            Dimensions.paddingSizeSmall),
+        child: Text(
+          getTranslated(
+                  'this_product_is_now_on_a_flash_deal',
+                  context) ??
+              '',
+          style: textRegular.copyWith(
+              fontSize: Dimensions
+                  .fontSizeSmall,
+              color: Theme.of(context)
+                  .textTheme
+                  .bodyLarge
+                  ?.color),
+        ),
+      ),
+    );
+  }
+
+  Container _buildContainer(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets
+          .symmetric(
+          horizontal: 8.0),
+      height: 15.0,
+      width: 1.0,
+      color: Theme.of(context)
+          .primaryColor
+          .withValues(
+              alpha: 0.50),
+    );
+  }
+
+  Column _buildRemoveIframeColumn(ProductDetailsController details, ScrollController scrollController) {
+    return Column(
+    crossAxisAlignment:
+        CrossAxisAlignment.start,
+    children: [
+      if ((details.productDetailsModel?.details?.isNotEmpty ?? false) ||
+          details.productDetailsModel?.productionDate != null ||
+          details.productDetailsModel?.expiryDate != null)
+        ProductSpecificationWidget(
+          productSpecification: ProductHelper.removeIframe(
+              details.productDetailsModel!.details ?? ''),
+          productionDate: details.productDetailsModel?.productionDate,
+          expiryDate: details.productDetailsModel?.expiryDate,
+        ),
+      (details.productDetailsModel
+                      ?.videoUrl !=
+                  null &&
+              details.isValidYouTubeUrl(
+                  details
+                      .productDetailsModel!
+                      .videoUrl!))
+          ? Padding(
+              padding: EdgeInsets.symmetric(
+                  horizontal: Dimensions
+                      .paddingSizeDefault),
+              child: YoutubeVideoWidget(
+                  url: details
+                      .productDetailsModel!
+                      .videoUrl))
+          : const SizedBox(),
+      _ProductDetailsProductListWidget(
+          scrollController:
+              scrollController),
+    ]);
   }
 }
 

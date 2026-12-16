@@ -61,81 +61,89 @@ class _ChooseShippingMethodDialogState extends State<ChooseShippingMethodDialog>
             
             
                 const SizedBox(height: Dimensions.paddingSizeDefault),
-                Column(
-                  children: [
-                    Row(children: [
-                      Image.asset(Images.shippingMethodIcon, height: 25, width: 25,),
-                      const SizedBox(width: Dimensions.paddingSizeSmall),
-            
-                      Text(getTranslated('choose_shipping_method', context)!, style: textMedium.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color)),
-                    ]),
-                    const SizedBox(height: Dimensions.paddingSizeSmall),
-            
-                    Column(mainAxisSize: MainAxisSize.min, children: [
-                      Container(
-                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                            border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:.25),width: .5),
-                            // color: Theme.of(context).primaryColor.withValues(alpha:.1)
-                          ),
-                          child: ListView.builder(
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: widget.shippingMethodList!.length,
-                            shrinkWrap: true,
-                            itemBuilder: (context, index) {
-                              return Padding(padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
-                                  child: InkWell(
-                                      onTap: (){
-                                        setState(() => selectedIndex = index);
-                                      },
-                                      child: Padding(padding: const EdgeInsets.all(8.0),
-                                          child: Row(children: [
-                                            selectedIndex == index?
-                                            const Icon(Icons.check_circle, color: Colors.green,): Icon(Icons.circle_outlined,
-                                              color: Theme.of(context).hintColor,),
-                                            const SizedBox(width: Dimensions.paddingSizeSmall),
-                                            Expanded(child: Text('${widget.shippingMethodList![index].title}'
-                                                ' (Duration ${widget.shippingMethodList![index].duration})', style: textMedium.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)),),
-                                            const SizedBox(width: Dimensions.paddingSizeSmall),
-                          
-                                            Text(' ${PriceConverter.convertPrice(context, widget.shippingMethodList![index].cost)}',
-                                                style: textBold.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge?.color))]
-                                          ))
-                                  )
-                              );
-                            },
-                          )
-                      )
-                    ]),
-                    
-            
-                  const SizedBox(height: Dimensions.paddingSizeSmall),
-            
-                  cartController.addToCartLoading ? const Center(child: CircularProgressIndicator()) :
-                  CustomButton(
-                    buttonText: getTranslated('proceed_to_checkout', context)!,
-                    onTap: (){
-                      if (selectedIndex == null) {
-                        showCustomSnackBarWidget(getTranslated('select_shipping_method', context), context, snackBarType: SnackBarType.warning);
-                      } else {
-                        Provider.of<CartController>(context, listen: false).addToCartAPI(widget.cart, context,
-                            widget.choices, widget.variationIndexes, buyNow: 1, shippingMethodExist: 1,
-                            shippingMethodId: widget.shippingMethodList![selectedIndex!].id).then((value) {
-                          if(value.response!.statusCode == 200 && value.response?.data['status'] == 1){
-                            CartModel cart = CartModel.fromJson(value.response?.data['cart']);
-                            widget.callback(Get.context!, cart, double.tryParse('${value.response?.data['cart_shipping_cost']}')!);
-                          } else {
-                            showCustomSnackBarWidget(getTranslated(value.response?.data['message'], Get.context!)!, Get.context!, snackBarType: SnackBarType.warning);
-                          }
-                        });
-                      }
-                    },
-                  ),
-                ],
-              ),
+                _buildChooseShippingMethodColumn(context, cartController),
             ]),
           )
         );
       }
     );
+  }
+
+  Column _buildChooseShippingMethodColumn(BuildContext context, CartController cartController) {
+    return Column(
+        children: [
+          Row(children: [
+            Image.asset(Images.shippingMethodIcon, height: 25, width: 25,),
+            const SizedBox(width: Dimensions.paddingSizeSmall),
+
+            Text(getTranslated('choose_shipping_method', context)!, style: textMedium.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color)),
+          ]),
+          const SizedBox(height: Dimensions.paddingSizeSmall),
+
+          _buildShippingMethodListColumn(context),
+
+
+        const SizedBox(height: Dimensions.paddingSizeSmall),
+
+        cartController.addToCartLoading ? const Center(child: CircularProgressIndicator()) :
+        CustomButton(
+          buttonText: getTranslated('proceed_to_checkout', context)!,
+          onTap: (){
+            if (selectedIndex == null) {
+              showCustomSnackBarWidget(getTranslated('select_shipping_method', context), context, snackBarType: SnackBarType.warning);
+            } else {
+              Provider.of<CartController>(context, listen: false).addToCartAPI(widget.cart, context,
+                  widget.choices, widget.variationIndexes, buyNow: 1, shippingMethodExist: 1,
+                  shippingMethodId: widget.shippingMethodList![selectedIndex!].id).then((value) {
+                if(value.response!.statusCode == 200 && value.response?.data['status'] == 1){
+                  CartModel cart = CartModel.fromJson(value.response?.data['cart']);
+                  widget.callback(Get.context!, cart, double.tryParse('${value.response?.data['cart_shipping_cost']}')!);
+                } else {
+                  showCustomSnackBarWidget(getTranslated(value.response?.data['message'], Get.context!)!, Get.context!, snackBarType: SnackBarType.warning);
+                }
+              });
+            }
+          },
+        ),
+      ],
+    );
+  }
+
+  Column _buildShippingMethodListColumn(BuildContext context) {
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Container(
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
+            border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:.25),width: .5),
+            // color: Theme.of(context).primaryColor.withValues(alpha:.1)
+          ),
+          child: ListView.builder(
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: widget.shippingMethodList!.length,
+            shrinkWrap: true,
+            itemBuilder: (context, index) {
+              return Padding(padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
+                  child: InkWell(
+                      onTap: (){
+                        setState(() => selectedIndex = index);
+                      },
+                      child: Padding(padding: const EdgeInsets.all(8.0),
+                          child: Row(children: [
+                            selectedIndex == index?
+                            const Icon(Icons.check_circle, color: Colors.green,): Icon(Icons.circle_outlined,
+                              color: Theme.of(context).hintColor,),
+                            const SizedBox(width: Dimensions.paddingSizeSmall),
+                            Expanded(child: Text('${widget.shippingMethodList![index].title}'
+                                ' (Duration ${widget.shippingMethodList![index].duration})', style: textMedium.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)),),
+                            const SizedBox(width: Dimensions.paddingSizeSmall),
+
+                            Text(' ${PriceConverter.convertPrice(context, widget.shippingMethodList![index].cost)}',
+                                style: textBold.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge?.color))]
+                          ))
+                  )
+              );
+            },
+          )
+      )
+    ]);
   }
 }

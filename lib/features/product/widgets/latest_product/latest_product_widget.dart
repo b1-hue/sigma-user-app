@@ -33,175 +33,7 @@ class LatestProductWidget extends StatelessWidget {
         padding: EdgeInsets.zero,
         child: Stack(
           children: [
-            Container(
-              padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-              decoration: BoxDecoration(
-                  borderRadius: const BorderRadius.all(Radius.circular(18)),
-                  color: Provider.of<ThemeController>(context, listen: false)
-                          .darkTheme
-                      ? Theme.of(context).highlightColor
-                      : Theme.of(context).highlightColor,
-                  boxShadow: [
-                    BoxShadow(
-                        color: Theme.of(context)
-                            .primaryColor
-                            .withValues(alpha: 0.075),
-                        spreadRadius: 1,
-                        blurRadius: 1,
-                        offset: const Offset(0, 1))
-                  ]),
-              child: SizedBox(
-                height: ResponsiveHelper.isTab(context) ? 250 : 100,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    productModel.thumbnail != null
-                        ? Container(
-                            // height: (recommended.recommendedProduct!.currentStock! < recommended.recommendedProduct!.minimumOrderQuantity! &&
-                            //     recommended.recommendedProduct!.productType == 'physical')? 170:150,
-                            decoration: BoxDecoration(
-                                color: Theme.of(context).highlightColor,
-                                border: Border.all(
-                                    color: Theme.of(context)
-                                        .textTheme
-                                        .bodyLarge!
-                                        .color!
-                                        .withValues(alpha: 0.08),
-                                    width: .5),
-                                borderRadius:
-                                    const BorderRadius.all(Radius.circular(5))),
-                            child: ClipRRect(
-                                borderRadius:
-                                    const BorderRadius.all(Radius.circular(5)),
-                                child: Stack(
-                                  children: [
-                                    CustomImageWidget(
-                                      height: ResponsiveHelper.isTab(context)
-                                          ? 250
-                                          : 100,
-                                      width: ResponsiveHelper.isTab(context)
-                                          ? 230
-                                          : 100,
-                                      image:
-                                          '${productModel.thumbnailFullUrl?.path}',
-                                    ),
-                                    if (productModel.currentStock! == 0 &&
-                                        productModel.productType == 'physical')
-                                      Positioned.fill(
-                                          child: Align(
-                                        alignment: Alignment.bottomCenter,
-                                        child: Container(
-                                          width: ResponsiveHelper.isTab(context)
-                                              ? 230
-                                              : 100,
-                                          decoration: BoxDecoration(
-                                              color: Theme.of(context)
-                                                  .colorScheme
-                                                  .error
-                                                  .withValues(alpha: 0.4),
-                                              borderRadius:
-                                                  const BorderRadius.only(
-                                                topLeft: Radius.circular(
-                                                    Dimensions.radiusSmall),
-                                                topRight: Radius.circular(
-                                                    Dimensions.radiusSmall),
-                                              )),
-                                          child: Text(
-                                            getTranslated(
-                                                    'out_of_stock', context) ??
-                                                '',
-                                            style: textBold.copyWith(
-                                                color: Colors.white,
-                                                fontSize:
-                                                    Dimensions.fontSizeSmall),
-                                            textAlign: TextAlign.center,
-                                          ),
-                                        ),
-                                      )),
-                                  ],
-                                )))
-                        : const SizedBox(),
-                    const SizedBox(width: Dimensions.paddingSizeSmall),
-                    Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.start,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SizedBox(
-                              width: MediaQuery.of(context).size.width / 3.0,
-                              child: Text(productModel.name ?? '',
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: textRegular.copyWith(
-                                      fontSize: Dimensions.fontSizeDefault,
-                                      color: Theme.of(context)
-                                          .textTheme
-                                          .bodyLarge
-                                          ?.color))),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  productModel.discount != null &&
-                                              productModel.discount! > 0 ||
-                                          (productModel.clearanceSale
-                                                      ?.discountAmount ??
-                                                  0) >
-                                              0
-                                      ? Text(
-                                          PriceConverter.convertPrice(
-                                              context, productModel.unitPrice),
-                                          style: textRegular.copyWith(
-                                            color: Theme.of(context).hintColor,
-                                            decoration:
-                                                TextDecoration.lineThrough,
-                                            fontSize: Dimensions.fontSizeSmall,
-                                          ),
-                                        )
-                                      : const SizedBox.shrink(),
-                                  const SizedBox(
-                                      height:
-                                          Dimensions.paddingSizeExtraExtraSmall,
-                                      width: Dimensions.paddingSizeExtraSmall),
-                                  productModel.unitPrice != null
-                                      ? Text(
-                                          PriceConverter.convertPrice(
-                                              context, productModel.unitPrice,
-                                              discountType: (productModel
-                                                              .clearanceSale
-                                                              ?.discountAmount ??
-                                                          0) >
-                                                      0
-                                                  ? productModel.clearanceSale
-                                                      ?.discountType
-                                                  : productModel.discountType,
-                                              discount:
-                                                  (productModel.clearanceSale?.discountAmount ?? 0) > 0
-                                                      ? productModel
-                                                          .clearanceSale
-                                                          ?.discountAmount
-                                                      : productModel.discount),
-                                          style: textBold.copyWith(
-                                              color: Theme.of(context)
-                                                  .textTheme
-                                                  .bodyMedium
-                                                  ?.color,
-                                              fontSize:
-                                                  Dimensions.fontSizeDefault))
-                                      : const SizedBox(),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            _buildContainer(context),
             Positioned(
                 top: 8,
                 right: isLtr ? 10 : null,
@@ -225,5 +57,197 @@ class LatestProductWidget extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Container _buildContainer(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+      decoration: BoxDecoration(
+          borderRadius: const BorderRadius.all(Radius.circular(18)),
+          color: Provider.of<ThemeController>(context, listen: false)
+                  .darkTheme
+              ? Theme.of(context).highlightColor
+              : Theme.of(context).highlightColor,
+          boxShadow: [
+            BoxShadow(
+                color: Theme.of(context)
+                    .primaryColor
+                    .withValues(alpha: 0.075),
+                spreadRadius: 1,
+                blurRadius: 1,
+                offset: const Offset(0, 1))
+          ]),
+      child: SizedBox(
+        height: ResponsiveHelper.isTab(context) ? 250 : 100,
+        child: _buildThumbnailRow(context),
+      ),
+    );
+  }
+
+  Row _buildThumbnailRow(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        productModel.thumbnail != null
+            ? _buildCustomImageWidgetContainer(context)
+            : const SizedBox(),
+        const SizedBox(width: Dimensions.paddingSizeSmall),
+        Expanded(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                  width: MediaQuery.of(context).size.width / 3.0,
+                  child: Text(productModel.name ?? '',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: textRegular.copyWith(
+                          fontSize: Dimensions.fontSizeDefault,
+                          color: Theme.of(context)
+                              .textTheme
+                              .bodyLarge
+                              ?.color))),
+              _buildDiscountRow(context),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Container _buildCustomImageWidgetContainer(BuildContext context) {
+    return Container(
+    // height: (recommended.recommendedProduct!.currentStock! < recommended.recommendedProduct!.minimumOrderQuantity! &&
+    //     recommended.recommendedProduct!.productType == 'physical')? 170:150,
+    decoration: BoxDecoration(
+        color: Theme.of(context).highlightColor,
+        border: Border.all(
+            color: Theme.of(context)
+                .textTheme
+                .bodyLarge!
+                .color!
+                .withValues(alpha: 0.08),
+            width: .5),
+        borderRadius:
+            const BorderRadius.all(Radius.circular(5))),
+    child: ClipRRect(
+        borderRadius:
+            const BorderRadius.all(Radius.circular(5)),
+        child: Stack(
+          children: [
+            CustomImageWidget(
+              height: ResponsiveHelper.isTab(context)
+                  ? 250
+                  : 100,
+              width: ResponsiveHelper.isTab(context)
+                  ? 230
+                  : 100,
+              image:
+                  '${productModel.thumbnailFullUrl?.path}',
+            ),
+            if (productModel.currentStock! == 0 &&
+                productModel.productType == 'physical')
+              _buildOutOfStockPositioned(context),
+          ],
+        )));
+  }
+
+  Positioned _buildOutOfStockPositioned(BuildContext context) {
+    return Positioned.fill(
+        child: Align(
+      alignment: Alignment.bottomCenter,
+      child: Container(
+        width: ResponsiveHelper.isTab(context)
+            ? 230
+            : 100,
+        decoration: BoxDecoration(
+            color: Theme.of(context)
+                .colorScheme
+                .error
+                .withValues(alpha: 0.4),
+            borderRadius:
+                const BorderRadius.only(
+              topLeft: Radius.circular(
+                  Dimensions.radiusSmall),
+              topRight: Radius.circular(
+                  Dimensions.radiusSmall),
+            )),
+        child: Text(
+          getTranslated(
+                  'out_of_stock', context) ??
+              '',
+          style: textBold.copyWith(
+              color: Colors.white,
+              fontSize:
+                  Dimensions.fontSizeSmall),
+          textAlign: TextAlign.center,
+        ),
+      ),
+    ));
+  }
+
+  Row _buildDiscountRow(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            productModel.discount != null &&
+                        productModel.discount! > 0 ||
+                    (productModel.clearanceSale
+                                ?.discountAmount ??
+                            0) >
+                        0
+                ? Text(
+                    PriceConverter.convertPrice(
+                        context, productModel.unitPrice),
+                    style: textRegular.copyWith(
+                      color: Theme.of(context).hintColor,
+                      decoration:
+                          TextDecoration.lineThrough,
+                      fontSize: Dimensions.fontSizeSmall,
+                    ),
+                  )
+                : const SizedBox.shrink(),
+            const SizedBox(
+                height:
+                    Dimensions.paddingSizeExtraExtraSmall,
+                width: Dimensions.paddingSizeExtraSmall),
+            productModel.unitPrice != null
+                ? _buildUnitPriceText(context)
+                : const SizedBox(),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Text _buildUnitPriceText(BuildContext context) {
+    return Text(
+    PriceConverter.convertPrice(
+        context, productModel.unitPrice,
+        discountType: (productModel
+                        .clearanceSale
+                        ?.discountAmount ??
+                    0) >
+                0
+            ? productModel.clearanceSale
+                ?.discountType
+            : productModel.discountType,
+        discount:
+            (productModel.clearanceSale?.discountAmount ?? 0) > 0
+                ? productModel
+                    .clearanceSale
+                    ?.discountAmount
+                : productModel.discount),
+    style: textBold.copyWith(
+        color: Theme.of(context)
+            .textTheme
+            .bodyMedium
+            ?.color,
+        fontSize:
+            Dimensions.fontSizeDefault));
   }
 }

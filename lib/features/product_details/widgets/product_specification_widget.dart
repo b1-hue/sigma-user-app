@@ -36,66 +36,16 @@ class ProductSpecificationWidget extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-          child: Row(children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: SigmaCare.primaryLight,
-                borderRadius: BorderRadius.circular(SigmaCare.radiusField),
-              ),
-              child: const Icon(SigmaIcons.clipboard2Pulse,
-                  size: 17, color: SigmaCare.primary),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(getTranslated('product_specification', context) ?? '',
-                  style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: SigmaCare.ink)),
-            ),
-          ]),
+          child: _buildProductSpecificationRow(context),
         ),
         const Divider(height: 1, color: SigmaCare.subtleBorder),
         if (hasDates)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Row(children: [
-              Expanded(
-                  child: _DateTile(
-                      label: getTranslated('production_date', context) ?? '',
-                      value: productionDate)),
-              const SizedBox(width: 10),
-              Expanded(
-                  child: _DateTile(
-                      label: getTranslated('expiry_date', context) ?? '',
-                      value: expiryDate)),
-            ]),
+            child: _buildProductionDateRow(context),
           ),
         if (productSpecification.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: _long
-                ? SizedBox(
-                    height: 150,
-                    child: ShaderMask(
-                      // Fade the cut-off text instead of a hard edge.
-                      shaderCallback: (rect) => const LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Colors.black, Colors.black, Colors.transparent],
-                        stops: [0, .7, 1],
-                      ).createShader(rect),
-                      blendMode: BlendMode.dstIn,
-                      child: SingleChildScrollView(
-                        physics: const NeverScrollableScrollPhysics(),
-                        child: _html(context),
-                      ),
-                    ),
-                  )
-                : _html(context),
-          ),
+          _buildSingleChildScrollViewPadding(context),
         if (_long)
           Align(
             alignment: AlignmentDirectional.centerStart,
@@ -112,6 +62,68 @@ class ProductSpecificationWidget extends StatelessWidget {
         else
           const SizedBox(height: 12),
       ]),
+    );
+  }
+
+  Row _buildProductSpecificationRow(BuildContext context) {
+    return Row(children: [
+      Container(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(
+          color: SigmaCare.primaryLight,
+          borderRadius: BorderRadius.circular(SigmaCare.radiusField),
+        ),
+        child: const Icon(SigmaIcons.clipboard2Pulse,
+            size: 17, color: SigmaCare.primary),
+      ),
+      const SizedBox(width: 10),
+      Expanded(
+        child: Text(getTranslated('product_specification', context) ?? '',
+            style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: SigmaCare.ink)),
+      ),
+    ]);
+  }
+
+  Row _buildProductionDateRow(BuildContext context) {
+    return Row(children: [
+      Expanded(
+          child: _DateTile(
+              label: getTranslated('production_date', context) ?? '',
+              value: productionDate)),
+      const SizedBox(width: 10),
+      Expanded(
+          child: _DateTile(
+              label: getTranslated('expiry_date', context) ?? '',
+              value: expiryDate)),
+    ]);
+  }
+
+  Padding _buildSingleChildScrollViewPadding(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: _long
+          ? SizedBox(
+              height: 150,
+              child: ShaderMask(
+                // Fade the cut-off text instead of a hard edge.
+                shaderCallback: (rect) => const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.black, Colors.black, Colors.transparent],
+                  stops: [0, .7, 1],
+                ).createShader(rect),
+                blendMode: BlendMode.dstIn,
+                child: SingleChildScrollView(
+                  physics: const NeverScrollableScrollPhysics(),
+                  child: _html(context),
+                ),
+              ),
+            )
+          : _html(context),
     );
   }
 

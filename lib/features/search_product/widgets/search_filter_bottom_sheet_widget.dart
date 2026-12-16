@@ -74,105 +74,14 @@ class SearchFilterBottomSheetState extends State<SearchFilterBottomSheet> {
                         Text(getTranslated('price_range', context)??'',
                           style: titilliumSemiBold.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge?.color )),
 
-                        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          CustomDirectionalityWidget(child: Text(PriceConverter.convertPrice(context, currentRangeValues.start), style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),)),
-                          
-                          Text(' - ', style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),),
-
-                          CustomDirectionalityWidget(
-                            child: Text(PriceConverter.convertPrice(context, currentRangeValues.end),
-                            style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color)),
-                          ),
-                        ],),
+                        _buildCustomDirectionalityWidgetRow(context),
 
                         Padding(
                           padding: EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
-                          child: SliderTheme(
-                            data: Theme.of(context).sliderTheme.copyWith(
-                              overlayShape: SliderComponentShape.noOverlay,
-                              rangeThumbShape: indicatorRangeSliderThumbShape,
-                              valueIndicatorColor: Theme.of(context).primaryColor,
-                              valueIndicatorTextStyle: titleRegular.copyWith(color: Theme.of(context).cardColor),
-                            ),
-                            child: RangeSlider(
-                              values: currentRangeValues,
-                              max: Provider.of<SplashController>(context, listen: false).configModel?.productMaxUnitPriceRange ?? 0,
-                              min: Provider.of<SplashController>(context, listen: false).configModel?.productMinUnitPriceRange ?? 0,
-                              divisions: 1000,
-                              labels: RangeLabels(
-                                currentRangeValues.start.round().toString(),
-                                currentRangeValues.end.round().toString()
-                              ),
-                              onChanged: (RangeValues values) {
-                                indicatorRangeSliderThumbShape.start = values.start;
-                                indicatorRangeSliderThumbShape.end = values.end;
-                                searchProvider.setFilterValue(values.start, values.end);
-                                setState(() {
-                                  currentRangeValues = values;
-                                  _minController.text = values.start.toString() ;
-                                  _maxController.text = values.end.toString();
-                                });
-                              },
-                            ),
-                          ),
+                          child: _buildSearchProviderSliderTheme(context, searchProvider),
                         ),
 
-                        Row(
-                          children: [
-                           Expanded(
-                             child: PriceRangeInputField(
-                              title: 'min_price',
-                              textEditingController: _minController,
-                              hintText:  Provider.of<SearchProductController>(context, listen: false).minFilterValue.toString(),
-                              onInputChanged: (String val) {
-                                double? minPrice = Provider.of<SearchProductController>(context, listen: false).minFilterValue;
-                                double? maxPrice = Provider.of<SearchProductController>(context, listen: false).maxFilterValue;
-                                double? inputMinPrice =  double.tryParse(val);
-
-                                if(_maxController.text != '' && inputMinPrice != null && inputMinPrice > double.tryParse(_maxController.text)!) {
-                                  _minController.text = minPrice.toString();
-                                } else if (inputMinPrice! > maxPrice) {
-                                  _minController.text = '';
-                                  showCustomSnackBarWidget(getTranslated('min_price_should_not_grater', context), context, snackBarType: SnackBarType.error);
-                                } else {
-                                  setState(() {
-                                    currentRangeValues = RangeValues(inputMinPrice, currentRangeValues.end);
-                                  });
-                                }
-                              },
-                             ),
-                           ),
-                           SizedBox(width: Dimensions.paddingSizeSmall),
-
-                           Expanded(
-                             child: PriceRangeInputField(
-                               title: 'max_price',
-                               textEditingController: _maxController,
-                               hintText: Provider.of<SearchProductController>(context, listen: false).maxFilterValue.toString(),
-                               onInputChanged: (String val) {
-                                 double? maxPrice = Provider.of<SplashController>(context, listen: false).configModel?.productMaxUnitPriceRange;
-                                 double? inputMaxPrice =  double.tryParse(val);
-
-                                 if(inputMaxPrice != null && inputMaxPrice > (maxPrice ?? 0)) {
-                                   _maxController.text = maxPrice.toString();
-                                 } else {
-                                   _debounce.run(
-                                      () {
-                                        if(inputMaxPrice == null) {
-                                          _maxController.text = '';
-                                        } else if((inputMaxPrice) < currentRangeValues.start) {
-
-                                        } else {
-                                          setState(() => currentRangeValues = RangeValues(currentRangeValues.start, inputMaxPrice));
-                                        }
-                                      }
-                                   );
-                                 }
-                               },
-                             ),
-                           ),
-                          ],
-                        ),
+                        _buildMinPriceShouldNotGraterRow(context),
                         SizedBox(height: Dimensions.paddingSizeLarge),
 
                         Text(getTranslated('sort', context)??'',
@@ -189,17 +98,7 @@ class SearchFilterBottomSheetState extends State<SearchFilterBottomSheet> {
 
                       Padding(padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
                         child: Row(children: [
-                          SizedBox(width: 120, child: CustomButton(backgroundColor: Theme.of(context).colorScheme.tertiaryContainer.withValues(alpha:.5),
-                              textColor: Provider.of<ThemeController>(context, listen: false).darkTheme? Colors.white : Theme.of(context).primaryColor,
-                              radius: 8,
-                              buttonText: getTranslated('clear', context),
-                              onTap: () {
-                                searchProvider.setFilterIndex(0);
-                                searchProvider.setFilterApply(isSorted: false);
-
-                                Navigator.of(context).pop();
-                              }
-                          )),
+                          SizedBox(width: 120, child: _buildClearCustomButton(context, searchProvider)),
                           const SizedBox(width: Dimensions.paddingSizeSmall),
 
                           Expanded(child: CustomButton(
@@ -256,6 +155,127 @@ class SearchFilterBottomSheetState extends State<SearchFilterBottomSheet> {
         ),
 
       ]),
+    );
+  }
+
+  Row _buildCustomDirectionalityWidgetRow(BuildContext context) {
+    return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+      CustomDirectionalityWidget(child: Text(PriceConverter.convertPrice(context, currentRangeValues.start), style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),)),
+
+      Text(' - ', style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),),
+
+      CustomDirectionalityWidget(
+        child: Text(PriceConverter.convertPrice(context, currentRangeValues.end),
+        style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color)),
+      ),
+    ],);
+  }
+
+  SliderTheme _buildSearchProviderSliderTheme(BuildContext context, SearchProductController searchProvider) {
+    return SliderTheme(
+      data: Theme.of(context).sliderTheme.copyWith(
+        overlayShape: SliderComponentShape.noOverlay,
+        rangeThumbShape: indicatorRangeSliderThumbShape,
+        valueIndicatorColor: Theme.of(context).primaryColor,
+        valueIndicatorTextStyle: titleRegular.copyWith(color: Theme.of(context).cardColor),
+      ),
+      child: RangeSlider(
+        values: currentRangeValues,
+        max: Provider.of<SplashController>(context, listen: false).configModel?.productMaxUnitPriceRange ?? 0,
+        min: Provider.of<SplashController>(context, listen: false).configModel?.productMinUnitPriceRange ?? 0,
+        divisions: 1000,
+        labels: RangeLabels(
+          currentRangeValues.start.round().toString(),
+          currentRangeValues.end.round().toString()
+        ),
+        onChanged: (RangeValues values) {
+          indicatorRangeSliderThumbShape.start = values.start;
+          indicatorRangeSliderThumbShape.end = values.end;
+          searchProvider.setFilterValue(values.start, values.end);
+          setState(() {
+            currentRangeValues = values;
+            _minController.text = values.start.toString() ;
+            _maxController.text = values.end.toString();
+          });
+        },
+      ),
+    );
+  }
+
+  Row _buildMinPriceShouldNotGraterRow(BuildContext context) {
+    return Row(
+      children: [
+       Expanded(
+         child: PriceRangeInputField(
+          title: 'min_price',
+          textEditingController: _minController,
+          hintText:  Provider.of<SearchProductController>(context, listen: false).minFilterValue.toString(),
+          onInputChanged: (String val) {
+            double? minPrice = Provider.of<SearchProductController>(context, listen: false).minFilterValue;
+            double? maxPrice = Provider.of<SearchProductController>(context, listen: false).maxFilterValue;
+            double? inputMinPrice =  double.tryParse(val);
+
+            if(_maxController.text != '' && inputMinPrice != null && inputMinPrice > double.tryParse(_maxController.text)!) {
+              _minController.text = minPrice.toString();
+            } else if (inputMinPrice! > maxPrice) {
+              _minController.text = '';
+              showCustomSnackBarWidget(getTranslated('min_price_should_not_grater', context), context, snackBarType: SnackBarType.error);
+            } else {
+              setState(() {
+                currentRangeValues = RangeValues(inputMinPrice, currentRangeValues.end);
+              });
+            }
+          },
+         ),
+       ),
+       SizedBox(width: Dimensions.paddingSizeSmall),
+
+       Expanded(
+         child: _buildPriceRangeInputField(context),
+       ),
+      ],
+    );
+  }
+
+  PriceRangeInputField _buildPriceRangeInputField(BuildContext context) {
+    return PriceRangeInputField(
+      title: 'max_price',
+      textEditingController: _maxController,
+      hintText: Provider.of<SearchProductController>(context, listen: false).maxFilterValue.toString(),
+      onInputChanged: (String val) {
+        double? maxPrice = Provider.of<SplashController>(context, listen: false).configModel?.productMaxUnitPriceRange;
+        double? inputMaxPrice =  double.tryParse(val);
+
+        if(inputMaxPrice != null && inputMaxPrice > (maxPrice ?? 0)) {
+          _maxController.text = maxPrice.toString();
+        } else {
+          _debounce.run(
+             () {
+               if(inputMaxPrice == null) {
+                 _maxController.text = '';
+               } else if((inputMaxPrice) < currentRangeValues.start) {
+
+               } else {
+                 setState(() => currentRangeValues = RangeValues(currentRangeValues.start, inputMaxPrice));
+               }
+             }
+          );
+        }
+      },
+    );
+  }
+
+  CustomButton _buildClearCustomButton(BuildContext context, SearchProductController searchProvider) {
+    return CustomButton(backgroundColor: Theme.of(context).colorScheme.tertiaryContainer.withValues(alpha:.5),
+        textColor: Provider.of<ThemeController>(context, listen: false).darkTheme? Colors.white : Theme.of(context).primaryColor,
+        radius: 8,
+        buttonText: getTranslated('clear', context),
+        onTap: () {
+          searchProvider.setFilterIndex(0);
+          searchProvider.setFilterApply(isSorted: false);
+
+          Navigator.of(context).pop();
+        }
     );
   }
 }

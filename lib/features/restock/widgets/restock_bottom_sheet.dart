@@ -38,19 +38,7 @@ class RestockSheetWidgetState extends State<RestockSheetWidget> {
             return Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
 
 
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                    child: Container(
-                      height: 3, width: 40,
-                      decoration: BoxDecoration(
-                        borderRadius: const BorderRadius.all(Radius.circular(20)),
-                        color: Theme.of(context).hintColor,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              _buildRow(context),
 
 
               Align(
@@ -81,19 +69,7 @@ class RestockSheetWidgetState extends State<RestockSheetWidget> {
 
               SizedBox(
                 height: 40, width: 230,
-                child: CustomButton(
-                  textColor: Colors.white,
-                  buttonText: getTranslated('view_product', context),
-                  onTap: () {
-                    Navigator.of(context).pop();
-                    RouterHelper.getProductDetailsRoute(
-                      action: RouteAction.push,
-                      productId: int.tryParse(widget.notificationBody?.productId ?? ''),
-                      slug: widget.notificationBody?.slug,
-                      isNotification: true,
-                    );
-                  },
-                ),
+                child: _buildViewProductCustomButton(context),
               ),
               const SizedBox(height: Dimensions.paddingSizeLarge),
 
@@ -103,5 +79,37 @@ class RestockSheetWidgetState extends State<RestockSheetWidget> {
       ),
     ],
    );
+  }
+
+  Row _buildRow(BuildContext context) {
+    return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
+          child: Container(
+            height: 3, width: 40,
+            decoration: BoxDecoration(
+              borderRadius: const BorderRadius.all(Radius.circular(20)),
+              color: Theme.of(context).hintColor,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  CustomButton _buildViewProductCustomButton(BuildContext context) {
+    return CustomButton(
+      textColor: Colors.white,
+      buttonText: getTranslated('view_product', context),
+      onTap: () {
+        Navigator.of(context).pop();
+        RouterHelper.getProductDetailsRoute(
+          action: RouteAction.push,
+          productId: int.tryParse(widget.notificationBody?.productId ?? ''),
+          slug: widget.notificationBody?.slug,
+          isNotification: true,
+        );
+      },
+    );
   }
 }

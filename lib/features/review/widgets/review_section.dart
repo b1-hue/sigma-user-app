@@ -1,3 +1,4 @@
+import 'package:flutter_sixvalley_ecommerce/features/review/domain/models/review_model.dart' show ReviewModel;
 import 'package:flutter/material.dart';
 import 'package:flutter_sixvalley_ecommerce/common/basewidget/paginated_list_view_widget.dart';
 import 'package:flutter_sixvalley_ecommerce/features/product_details/controllers/product_details_controller.dart';
@@ -25,59 +26,67 @@ class ReviewSection extends StatelessWidget {
           margin: const EdgeInsets.only(top: Dimensions.paddingSizeSmall),
           padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
           color: Theme.of(context).cardColor,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              OverallRatingWidget(
-                averageRating: double.tryParse(reviewController.averageRating ?? '0') ?? 0.0,
-                totalReviews: reviewController.totalReviews,
-                fiveStar: reviewController.getStarCount(5),
-                fourStar: reviewController.getStarCount(4),
-                threeStar: reviewController.getStarCount(3),
-                twoStar: reviewController.getStarCount(2),
-                oneStar: reviewController.getStarCount(1),
-              ),
-
-              const SizedBox(height: Dimensions.paddingSizeDefault),
-
-              PaginatedListView(
-                totalSize: reviewController.totalReviews,
-                offset: reviewController.currentPage,
-                limit: 10,
-                onPaginate: (int? offset) async {
-                  await reviewController.getReviewList(offset ?? 1);
-                },
-                itemView: reviews.isEmpty
-                    ? const ReviewShimmer()
-                    : Column(children: reviews.map((review) => ReviewWidget(reviewModel: review)).toList(),
-                ),
-              ),
-
-              if (hasMore) ...[
-                const SizedBox(height: Dimensions.paddingSizeSmall),
-                reviewController.isLoading
-                    ? const CircularProgressIndicator()
-                    : InkWell(
-                  onTap: () async {
-                    await reviewController.getReviewList(reviewController.currentPage + 1);
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: Dimensions.paddingSizeSmall,
-                      horizontal: Dimensions.paddingSizeDefault,
-                    ),
-                    child: Text(
-                      getTranslated('see_more_reviews', context)!,
-                      style: titilliumRegular.copyWith(
-                        color: Theme.of(context).primaryColor,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
+          child: _buildOverallRatingWidgetColumn(reviewController, reviews, hasMore, context),
         );
       },
+    );
+  }
+
+  Column _buildOverallRatingWidgetColumn(ReviewController reviewController, List<ReviewModel> reviews, bool hasMore, BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        OverallRatingWidget(
+          averageRating: double.tryParse(reviewController.averageRating ?? '0') ?? 0.0,
+          totalReviews: reviewController.totalReviews,
+          fiveStar: reviewController.getStarCount(5),
+          fourStar: reviewController.getStarCount(4),
+          threeStar: reviewController.getStarCount(3),
+          twoStar: reviewController.getStarCount(2),
+          oneStar: reviewController.getStarCount(1),
+        ),
+
+        const SizedBox(height: Dimensions.paddingSizeDefault),
+
+        PaginatedListView(
+          totalSize: reviewController.totalReviews,
+          offset: reviewController.currentPage,
+          limit: 10,
+          onPaginate: (int? offset) async {
+            await reviewController.getReviewList(offset ?? 1);
+          },
+          itemView: reviews.isEmpty
+              ? const ReviewShimmer()
+              : Column(children: reviews.map((review) => ReviewWidget(reviewModel: review)).toList(),
+          ),
+        ),
+
+        if (hasMore) ...[
+          const SizedBox(height: Dimensions.paddingSizeSmall),
+          reviewController.isLoading
+              ? const CircularProgressIndicator()
+              : _buildSeeMoreReviewsInkWell(reviewController, context),
+        ],
+      ],
+    );
+  }
+
+  InkWell _buildSeeMoreReviewsInkWell(ReviewController reviewController, BuildContext context) {
+    return InkWell(
+      onTap: () async {
+        await reviewController.getReviewList(reviewController.currentPage + 1);
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          vertical: Dimensions.paddingSizeSmall,
+          horizontal: Dimensions.paddingSizeDefault,
+        ),
+        child: Text(
+          getTranslated('see_more_reviews', context)!,
+          style: titilliumRegular.copyWith(
+            color: Theme.of(context).primaryColor,
+          ),
+        ),
+      ),
     );
   }
 }

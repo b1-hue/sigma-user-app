@@ -47,107 +47,119 @@ class _WishListScreenState extends State<WishListScreen> {
           return;
         }
       },
-      child: Scaffold(
-        appBar: CustomAppBar(title: getTranslated('wishList', context)),
-        resizeToAvoidBottomInset: true,
-        body: Column(children: [
+      child: _buildWishListScaffold(context),
+    );
+  }
 
-          // Place this inside your Consumer<WishListController> builder
+  Scaffold _buildWishListScaffold(BuildContext context) {
+    return Scaffold(
+      appBar: CustomAppBar(title: getTranslated('wishList', context)),
+      resizeToAvoidBottomInset: true,
+      body: Column(children: [
 
-          Consumer<WishListController>(builder: (context, wishListController, child) {
-            return Padding(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: Dimensions.paddingSizeDefault,
-                  vertical: Dimensions.paddingSizeSmall
-              ).copyWith(right: Dimensions.paddingSizeDefault),
-              child: TextFormField(
-                controller: searchTextEditingController,
-                textInputAction: TextInputAction.search,
-                onChanged: (value) {
-                  debounceHelper.run(() {
-                    wishListController.getWishList(searchTextEditingController.text);
-                  });
-                },
-                onFieldSubmitted: (value) {
-                  wishListController.getWishList(searchTextEditingController.text);
-                },
-                style: textMedium.copyWith(fontSize: Dimensions.fontSizeLarge),
-                decoration: InputDecoration(
-                  isDense: true,
-                  contentPadding: const EdgeInsets.only(left: Dimensions.paddingSizeLarge),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-                    borderSide: BorderSide(color: Theme.of(context).dividerColor)),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-                    borderSide: BorderSide(color: Theme.of(context).dividerColor)),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-                    borderSide: BorderSide(color: Theme.of(context).dividerColor)),
-                  hintText: getTranslated('search_products', context),
-                  hintStyle: textRegular.copyWith(color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.9)),
-                  suffixIcon: SizedBox(width: searchTextEditingController.text.isNotEmpty ? 70 : 50,
-                    child: Row(children: [
-                      if(searchTextEditingController.text.isNotEmpty)
-                        InkWell(
-                          onTap: (){
-                            searchTextEditingController.clear();
-                            wishListController.getWishList('', clearSearch: true);
-                          },
-                          child: const Icon(Icons.clear, size: 20,),
-                        ),
+        // Place this inside your Consumer<WishListController> builder
 
-                      InkWell(onTap: () {
-                        if(searchTextEditingController.text.trim().isNotEmpty) {
-                          wishListController.getWishList(searchTextEditingController.text);
-                        } else {
-                          showCustomSnackBarWidget(getTranslated('enter_somethings', context), context, snackBarType: SnackBarType.warning);
-                        }
-                      },
-                        child: Container(
-                          margin: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-                          padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).primaryColor,
-                            borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-                          ),
-                          child: Image.asset(Images.search, color: Colors.white, height: Dimensions.iconSizeSmall, width: Dimensions.iconSizeSmall, fit: BoxFit.contain),
-                        ),
-                      ),
-                    ]),
-                  )
-                ),
-              ),
-            );
-          }),
+        Consumer<WishListController>(builder: (context, wishListController, child) {
+          return _buildSearchProductsPadding(wishListController, context);
+        }),
 
 
 
 
 
-          Expanded(child: !Provider.of<AuthController>(context, listen: false).isLoggedIn() ?
-          NotLoggedInWidget(
-            fromPage: RouterHelper.wishListScreen,
-            onLoginSuccess: () {
-              RouterHelper.getWishListRoute(action: RouteAction.pushReplacement);
-            },
+        Expanded(child: !Provider.of<AuthController>(context, listen: false).isLoggedIn() ?
+        NotLoggedInWidget(
+          fromPage: RouterHelper.wishListScreen,
+          onLoginSuccess: () {
+            RouterHelper.getWishListRoute(action: RouteAction.pushReplacement);
+          },
+        )
+          : Consumer<WishListController>(builder: (context, wishListProvider, child) {
+        return wishListProvider.wishList != null
+          ? wishListProvider.wishList!.isNotEmpty
+          ? RefreshIndicator(
+          onRefresh: () async => await  wishListProvider.getWishList(searchTextEditingController.text),
+          child: ListView.builder(
+            padding: EdgeInsets.zero,
+            itemCount: wishListProvider.wishList!.length,
+            itemBuilder: (context, index) => WishListWidget(wishlistModel: wishListProvider.wishList?[index], index: index),
+          ))
+          : NoInternetOrDataScreenWidget(isNoInternet: false, message: searchTextEditingController.text.trim().isNotEmpty ? 'no_product_found' : 'no_wishlist_product', icon: Images.noWishlist)
+          : const WishListShimmer();
+        })),
+      ]),
+    );
+  }
+
+  Padding _buildSearchProductsPadding(WishListController wishListController, BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+          horizontal: Dimensions.paddingSizeDefault,
+          vertical: Dimensions.paddingSizeSmall
+      ).copyWith(right: Dimensions.paddingSizeDefault),
+      child: TextFormField(
+        controller: searchTextEditingController,
+        textInputAction: TextInputAction.search,
+        onChanged: (value) {
+          debounceHelper.run(() {
+            wishListController.getWishList(searchTextEditingController.text);
+          });
+        },
+        onFieldSubmitted: (value) {
+          wishListController.getWishList(searchTextEditingController.text);
+        },
+        style: textMedium.copyWith(fontSize: Dimensions.fontSizeLarge),
+        decoration: InputDecoration(
+          isDense: true,
+          contentPadding: const EdgeInsets.only(left: Dimensions.paddingSizeLarge),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
+            borderSide: BorderSide(color: Theme.of(context).dividerColor)),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
+            borderSide: BorderSide(color: Theme.of(context).dividerColor)),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
+            borderSide: BorderSide(color: Theme.of(context).dividerColor)),
+          hintText: getTranslated('search_products', context),
+          hintStyle: textRegular.copyWith(color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.9)),
+          suffixIcon: SizedBox(width: searchTextEditingController.text.isNotEmpty ? 70 : 50,
+            child: _buildEnterSomethingsRow(wishListController, context),
           )
-            : Consumer<WishListController>(builder: (context, wishListProvider, child) {
-          return wishListProvider.wishList != null
-            ? wishListProvider.wishList!.isNotEmpty
-            ? RefreshIndicator(
-            onRefresh: () async => await  wishListProvider.getWishList(searchTextEditingController.text),
-            child: ListView.builder(
-              padding: EdgeInsets.zero,
-              itemCount: wishListProvider.wishList!.length,
-              itemBuilder: (context, index) => WishListWidget(wishlistModel: wishListProvider.wishList?[index], index: index),
-            ))
-            : NoInternetOrDataScreenWidget(isNoInternet: false, message: searchTextEditingController.text.trim().isNotEmpty ? 'no_product_found' : 'no_wishlist_product', icon: Images.noWishlist)
-            : const WishListShimmer();
-          })),
-        ]),
+        ),
       ),
     );
+  }
+
+  Row _buildEnterSomethingsRow(WishListController wishListController, BuildContext context) {
+    return Row(children: [
+      if(searchTextEditingController.text.isNotEmpty)
+        InkWell(
+          onTap: (){
+            searchTextEditingController.clear();
+            wishListController.getWishList('', clearSearch: true);
+          },
+          child: const Icon(Icons.clear, size: 20,),
+        ),
+
+      InkWell(onTap: () {
+        if(searchTextEditingController.text.trim().isNotEmpty) {
+          wishListController.getWishList(searchTextEditingController.text);
+        } else {
+          showCustomSnackBarWidget(getTranslated('enter_somethings', context), context, snackBarType: SnackBarType.warning);
+        }
+      },
+        child: Container(
+          margin: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
+          padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+          decoration: BoxDecoration(
+            color: Theme.of(context).primaryColor,
+            borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
+          ),
+          child: Image.asset(Images.search, color: Colors.white, height: Dimensions.iconSizeSmall, width: Dimensions.iconSizeSmall, fit: BoxFit.contain),
+        ),
+      ),
+    ]);
   }
 }
 

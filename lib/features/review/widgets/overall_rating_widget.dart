@@ -37,26 +37,7 @@ class OverallRatingWidget extends StatelessWidget {
         child: Row(
           children: [
             SizedBox(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(getTranslated('overall_rating', context)!, style: titilliumSemiBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color)),
-
-                  Text(averageRating.toStringAsFixed(1), style: titilliumSemiBold.copyWith(fontSize: Dimensions.fontSizeOverLarge)),
-
-                  RatingBarIndicator(
-                    rating: averageRating,
-                    itemBuilder: (context, index) => Icon(Icons.star_rate_rounded),
-                    itemCount: 5,
-                    itemSize: 16,
-                    unratedColor: Theme.of(context).hintColor.withValues(alpha: 0.5),
-                    direction: Axis.horizontal,
-                  ),
-                  const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                  Text("$totalReviews ${getTranslated('ratings', context)}", style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color))
-                ],
-              ),
+              child: _buildOverallRatingColumn(context),
             ),
 
             VerticalDivider(color: Theme.of(context).hintColor),
@@ -77,6 +58,29 @@ class OverallRatingWidget extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  Column _buildOverallRatingColumn(BuildContext context) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(getTranslated('overall_rating', context)!, style: titilliumSemiBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color)),
+
+        Text(averageRating.toStringAsFixed(1), style: titilliumSemiBold.copyWith(fontSize: Dimensions.fontSizeOverLarge)),
+
+        RatingBarIndicator(
+          rating: averageRating,
+          itemBuilder: (context, index) => Icon(Icons.star_rate_rounded),
+          itemCount: 5,
+          itemSize: 16,
+          unratedColor: Theme.of(context).hintColor.withValues(alpha: 0.5),
+          direction: Axis.horizontal,
+        ),
+        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+
+        Text("$totalReviews ${getTranslated('ratings', context)}", style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color))
+      ],
     );
   }
 

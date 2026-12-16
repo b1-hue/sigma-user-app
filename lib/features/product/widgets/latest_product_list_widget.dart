@@ -29,44 +29,48 @@ class LatestProductListWidget extends StatelessWidget {
           return const SizedBox();
         }
 
-        return Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16),
-          padding:
-              const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
-          decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: Theme.of(context).dividerColor),
-          ),
-          child: Column(
-            children: [
-              TitleRowWidget(
-                title: getTranslated('latest_products', context),
-                onTap: () => RouterHelper.getViewAllProductScreenRoute(
-                    productType: ProductType.latestProduct,
-                    action: RouteAction.push),
-              ),
-              const SizedBox(height: Dimensions.paddingSizeSmall),
-              SizedBox(
-                height: 126,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: Dimensions.homePagePadding),
-                  itemCount: products.length,
-                  separatorBuilder: (_, __) =>
-                      const SizedBox(width: Dimensions.paddingSizeSmall),
-                  itemBuilder: (context, index) => SizedBox(
-                    width: MediaQuery.sizeOf(context).width * .72,
-                    child: LatestProductWidget(productModel: products[index]),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
+        return _buildLatestProductsContainer(context, products);
       },
+    );
+  }
+
+  Container _buildLatestProductsContainer(BuildContext context, List<Product> products) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding:
+          const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: Theme.of(context).dividerColor),
+      ),
+      child: Column(
+        children: [
+          TitleRowWidget(
+            title: getTranslated('latest_products', context),
+            onTap: () => RouterHelper.getViewAllProductScreenRoute(
+                productType: ProductType.latestProduct,
+                action: RouteAction.push),
+          ),
+          const SizedBox(height: Dimensions.paddingSizeSmall),
+          SizedBox(
+            height: 126,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.symmetric(
+                  horizontal: Dimensions.homePagePadding),
+              itemCount: products.length,
+              separatorBuilder: (_, __) =>
+                  const SizedBox(width: Dimensions.paddingSizeSmall),
+              itemBuilder: (context, index) => SizedBox(
+                width: MediaQuery.sizeOf(context).width * .72,
+                child: LatestProductWidget(productModel: products[index]),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

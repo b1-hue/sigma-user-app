@@ -44,28 +44,32 @@ class RemoveFromWishlistBottomSheet extends StatelessWidget {
 
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeOverLarge),
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-
-            SizedBox(width: 120, child: CustomButton(
-              buttonText: '${getTranslated('cancel', context)}',
-              backgroundColor: Theme.of(context).colorScheme.tertiaryContainer.withValues(alpha:.5),
-              textColor: Theme.of(context).textTheme.bodyLarge?.color,
-              onTap: ()=> Navigator.pop(context),
-            )),
-            const SizedBox(width: Dimensions.paddingSizeDefault),
-
-            SizedBox(width: 120, child: CustomButton(
-              buttonText: '${getTranslated('remove', context)}',
-              backgroundColor: Theme.of(context).colorScheme.error,
-              onTap: (){
-                Provider.of<WishListController>(context, listen: false).removeWishList(productId, index: index);
-                Navigator.of(context).pop();
-              },
-            )),
-
-          ]),
+          child: _buildCancelRow(context),
         )
       ]),
     );
+  }
+
+  Row _buildCancelRow(BuildContext context) {
+    return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+
+      SizedBox(width: 120, child: CustomButton(
+        buttonText: '${getTranslated('cancel', context)}',
+        backgroundColor: Theme.of(context).colorScheme.tertiaryContainer.withValues(alpha:.5),
+        textColor: Theme.of(context).textTheme.bodyLarge?.color,
+        onTap: ()=> Navigator.pop(context),
+      )),
+      const SizedBox(width: Dimensions.paddingSizeDefault),
+
+      SizedBox(width: 120, child: CustomButton(
+        buttonText: '${getTranslated('remove', context)}',
+        backgroundColor: Theme.of(context).colorScheme.error,
+        onTap: (){
+          Provider.of<WishListController>(context, listen: false).removeWishList(productId, index: index);
+          Navigator.of(context).pop();
+        },
+      )),
+
+    ]);
   }
 }

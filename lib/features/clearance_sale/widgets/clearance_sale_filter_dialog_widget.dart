@@ -74,68 +74,7 @@ class ClearanceProductFilterDialogState extends State<ClearanceProductFilterDial
                     child: Column(
                       children: [
 
-                        Column(mainAxisSize: MainAxisSize.min, children: [
-                          const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                          Center(child: Container(width: 35,height: 4,decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(Dimensions.paddingSizeDefault),
-                              color: Theme.of(context).hintColor.withValues(alpha:.5)))),
-                          const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-
-                            // Opacity(
-                            //   opacity: 0,
-                            //   child: Row(children: [
-                            //     SizedBox(width: 20, child: Image.asset(Images.reset)),
-                            //     Text('${getTranslated('reset', context)}', style: textRegular.copyWith(color: Theme.of(context).primaryColor)),
-                            //     const SizedBox(width: Dimensions.paddingSizeDefault)
-                            //   ]),
-                            // ),
-
-                            const SizedBox(width: 64,),
-
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                Text(getTranslated('filter', context) ?? '', style: titilliumSemiBold.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge?.color)),
-                              ],
-                            ),
-
-
-                            (categoryProvider.selectedCategoryIds.isNotEmpty || brandProvider.selectedBrandIds.isNotEmpty
-                                ||(searchProvider.publishingHouseIds.isNotEmpty) ||
-                                (searchProvider.selectedAuthorIds.isNotEmpty)
-                            ) ? InkWell(
-                              onTap: () async {
-                                showDialog(context: context, builder: (ctx)  => const CustomLoaderWidget());
-                                await categoryProvider.resetChecked();
-                                searchProvider.setFilterApply(isFiltered: false);
-                                categoryProvider.selectedCategoryIds.clear();
-                                brandProvider.selectedBrandIds.clear();
-                                searchProvider.publishingHouseIds.clear();
-                                searchProvider.selectedAuthorIds.clear();
-                                searchProvider.resetChecked();
-                                if(context.mounted) {
-                                  Provider.of<SearchProductController>(context, listen: false).setProductTypeIndex(0, false);
-                                }
-
-                                if(context.mounted) {
-                                  Navigator.of(context).pop();
-                                }
-
-                                  Provider.of<ProductController>(Get.context!, listen: false).getClearanceSearchProduct(offset: 1, query: Provider.of<ProductController>(Get.context!, listen: false).searchText ?? '');
-                              },
-                              child: Row(children: [
-                                SizedBox(width: 20, child: Image.asset(Images.reset)),
-                                Text('${getTranslated('reset', context)}', style: textRegular.copyWith(color: Theme.of(context).primaryColor)),
-                                const SizedBox(width: Dimensions.paddingSizeDefault,)
-                              ]),
-                            ) : SizedBox(width: size.width * 0.19),
-
-                          ]),
-
-                        ]),
+                        _buildResetColumn(context, categoryProvider, brandProvider, searchProvider, size),
 
                         Flexible(child: Padding(
                           padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
@@ -146,34 +85,7 @@ class ClearanceProductFilterDialogState extends State<ClearanceProductFilterDial
                                 if(Provider.of<SplashController>(context, listen: false).configModel?.digitalProductSetting == '1')...[
                                   Padding(
                                     padding: const EdgeInsets.fromLTRB(0, 0, 0, 0),
-                                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                      const SizedBox(height: Dimensions.paddingSizeSmall),
-                                      Text(getTranslated('product_type', context)!,
-                                          style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color)),
-                                      const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                                        decoration: BoxDecoration(
-                                          color: Theme.of(context).cardColor,
-                                          border: Border.all(width: .7,color: Theme.of(context).hintColor.withValues(alpha:.3)),
-                                          borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-
-                                        ),
-                                        child: DropdownButton<String>(
-                                          value: searchProvider.productTypeIndex == 0 ? 'all_product_search' : searchProvider.productTypeIndex == 1 ? 'physical' : 'digital',
-                                          items: <String>['all_product_search', 'physical', 'digital'].map((String value) {
-                                            return DropdownMenuItem<String>(
-                                              value: value,
-                                              child: Text(getTranslated(value, context)!),
-                                            );
-                                          }).toList(),
-                                          onChanged: (value) {searchProvider.setProductTypeIndex(value == 'all_product_search' ? 0 : value == 'physical' ? 1 : 2, true);},
-                                          isExpanded: true,
-                                          underline: const SizedBox(),
-                                        ),
-                                      ),
-                                    ]),
+                                    child: _buildProductTypeColumn(context, searchProvider),
                                   ),
                                   const SizedBox(height: Dimensions.paddingSizeSmall),
                                 ],
@@ -184,36 +96,7 @@ class ClearanceProductFilterDialogState extends State<ClearanceProductFilterDial
                                 Divider(color: Theme.of(context).hintColor.withValues(alpha:.25), thickness: .5),
 
                                 if(categoryProvider.categoryList.isNotEmpty)
-                                  ConstrainedBox(
-                                    constraints: const BoxConstraints(
-                                      minHeight: 40.0,
-                                      maxHeight: 350.0,
-                                    ),
-                                    child: ListView.builder(
-                                        itemCount: categoryProvider.categoryList.length,
-                                        shrinkWrap: true,
-                                        itemBuilder: (context, index){
-                                          return Column(children: [
-                                            CategoryFilterItem(title: categoryProvider.categoryList[index].name,
-                                                checked: categoryProvider.categoryList[index].isSelected!,
-                                                onTap: () => categoryProvider.checkedToggleCategory(index)),
-                                            if(categoryProvider.categoryList[index].isSelected!)
-                                              Padding(padding: const EdgeInsets.only(left: Dimensions.paddingSizeExtraLarge),
-                                                child: ListView.builder(
-                                                    itemCount: categoryProvider.categoryList[index].subCategories?.length??0,
-                                                    shrinkWrap: true,
-                                                    padding: EdgeInsets.zero,
-                                                    physics: const NeverScrollableScrollPhysics(),
-                                                    itemBuilder: (context, subIndex){
-                                                      return CategoryFilterItem(title: categoryProvider.categoryList[index].subCategories![subIndex].name,
-                                                          checked: categoryProvider.categoryList[index].subCategories![subIndex].isSelected!,
-                                                          onTap: () => categoryProvider.checkedToggleSubCategory(index, subIndex));
-                                                    }),
-                                              )
-                                          ],
-                                          );
-                                        }),
-                                  ),
+                                  _buildListViewConstrainedBox(categoryProvider),
 
                                 // Brand
                                 if((searchProvider.productTypeIndex == 0 || searchProvider.productTypeIndex == 1) && brandProvider.brandList.isNotEmpty)...[
@@ -224,22 +107,7 @@ class ClearanceProductFilterDialogState extends State<ClearanceProductFilterDial
                                   Divider(color: Theme.of(context).hintColor.withValues(alpha:.25), thickness: .5),
 
                                   if(brandProvider.brandList.isNotEmpty)
-                                    ConstrainedBox(
-                                      constraints: const BoxConstraints(
-                                        minHeight: 40.0,
-                                        maxHeight: 350.0,
-                                      ),
-                                      child: SizedBox(
-                                        child: ListView.builder(
-                                            itemCount: brandProvider.brandList.length,
-                                            shrinkWrap: true,
-                                            itemBuilder: (context, index){
-                                              return CategoryFilterItem(title: brandProvider.brandList[index].name,
-                                                  checked: brandProvider.brandList[index].checked!,
-                                                  onTap: () => brandProvider.checkedToggleBrand(index));
-                                            }),
-                                      ),
-                                    ),
+                                    _buildListViewConstrainedBox4(brandProvider),
                                 ],
 
                                 //Author
@@ -250,68 +118,10 @@ class ClearanceProductFilterDialogState extends State<ClearanceProductFilterDial
                                   ),
                                   const SizedBox(height: Dimensions.paddingSizeSmall),
 
-                                  Autocomplete<int> (
-                                    optionsBuilder: (TextEditingValue value) {
-                                      if (value.text.isEmpty) {
-                                        return const Iterable<int>.empty();
-                                      } else {
-                                        return authors.where((author) => _authorList![author].name!.toLowerCase().contains(value.text.toLowerCase()));
-                                      }
-                                    },
-                                    fieldViewBuilder: (context, controller, node, onComplete) {
-                                      return Container(
-                                        height: 50,
-                                        decoration: BoxDecoration(color: Theme.of(context).highlightColor,
-                                          border: Border.all(width: 1, color: Theme.of(context).hintColor.withValues(alpha:.50)),
-                                          borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                                        ),
-                                        child: TextField(
-                                          controller: controller,
-                                          focusNode: node,
-                                          onEditingComplete: onComplete,
-                                          onSubmitted: (value) {
-                                            // resProvider.addPublishingHouse(value);
-                                          },
-                                          decoration: InputDecoration(
-                                            hintText: getTranslated('search_by_author', context),
-                                            hintStyle: textMedium.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor),
-                                            border: OutlineInputBorder(
-                                                borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                                                borderSide: BorderSide.none
-                                            ),
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                    displayStringForOption: (value) =>  _authorList![value].name!,
-                                    onSelected: (int value) {
-                                      searchProvider.checkedToggleAuthors(value);
-                                    },
-                                  ),
+                                  _buildSearchByAuthorAutocomplete(searchProvider),
 
                                   if(_authorList != null && _authorList!.isNotEmpty)
-                                    ConstrainedBox(
-                                      constraints: const BoxConstraints(
-                                        minHeight: 40.0,
-                                        maxHeight: 350.0,
-                                      ),
-                                      child: SizedBox(
-                                        child: ListView.builder(
-                                            itemCount: _authorList?.length,
-                                            shrinkWrap: true,
-                                            itemBuilder: (context, index){
-                                              return Column(children: [
-                                                CategoryFilterItem(title: _authorList![index].name,
-                                                  checked: _authorList![index].isChecked!,
-                                                  onTap: () {
-                                                    searchProvider.checkedToggleAuthors(index);
-                                                  },
-                                                )
-                                              ],
-                                              );
-                                            }),
-                                      ),
-                                    ),
+                                    _buildListViewConstrainedBox2(searchProvider),
                                 ],
 
                                 //Publishing House
@@ -322,64 +132,10 @@ class ClearanceProductFilterDialogState extends State<ClearanceProductFilterDial
                                   ),
                                   const SizedBox(height: Dimensions.paddingSizeSmall),
 
-                                  Autocomplete<int> (
-                                    optionsBuilder: (TextEditingValue value) {
-                                      if (value.text.isEmpty) {
-                                        return const Iterable<int>.empty();
-                                      } else {
-                                        return publishingHouses.where((author) => _publishingHouse![author].name!.toLowerCase().contains(value.text.toLowerCase()));
-                                      }
-                                    },
-                                    fieldViewBuilder: (context, controller, node, onComplete) {
-                                      return Container(
-                                        height: 50,
-                                        decoration: BoxDecoration(color: Theme.of(context).highlightColor,
-                                          border: Border.all(width: 1, color: Theme.of(context).hintColor.withValues(alpha:.50)),
-                                          borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                                        ),
-                                        child: TextField(
-                                          controller: controller,
-                                          focusNode: node,
-                                          onEditingComplete: onComplete,
-                                          onSubmitted: (value) {
-                                            // resProvider.addPublishingHouse(value);
-                                          },
-                                          decoration: InputDecoration(
-                                            hintText: getTranslated('search_by_publishing_house', context),
-                                            hintStyle: textMedium.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor),
-                                            border: OutlineInputBorder(
-                                                borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                                                borderSide: BorderSide.none
-                                            ),
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                    displayStringForOption: (value) =>  _publishingHouse![value].name!,
-                                    onSelected: (int value) {
-                                      searchProvider.checkedTogglePublishingHouse(value);
-                                    },
-                                  ),
+                                  _buildSearchByPublishingHouseAutocomplete(searchProvider),
 
                                   if(_publishingHouse != null && _publishingHouse!.isNotEmpty)
-                                    ConstrainedBox(
-                                      constraints: const BoxConstraints(
-                                        minHeight: 40.0,
-                                        maxHeight: 350.0,
-                                      ),
-                                      child: SizedBox(
-                                        child: ListView.builder(
-                                          itemCount: _publishingHouse?.length,
-                                          shrinkWrap: true,
-                                          itemBuilder: (context, index){
-                                            return Column(children: [
-                                              CategoryFilterItem(title: _publishingHouse![index].name,
-                                                  checked: _publishingHouse![index].isChecked!,
-                                                  onTap: () => searchProvider.checkedTogglePublishingHouse(index)),
-                                            ],);
-                                          }),
-                                      ),
-                                    ),
+                                    _buildListViewConstrainedBox3(searchProvider),
                                 ],
                               ],
                             ),
@@ -398,6 +154,286 @@ class ClearanceProductFilterDialogState extends State<ClearanceProductFilterDial
           });
         });
       }),
+    );
+  }
+
+  Column _buildResetColumn(BuildContext context, CategoryController categoryProvider, BrandController brandProvider, SearchProductController searchProvider, Size size) {
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+
+      Center(child: Container(width: 35,height: 4,decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(Dimensions.paddingSizeDefault),
+          color: Theme.of(context).hintColor.withValues(alpha:.5)))),
+      const SizedBox(height: Dimensions.paddingSizeDefault),
+
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+
+        // Opacity(
+        //   opacity: 0,
+        //   child: Row(children: [
+        //     SizedBox(width: 20, child: Image.asset(Images.reset)),
+        //     Text('${getTranslated('reset', context)}', style: textRegular.copyWith(color: Theme.of(context).primaryColor)),
+        //     const SizedBox(width: Dimensions.paddingSizeDefault)
+        //   ]),
+        // ),
+
+        const SizedBox(width: 64,),
+
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            Text(getTranslated('filter', context) ?? '', style: titilliumSemiBold.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge?.color)),
+          ],
+        ),
+
+
+        (categoryProvider.selectedCategoryIds.isNotEmpty || brandProvider.selectedBrandIds.isNotEmpty
+            ||(searchProvider.publishingHouseIds.isNotEmpty) ||
+            (searchProvider.selectedAuthorIds.isNotEmpty)
+        ) ? _buildResetInkWell(context, categoryProvider, searchProvider, brandProvider) : SizedBox(width: size.width * 0.19),
+
+      ]),
+
+    ]);
+  }
+
+  InkWell _buildResetInkWell(BuildContext context, CategoryController categoryProvider, SearchProductController searchProvider, BrandController brandProvider) {
+    return InkWell(
+      onTap: () async {
+        showDialog(context: context, builder: (ctx)  => const CustomLoaderWidget());
+        await categoryProvider.resetChecked();
+        searchProvider.setFilterApply(isFiltered: false);
+        categoryProvider.selectedCategoryIds.clear();
+        brandProvider.selectedBrandIds.clear();
+        searchProvider.publishingHouseIds.clear();
+        searchProvider.selectedAuthorIds.clear();
+        searchProvider.resetChecked();
+        if(context.mounted) {
+          Provider.of<SearchProductController>(context, listen: false).setProductTypeIndex(0, false);
+        }
+
+        if(context.mounted) {
+          Navigator.of(context).pop();
+        }
+
+          Provider.of<ProductController>(Get.context!, listen: false).getClearanceSearchProduct(offset: 1, query: Provider.of<ProductController>(Get.context!, listen: false).searchText ?? '');
+      },
+      child: Row(children: [
+        SizedBox(width: 20, child: Image.asset(Images.reset)),
+        Text('${getTranslated('reset', context)}', style: textRegular.copyWith(color: Theme.of(context).primaryColor)),
+        const SizedBox(width: Dimensions.paddingSizeDefault,)
+      ]),
+    );
+  }
+
+  Column _buildProductTypeColumn(BuildContext context, SearchProductController searchProvider) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+      Text(getTranslated('product_type', context)!,
+          style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color)),
+      const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
+        decoration: BoxDecoration(
+          color: Theme.of(context).cardColor,
+          border: Border.all(width: .7,color: Theme.of(context).hintColor.withValues(alpha:.3)),
+          borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
+
+        ),
+        child: DropdownButton<String>(
+          value: searchProvider.productTypeIndex == 0 ? 'all_product_search' : searchProvider.productTypeIndex == 1 ? 'physical' : 'digital',
+          items: <String>['all_product_search', 'physical', 'digital'].map((String value) {
+            return DropdownMenuItem<String>(
+              value: value,
+              child: Text(getTranslated(value, context)!),
+            );
+          }).toList(),
+          onChanged: (value) {searchProvider.setProductTypeIndex(value == 'all_product_search' ? 0 : value == 'physical' ? 1 : 2, true);},
+          isExpanded: true,
+          underline: const SizedBox(),
+        ),
+      ),
+    ]);
+  }
+
+  ConstrainedBox _buildListViewConstrainedBox(CategoryController categoryProvider) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(
+        minHeight: 40.0,
+        maxHeight: 350.0,
+      ),
+      child: ListView.builder(
+          itemCount: categoryProvider.categoryList.length,
+          shrinkWrap: true,
+          itemBuilder: (context, index){
+            return Column(children: [
+              CategoryFilterItem(title: categoryProvider.categoryList[index].name,
+                  checked: categoryProvider.categoryList[index].isSelected!,
+                  onTap: () => categoryProvider.checkedToggleCategory(index)),
+              if(categoryProvider.categoryList[index].isSelected!)
+                Padding(padding: const EdgeInsets.only(left: Dimensions.paddingSizeExtraLarge),
+                  child: ListView.builder(
+                      itemCount: categoryProvider.categoryList[index].subCategories?.length??0,
+                      shrinkWrap: true,
+                      padding: EdgeInsets.zero,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemBuilder: (context, subIndex){
+                        return CategoryFilterItem(title: categoryProvider.categoryList[index].subCategories![subIndex].name,
+                            checked: categoryProvider.categoryList[index].subCategories![subIndex].isSelected!,
+                            onTap: () => categoryProvider.checkedToggleSubCategory(index, subIndex));
+                      }),
+                )
+            ],
+            );
+          }),
+    );
+  }
+
+  ConstrainedBox _buildListViewConstrainedBox4(BrandController brandProvider) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(
+        minHeight: 40.0,
+        maxHeight: 350.0,
+      ),
+      child: SizedBox(
+        child: ListView.builder(
+            itemCount: brandProvider.brandList.length,
+            shrinkWrap: true,
+            itemBuilder: (context, index){
+              return CategoryFilterItem(title: brandProvider.brandList[index].name,
+                  checked: brandProvider.brandList[index].checked!,
+                  onTap: () => brandProvider.checkedToggleBrand(index));
+            }),
+      ),
+    );
+  }
+
+  Autocomplete<int> _buildSearchByAuthorAutocomplete(SearchProductController searchProvider) {
+    return Autocomplete<int> (
+      optionsBuilder: (TextEditingValue value) {
+        if (value.text.isEmpty) {
+          return const Iterable<int>.empty();
+        } else {
+          return authors.where((author) => _authorList![author].name!.toLowerCase().contains(value.text.toLowerCase()));
+        }
+      },
+      fieldViewBuilder: (context, controller, node, onComplete) {
+        return Container(
+          height: 50,
+          decoration: BoxDecoration(color: Theme.of(context).highlightColor,
+            border: Border.all(width: 1, color: Theme.of(context).hintColor.withValues(alpha:.50)),
+            borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
+          ),
+          child: TextField(
+            controller: controller,
+            focusNode: node,
+            onEditingComplete: onComplete,
+            onSubmitted: (value) {
+              // resProvider.addPublishingHouse(value);
+            },
+            decoration: InputDecoration(
+              hintText: getTranslated('search_by_author', context),
+              hintStyle: textMedium.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor),
+              border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
+                  borderSide: BorderSide.none
+              ),
+            ),
+          ),
+        );
+      },
+      displayStringForOption: (value) =>  _authorList![value].name!,
+      onSelected: (int value) {
+        searchProvider.checkedToggleAuthors(value);
+      },
+    );
+  }
+
+  ConstrainedBox _buildListViewConstrainedBox2(SearchProductController searchProvider) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(
+        minHeight: 40.0,
+        maxHeight: 350.0,
+      ),
+      child: SizedBox(
+        child: ListView.builder(
+            itemCount: _authorList?.length,
+            shrinkWrap: true,
+            itemBuilder: (context, index){
+              return Column(children: [
+                CategoryFilterItem(title: _authorList![index].name,
+                  checked: _authorList![index].isChecked!,
+                  onTap: () {
+                    searchProvider.checkedToggleAuthors(index);
+                  },
+                )
+              ],
+              );
+            }),
+      ),
+    );
+  }
+
+  Autocomplete<int> _buildSearchByPublishingHouseAutocomplete(SearchProductController searchProvider) {
+    return Autocomplete<int> (
+      optionsBuilder: (TextEditingValue value) {
+        if (value.text.isEmpty) {
+          return const Iterable<int>.empty();
+        } else {
+          return publishingHouses.where((author) => _publishingHouse![author].name!.toLowerCase().contains(value.text.toLowerCase()));
+        }
+      },
+      fieldViewBuilder: (context, controller, node, onComplete) {
+        return Container(
+          height: 50,
+          decoration: BoxDecoration(color: Theme.of(context).highlightColor,
+            border: Border.all(width: 1, color: Theme.of(context).hintColor.withValues(alpha:.50)),
+            borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
+          ),
+          child: TextField(
+            controller: controller,
+            focusNode: node,
+            onEditingComplete: onComplete,
+            onSubmitted: (value) {
+              // resProvider.addPublishingHouse(value);
+            },
+            decoration: InputDecoration(
+              hintText: getTranslated('search_by_publishing_house', context),
+              hintStyle: textMedium.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor),
+              border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
+                  borderSide: BorderSide.none
+              ),
+            ),
+          ),
+        );
+      },
+      displayStringForOption: (value) =>  _publishingHouse![value].name!,
+      onSelected: (int value) {
+        searchProvider.checkedTogglePublishingHouse(value);
+      },
+    );
+  }
+
+  ConstrainedBox _buildListViewConstrainedBox3(SearchProductController searchProvider) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(
+        minHeight: 40.0,
+        maxHeight: 350.0,
+      ),
+      child: SizedBox(
+        child: ListView.builder(
+          itemCount: _publishingHouse?.length,
+          shrinkWrap: true,
+          itemBuilder: (context, index){
+            return Column(children: [
+              CategoryFilterItem(title: _publishingHouse![index].name,
+                  checked: _publishingHouse![index].isChecked!,
+                  onTap: () => searchProvider.checkedTogglePublishingHouse(index)),
+            ],);
+          }),
+      ),
     );
   }
 }

@@ -1,3 +1,4 @@
+import 'package:flutter_sixvalley_ecommerce/features/product/domain/models/product_model.dart' show Product;
 import 'package:flutter/foundation.dart';
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
@@ -40,45 +41,49 @@ class ClearanceListWidget extends StatelessWidget {
           return const SizedBox();
         }
 
-        return Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(
-                bottom: Dimensions.paddingSizeDefault,
-              ),
-              child: ClearanceTitleRowWidget(
-                title: getTranslated('clearance_sale_banner', context)!,
-                onTap: () {
-                  RouterHelper.getClearanceSaleAllProductScreenRoute(action: RouteAction.push);
-                },
-              ),
-            ),
-            SizedBox(
-              height: cardHeight, // height dynamically
-              child: CarouselSlider.builder(
-                options: CarouselOptions(
-                  viewportFraction: isTablet ? 0.405 : 0.605, // slightly larger,
-                 // autoPlay: true,
-                  pauseAutoPlayOnTouch: true,
-                  pauseAutoPlayOnManualNavigate: true,
-                  enlargeFactor: 0.3,
-                  enlargeCenterPage: true,
-                  pauseAutoPlayInFiniteScroll: true,
-                  disableCenter: true,
-                ),
-                itemCount: products.length,
-                itemBuilder: (context, index, _) {
-                  return ProductWidget(
-                    margin: 0,
-                    productModel: products[index],
-                    productNameLine: 1,
-                  );
-                },
-              ),
-            ),
-          ],
-        );
+        return _buildClearanceSaleBannerColumn(context, cardHeight, isTablet, products);
       },
+    );
+  }
+
+  Column _buildClearanceSaleBannerColumn(BuildContext context, double cardHeight, bool isTablet, List<Product> products) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(
+            bottom: Dimensions.paddingSizeDefault,
+          ),
+          child: ClearanceTitleRowWidget(
+            title: getTranslated('clearance_sale_banner', context)!,
+            onTap: () {
+              RouterHelper.getClearanceSaleAllProductScreenRoute(action: RouteAction.push);
+            },
+          ),
+        ),
+        SizedBox(
+          height: cardHeight, // height dynamically
+          child: CarouselSlider.builder(
+            options: CarouselOptions(
+              viewportFraction: isTablet ? 0.405 : 0.605, // slightly larger,
+             // autoPlay: true,
+              pauseAutoPlayOnTouch: true,
+              pauseAutoPlayOnManualNavigate: true,
+              enlargeFactor: 0.3,
+              enlargeCenterPage: true,
+              pauseAutoPlayInFiniteScroll: true,
+              disableCenter: true,
+            ),
+            itemCount: products.length,
+            itemBuilder: (context, index, _) {
+              return ProductWidget(
+                margin: 0,
+                productModel: products[index],
+                productNameLine: 1,
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }

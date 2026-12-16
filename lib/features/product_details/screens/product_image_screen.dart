@@ -35,63 +35,71 @@ class ProductImageScreenState extends State<ProductImageScreen> {
         CustomAppBar(title: widget.title),
 
         Expanded(
-          child: Stack(children: [
-              PhotoViewGallery.builder(
-                scrollPhysics: const BouncingScrollPhysics(),
-                builder: (BuildContext context, int index) {
-                  return PhotoViewGalleryPageOptions(
-                    imageProvider: NetworkImage('${widget.imageList![index].path}'),
-                    initialScale: PhotoViewComputedScale.contained,
-                    heroAttributes: PhotoViewHeroAttributes(tag: index.toString()),
-                  );
-                },
-                backgroundDecoration: BoxDecoration(color: Theme.of(context).highlightColor),
-                itemCount: widget.imageList!.length,
-                loadingBuilder: (context, event) => Center(
-                  child: SizedBox(width: 20.0, height: 20.0,
-                    child: CircularProgressIndicator(
-                      value: event == null ? 0 : event.cumulativeBytesLoaded / event.expectedTotalBytes!,
-                        valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).primaryColor),
-                    ))),
-                pageController: _pageController,
-                onPageChanged: (int index) {
-                  setState(() {
-                    pageIndex = index;
-                  });
-                },
-              ),
-
-              pageIndex != 0 ? Positioned(left: 5, top: 0, bottom: 0,
-                child: Container(alignment: Alignment.center,
-                  decoration: BoxDecoration(color: Theme.of(context).primaryColor, shape: BoxShape.circle),
-                  child: InkWell(
-                    onTap: () {
-                      if(pageIndex! > 0) {
-                        _pageController!.animateToPage(pageIndex!-1, duration: const Duration(milliseconds: 500), curve: Curves.easeInOut);
-                      }
-                    },
-                    child: Icon(Icons.chevron_left_outlined, size: 40, color: Theme.of(context).cardColor),
-                  ),
-                ),
-              ) : const SizedBox.shrink(),
-
-              pageIndex != widget.imageList!.length-1 ? Positioned(
-                right: 5, top: 0, bottom: 0,
-                child: Container(alignment: Alignment.center,
-                  decoration: BoxDecoration(color: Theme.of(context).primaryColor, shape: BoxShape.circle),
-                  child: InkWell(
-                    onTap: () {
-                      if(pageIndex! < widget.imageList!.length) {
-                        _pageController!.animateToPage(pageIndex!+1, duration: const Duration(milliseconds: 500), curve: Curves.easeInOut);
-                      }
-                    },
-                    child: Icon(Icons.chevron_right_outlined, size: 40, color: Theme.of(context).cardColor))),
-              ) : const SizedBox.shrink(),
-            ],
-          ),
+          child: _buildImageListStack(context),
         ),
 
       ]),
+    );
+  }
+
+  Stack _buildImageListStack(BuildContext context) {
+    return Stack(children: [
+        _buildImageListPhotoViewGallery(context),
+
+        pageIndex != 0 ? Positioned(left: 5, top: 0, bottom: 0,
+          child: Container(alignment: Alignment.center,
+            decoration: BoxDecoration(color: Theme.of(context).primaryColor, shape: BoxShape.circle),
+            child: InkWell(
+              onTap: () {
+                if(pageIndex! > 0) {
+                  _pageController!.animateToPage(pageIndex!-1, duration: const Duration(milliseconds: 500), curve: Curves.easeInOut);
+                }
+              },
+              child: Icon(Icons.chevron_left_outlined, size: 40, color: Theme.of(context).cardColor),
+            ),
+          ),
+        ) : const SizedBox.shrink(),
+
+        pageIndex != widget.imageList!.length-1 ? Positioned(
+          right: 5, top: 0, bottom: 0,
+          child: Container(alignment: Alignment.center,
+            decoration: BoxDecoration(color: Theme.of(context).primaryColor, shape: BoxShape.circle),
+            child: InkWell(
+              onTap: () {
+                if(pageIndex! < widget.imageList!.length) {
+                  _pageController!.animateToPage(pageIndex!+1, duration: const Duration(milliseconds: 500), curve: Curves.easeInOut);
+                }
+              },
+              child: Icon(Icons.chevron_right_outlined, size: 40, color: Theme.of(context).cardColor))),
+        ) : const SizedBox.shrink(),
+      ],
+    );
+  }
+
+  PhotoViewGallery _buildImageListPhotoViewGallery(BuildContext context) {
+    return PhotoViewGallery.builder(
+      scrollPhysics: const BouncingScrollPhysics(),
+      builder: (BuildContext context, int index) {
+        return PhotoViewGalleryPageOptions(
+          imageProvider: NetworkImage('${widget.imageList![index].path}'),
+          initialScale: PhotoViewComputedScale.contained,
+          heroAttributes: PhotoViewHeroAttributes(tag: index.toString()),
+        );
+      },
+      backgroundDecoration: BoxDecoration(color: Theme.of(context).highlightColor),
+      itemCount: widget.imageList!.length,
+      loadingBuilder: (context, event) => Center(
+        child: SizedBox(width: 20.0, height: 20.0,
+          child: CircularProgressIndicator(
+            value: event == null ? 0 : event.cumulativeBytesLoaded / event.expectedTotalBytes!,
+              valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).primaryColor),
+          ))),
+      pageController: _pageController,
+      onPageChanged: (int index) {
+        setState(() {
+          pageIndex = index;
+        });
+      },
     );
   }
 }

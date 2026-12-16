@@ -17,43 +17,47 @@ class CategoryListWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<CategoryController>(
       builder: (context, categoryProvider, child) {
-        return Container(
-            margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: Theme.of(context).dividerColor),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: .045),
-                  blurRadius: 18,
-                  offset: const Offset(0, 7),
-                )
-              ],
-            ),
-            child: Column(children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: Dimensions.paddingSizeExtraExtraSmall),
-                child: TitleRowWidget(
-                  title: getTranslated('CATEGORY', context),
-                  onTap: () {
-                    if (categoryProvider.categoryList.isNotEmpty) {
-                      RouterHelper.getCategoryScreenRoute(
-                          action: RouteAction.push);
-                    }
-                  },
-                ),
-              ),
-              const SizedBox(height: Dimensions.paddingSizeSmall),
-              categoryProvider.categoryList.isNotEmpty
-                  ? AutoScrollingCategories(
-                      categories: categoryProvider.categoryList,
-                      automatic: isHomePage)
-                  : const CategoryShimmerWidget(),
-            ]));
+        return _buildCATEGORYContainer(context, categoryProvider);
       },
     );
+  }
+
+  Container _buildCATEGORYContainer(BuildContext context, CategoryController categoryProvider) {
+    return Container(
+    margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+    padding: const EdgeInsets.symmetric(vertical: 14),
+    decoration: BoxDecoration(
+      color: Theme.of(context).cardColor,
+      borderRadius: BorderRadius.circular(22),
+      border: Border.all(color: Theme.of(context).dividerColor),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: .045),
+          blurRadius: 18,
+          offset: const Offset(0, 7),
+        )
+      ],
+    ),
+    child: Column(children: [
+      Padding(
+        padding: const EdgeInsets.symmetric(
+            horizontal: Dimensions.paddingSizeExtraExtraSmall),
+        child: TitleRowWidget(
+          title: getTranslated('CATEGORY', context),
+          onTap: () {
+            if (categoryProvider.categoryList.isNotEmpty) {
+              RouterHelper.getCategoryScreenRoute(
+                  action: RouteAction.push);
+            }
+          },
+        ),
+      ),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+      categoryProvider.categoryList.isNotEmpty
+          ? AutoScrollingCategories(
+              categories: categoryProvider.categoryList,
+              automatic: isHomePage)
+          : const CategoryShimmerWidget(),
+    ]));
   }
 }

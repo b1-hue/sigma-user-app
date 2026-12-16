@@ -34,24 +34,7 @@ class FractionPaginationBuilder extends SwiperPlugin {
     final color = this.color ?? themeData.scaffoldBackgroundColor;
 
     if (Axis.vertical == config!.scrollDirection) {
-      return Column(
-        key: key,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Text(
-            '${config.activeIndex + 1}',
-            style: TextStyle(color: activeColor, fontSize: activeFontSize),
-          ),
-          Text(
-            '/',
-            style: TextStyle(color: color, fontSize: fontSize),
-          ),
-          Text(
-            '${config.itemCount}',
-            style: TextStyle(color: color, fontSize: fontSize),
-          )
-        ],
-      );
+      return _buildConfigColumn(config, activeColor, color);
     } else {
       return Row(
         key: key,
@@ -68,6 +51,27 @@ class FractionPaginationBuilder extends SwiperPlugin {
         ],
       );
     }
+  }
+
+  Column _buildConfigColumn(SwiperPluginConfig config, Color activeColor, Color color) {
+    return Column(
+      key: key,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Text(
+          '${config.activeIndex + 1}',
+          style: TextStyle(color: activeColor, fontSize: activeFontSize),
+        ),
+        Text(
+          '/',
+          style: TextStyle(color: color, fontSize: fontSize),
+        ),
+        Text(
+          '${config.itemCount}',
+          style: TextStyle(color: color, fontSize: fontSize),
+        )
+      ],
+    );
   }
 }
 

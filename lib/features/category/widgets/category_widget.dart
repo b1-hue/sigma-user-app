@@ -34,37 +34,41 @@ class CategoryWidget extends StatelessWidget {
                       .isLtr
                   ? 0
                   : Dimensions.homePagePadding),
-      child: Column(children: [
-        Container(
-            height: 78,
-            width: 78,
-            decoration: BoxDecoration(
-                border: Border.all(
-                    color:
-                        Theme.of(context).primaryColor.withValues(alpha: .125),
-                    width: 1),
-                borderRadius: BorderRadius.circular(18),
-                color: Theme.of(context).primaryColor.withValues(alpha: .075)),
-            child: ClipRRect(
-                borderRadius: BorderRadius.circular(18),
-                child: category.medicalIcon != null &&
-                        medicalCategoryIcons.containsKey(category.medicalIcon)
-                    ? Icon(medicalCategoryIcons[category.medicalIcon],
-                        size: 36, color: Theme.of(context).primaryColor)
-                    : CustomImageWidget(
-                        image: '${category.imageFullUrl?.path}'))),
-        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-        Center(
-            child: SizedBox(
-                width: 82,
-                child: Text(category.name ?? '',
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: textRegular.copyWith(
-                        fontSize: Dimensions.fontSizeSmall,
-                        color: Theme.of(context).textTheme.bodyLarge?.color))))
-      ]),
+      child: _buildCustomImageWidgetColumn(context),
     );
+  }
+
+  Column _buildCustomImageWidgetColumn(BuildContext context) {
+    return Column(children: [
+      Container(
+          height: 78,
+          width: 78,
+          decoration: BoxDecoration(
+              border: Border.all(
+                  color:
+                      Theme.of(context).primaryColor.withValues(alpha: .125),
+                  width: 1),
+              borderRadius: BorderRadius.circular(18),
+              color: Theme.of(context).primaryColor.withValues(alpha: .075)),
+          child: ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: category.medicalIcon != null &&
+                      medicalCategoryIcons.containsKey(category.medicalIcon)
+                  ? Icon(medicalCategoryIcons[category.medicalIcon],
+                      size: 36, color: Theme.of(context).primaryColor)
+                  : CustomImageWidget(
+                      image: '${category.imageFullUrl?.path}'))),
+      const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+      Center(
+          child: SizedBox(
+              width: 82,
+              child: Text(category.name ?? '',
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: textRegular.copyWith(
+                      fontSize: Dimensions.fontSizeSmall,
+                      color: Theme.of(context).textTheme.bodyLarge?.color))))
+    ]);
   }
 }

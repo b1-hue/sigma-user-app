@@ -72,43 +72,47 @@ class _ClearanceSaleAllProductScreenState extends State<ClearanceSaleAllProductS
                 )
             ),
 
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-                child: RefreshIndicator(
-                  onRefresh:() async{
-                    _searchController.clear();
-                    await Provider.of<ProductController>(context, listen: false).getClearanceSearchProduct(offset: 1, query: '', isNotify: false);
-                  },
-                  child: SingleChildScrollView(
-                    controller: _scrollController,
-                    child: Consumer<ProductController>(builder: (context, productController, _){
-
-                      ProductModel? productModel =  productController.clearanceSearchProductModel;
-
-                      return (productModel != null && !productController.isSearchLoading)
-                          ? (productModel.products != null && productModel.products!.isNotEmpty)
-                          ? PaginatedListView(scrollController: _scrollController,
-                          onPaginate: (int? offset) async => applyFilter(context: context, fromPagination: true, offset: offset),
-                            totalSize: productModel.totalSize,
-                            offset: productModel.offset,
-                            itemView: RepaintBoundary(
-                              child: MasonryGridView.count(
-                                itemCount: productModel.products?.length,
-                                crossAxisCount: ResponsiveHelper.isTab(context)? 3: 2,
-                                padding: const EdgeInsets.all(0),
-                                physics: const NeverScrollableScrollPhysics(),
-                                shrinkWrap: true,
-                                itemBuilder: (BuildContext context, int index) => ProductWidget(productModel: productModel.products![index]),
-                              ),
-                            )
-                      ) : const NoInternetOrDataScreenWidget(isNoInternet: false) : ProductShimmer(isEnabled: productModel == null, isHomePage: false);
-                    }),
-                  ),
-                ),
-              ),
-            ),
+            _buildApplyFilterExpanded(context),
           ],
+        ),
+      ),
+    );
+  }
+
+  Expanded _buildApplyFilterExpanded(BuildContext context) {
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
+        child: RefreshIndicator(
+          onRefresh:() async{
+            _searchController.clear();
+            await Provider.of<ProductController>(context, listen: false).getClearanceSearchProduct(offset: 1, query: '', isNotify: false);
+          },
+          child: SingleChildScrollView(
+            controller: _scrollController,
+            child: Consumer<ProductController>(builder: (context, productController, _){
+
+              ProductModel? productModel =  productController.clearanceSearchProductModel;
+
+              return (productModel != null && !productController.isSearchLoading)
+                  ? (productModel.products != null && productModel.products!.isNotEmpty)
+                  ? PaginatedListView(scrollController: _scrollController,
+                  onPaginate: (int? offset) async => applyFilter(context: context, fromPagination: true, offset: offset),
+                    totalSize: productModel.totalSize,
+                    offset: productModel.offset,
+                    itemView: RepaintBoundary(
+                      child: MasonryGridView.count(
+                        itemCount: productModel.products?.length,
+                        crossAxisCount: ResponsiveHelper.isTab(context)? 3: 2,
+                        padding: const EdgeInsets.all(0),
+                        physics: const NeverScrollableScrollPhysics(),
+                        shrinkWrap: true,
+                        itemBuilder: (BuildContext context, int index) => ProductWidget(productModel: productModel.products![index]),
+                      ),
+                    )
+              ) : const NoInternetOrDataScreenWidget(isNoInternet: false) : ProductShimmer(isEnabled: productModel == null, isHomePage: false);
+            }),
+          ),
         ),
       ),
     );

@@ -59,51 +59,59 @@ class FavouriteButtonWidget extends StatelessWidget {
           },
           child: sigmaCircle
               ? _sigmaCircle(wishProvider.addedIntoWish.contains(productId))
-              : Container(
-                  height: (fromProductDetails ?? false) ? 40 : null,
-                  width: (fromProductDetails ?? false) ? 40 : null,
-                  decoration: BoxDecoration(
-                    color: isDarkMode
-                        ? Colors.transparent
-                        : Theme.of(context).cardColor,
-                    border: Border.all(
-                        color: isDarkMode
-                            ? Theme.of(context).primaryColor
-                            : Colors.transparent,
-                        width: 1),
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Theme.of(context)
-                            .textTheme
-                            .bodyLarge!
-                            .color!
-                            .withValues(alpha: 0.10),
-                        spreadRadius: 0,
-                        blurRadius: 15,
-                        offset: const Offset(0, 3),
-                      )
-                    ],
-                  ),
-                  child: Container(
-                    padding: const EdgeInsets.all(Dimensions.paddingSizeEight),
-                    transform: Matrix4.translationValues(0, 1, 0),
-                    child: Icon(
-                      wishProvider.addedIntoWish.contains(productId)
-                          ? CupertinoIcons.heart_fill
-                          : CupertinoIcons.heart,
-                      color: wishProvider.addedIntoWish.contains(productId)
-                          ? Theme.of(context).primaryColor
-                          : isDarkMode
-                              ? Theme.of(context).primaryColor
-                              : Theme.of(context).textTheme.bodyLarge?.color,
-                      size: Dimensions.paddingSizeDefaultAddress,
-                    ),
-                  ),
-                ),
+              : _buildIsDarkModeContainer(isDarkMode, context, wishProvider),
         );
       });
     });
+  }
+
+  Container _buildIsDarkModeContainer(bool isDarkMode, BuildContext context, WishListController wishProvider) {
+    return Container(
+      height: (fromProductDetails ?? false) ? 40 : null,
+      width: (fromProductDetails ?? false) ? 40 : null,
+      decoration: BoxDecoration(
+        color: isDarkMode
+            ? Colors.transparent
+            : Theme.of(context).cardColor,
+        border: Border.all(
+            color: isDarkMode
+                ? Theme.of(context).primaryColor
+                : Colors.transparent,
+            width: 1),
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: Theme.of(context)
+                .textTheme
+                .bodyLarge!
+                .color!
+                .withValues(alpha: 0.10),
+            spreadRadius: 0,
+            blurRadius: 15,
+            offset: const Offset(0, 3),
+          )
+        ],
+      ),
+      child: _buildWishProviderContainer(wishProvider, context, isDarkMode),
+    );
+  }
+
+  Container _buildWishProviderContainer(WishListController wishProvider, BuildContext context, bool isDarkMode) {
+    return Container(
+      padding: const EdgeInsets.all(Dimensions.paddingSizeEight),
+      transform: Matrix4.translationValues(0, 1, 0),
+      child: Icon(
+        wishProvider.addedIntoWish.contains(productId)
+            ? CupertinoIcons.heart_fill
+            : CupertinoIcons.heart,
+        color: wishProvider.addedIntoWish.contains(productId)
+            ? Theme.of(context).primaryColor
+            : isDarkMode
+                ? Theme.of(context).primaryColor
+                : Theme.of(context).textTheme.bodyLarge?.color,
+        size: Dimensions.paddingSizeDefaultAddress,
+      ),
+    );
   }
 
   Widget _sigmaCircle(bool active) => Container(

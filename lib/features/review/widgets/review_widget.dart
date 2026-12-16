@@ -20,35 +20,7 @@ class ReviewWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeDefault),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          ClipRRect(borderRadius: BorderRadius.circular(20),
-            child: FadeInImage.assetNetwork(placeholder: Images.placeholder, height: Dimensions.chooseReviewImageSize,
-              width: Dimensions.chooseReviewImageSize, fit: BoxFit.cover,
-              image: '${reviewModel.customer != null ? reviewModel.customer!.imageFullUrl?.path : '' }',
-              imageErrorBuilder: (c, o, s) => Image.asset(Images.placeholder, height: Dimensions.chooseReviewImageSize,
-                  width: Dimensions.chooseReviewImageSize, fit: BoxFit.cover))),
-          const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                Text('${reviewModel.customer == null ? getTranslated('user_not_exist', context): reviewModel.customer!.fName ?? ''} ${
-                    reviewModel.customer == null ? '' : reviewModel.customer!.lName ?? ''}',
-                  style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),
-                  maxLines: 1, overflow: TextOverflow.ellipsis),
-
-                reviewModel.createdAt != null ?
-                Text(DateConverter.compareDates(reviewModel.createdAt!),
-                    style: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor)) : const SizedBox()
-              ]),
-
-              Row(children: [
-                const Icon(Icons.star,color: Colors.orange),
-                Text('${reviewModel.rating!.toDouble()}', style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),
-                  maxLines: 1, overflow: TextOverflow.ellipsis)]),
-            ]),
-          ),
-        ]),
+        _buildUserNotExistRow(context),
         const SizedBox(height: Dimensions.paddingSizeSmall),
 
         Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraSmall),
@@ -69,81 +41,125 @@ class ReviewWidget extends StatelessWidget {
 
         (reviewModel.attachmentFullUrl != null && reviewModel.attachmentFullUrl!.isNotEmpty) ?
         SizedBox(height: 40,
-          child: ListView.builder(
-            shrinkWrap: true,
-            scrollDirection: Axis.horizontal,
-            itemCount: reviewModel.attachmentFullUrl!.length,
-            itemBuilder: (context, index) {
-              return GestureDetector(
-                onTap: (){
-                  showDialog(context: context, builder: (_)=> ImageDialog(
-                      imageUrl: '${reviewModel.attachmentFullUrl![index].path}'));
-                },
-                child: Container(
-                  margin: const EdgeInsets.only(right: Dimensions.paddingSizeSmall),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(5),
-                    child: FadeInImage.assetNetwork(
-                      placeholder: Images.placeholder, height: Dimensions.chooseReviewImageSize,
-                      width: Dimensions.chooseReviewImageSize, fit: BoxFit.cover,
-                      image: '${reviewModel.attachmentFullUrl![index].path}',
-                      imageErrorBuilder: (c, o, s) => Image.asset(Images.placeholder,
-                          height: Dimensions.chooseReviewImageSize,
-                          width: Dimensions.chooseReviewImageSize, fit: BoxFit.cover))))
-              );})) : const SizedBox(),
+          child: _buildPlaceholderListView()) : const SizedBox(),
         const SizedBox(height: Dimensions.paddingSizeExtraSmall),
 
         reviewModel.reply != null ?
-        Row( mainAxisSize: MainAxisSize.max,  crossAxisAlignment: CrossAxisAlignment.start, children: [
-          CustomPaint(
-            size: const Size(15, 40),
-            painter: DashedLinePainter(),
+        _buildRow(context) : const SizedBox(),
+      ]),
+    );
+  }
+
+  Row _buildUserNotExistRow(BuildContext context) {
+    return Row(children: [
+      ClipRRect(borderRadius: BorderRadius.circular(20),
+        child: FadeInImage.assetNetwork(placeholder: Images.placeholder, height: Dimensions.chooseReviewImageSize,
+          width: Dimensions.chooseReviewImageSize, fit: BoxFit.cover,
+          image: '${reviewModel.customer != null ? reviewModel.customer!.imageFullUrl?.path : '' }',
+          imageErrorBuilder: (c, o, s) => Image.asset(Images.placeholder, height: Dimensions.chooseReviewImageSize,
+              width: Dimensions.chooseReviewImageSize, fit: BoxFit.cover))),
+      const SizedBox(width: Dimensions.paddingSizeExtraSmall),
+
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            Text('${reviewModel.customer == null ? getTranslated('user_not_exist', context): reviewModel.customer!.fName ?? ''} ${
+                reviewModel.customer == null ? '' : reviewModel.customer!.lName ?? ''}',
+              style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),
+              maxLines: 1, overflow: TextOverflow.ellipsis),
+
+            reviewModel.createdAt != null ?
+            Text(DateConverter.compareDates(reviewModel.createdAt!),
+                style: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor)) : const SizedBox()
+          ]),
+
+          Row(children: [
+            const Icon(Icons.star,color: Colors.orange),
+            Text('${reviewModel.rating!.toDouble()}', style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),
+              maxLines: 1, overflow: TextOverflow.ellipsis)]),
+        ]),
+      ),
+    ]);
+  }
+
+  ListView _buildPlaceholderListView() {
+    return ListView.builder(
+    shrinkWrap: true,
+    scrollDirection: Axis.horizontal,
+    itemCount: reviewModel.attachmentFullUrl!.length,
+    itemBuilder: (context, index) {
+      return GestureDetector(
+        onTap: (){
+          showDialog(context: context, builder: (_)=> ImageDialog(
+              imageUrl: '${reviewModel.attachmentFullUrl![index].path}'));
+        },
+        child: Container(
+          margin: const EdgeInsets.only(right: Dimensions.paddingSizeSmall),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(5),
+            child: FadeInImage.assetNetwork(
+              placeholder: Images.placeholder, height: Dimensions.chooseReviewImageSize,
+              width: Dimensions.chooseReviewImageSize, fit: BoxFit.cover,
+              image: '${reviewModel.attachmentFullUrl![index].path}',
+              imageErrorBuilder: (c, o, s) => Image.asset(Images.placeholder,
+                  height: Dimensions.chooseReviewImageSize,
+                  width: Dimensions.chooseReviewImageSize, fit: BoxFit.cover))))
+      );});
+  }
+
+  Row _buildRow(BuildContext context) {
+    return Row( mainAxisSize: MainAxisSize.max,  crossAxisAlignment: CrossAxisAlignment.start, children: [
+      CustomPaint(
+        size: const Size(15, 40),
+        painter: DashedLinePainter(),
+      ),
+
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+              color: Theme.of(context).primaryColor.withValues(alpha:0.05),
+              border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:0.10))
+            ),
+            child: _buildReplyBySellerColumn(context),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Column _buildReplyBySellerColumn(BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          Row(mainAxisAlignment: MainAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Image.asset(Images.sellerReplyIcon, height: 20, width: 20),
+            const SizedBox(width: Dimensions.paddingSizeSmall),
+
+            Text(getTranslated('reply_by_seller', context)!, style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault)),
+            ],
           ),
 
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                  color: Theme.of(context).primaryColor.withValues(alpha:0.05),
-                  border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:0.10))
-                ),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                      Row(mainAxisAlignment: MainAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                        Image.asset(Images.sellerReplyIcon, height: 20, width: 20),
-                        const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                        Text(getTranslated('reply_by_seller', context)!, style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault)),
-                        ],
-                      ),
-
-                      Text(DateConverter.dateTimeStringToMonthDateAndTime(reviewModel.reply!.createdAt!),
-                          style: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor)),
-                      ],
-                    ),
-                    const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                    ReadMoreText(
-                      reviewModel.reply?.replyText ?? '',
-                      trimMode: TrimMode.Line,
-                      trimLines: 3,
-                      textAlign: TextAlign.justify,
-                      preDataTextStyle: const TextStyle(fontWeight: FontWeight.w500),
-                      style:  TextStyle(color: Theme.of(context).textTheme.bodyLarge?.color),
-                      colorClickableText: Theme.of(context).primaryColor,
-                      trimCollapsedText: getTranslated('see_more', context)!,
-                      trimExpandedText: getTranslated('see_less', context)!,
-                    ),
-
-                    const SizedBox(height: Dimensions.paddingSizeSmall),
-                  ],
-                ),
-              ),
-            ),
+          Text(DateConverter.dateTimeStringToMonthDateAndTime(reviewModel.reply!.createdAt!),
+              style: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor)),
           ],
-        ) : const SizedBox(),
-      ]),
+        ),
+        const SizedBox(height: Dimensions.paddingSizeSmall),
+
+        ReadMoreText(
+          reviewModel.reply?.replyText ?? '',
+          trimMode: TrimMode.Line,
+          trimLines: 3,
+          textAlign: TextAlign.justify,
+          preDataTextStyle: const TextStyle(fontWeight: FontWeight.w500),
+          style:  TextStyle(color: Theme.of(context).textTheme.bodyLarge?.color),
+          colorClickableText: Theme.of(context).primaryColor,
+          trimCollapsedText: getTranslated('see_more', context)!,
+          trimExpandedText: getTranslated('see_less', context)!,
+        ),
+
+        const SizedBox(height: Dimensions.paddingSizeSmall),
+      ],
     );
   }
 }

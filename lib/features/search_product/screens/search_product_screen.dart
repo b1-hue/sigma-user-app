@@ -53,117 +53,133 @@ class _SearchScreenState extends State<SearchScreen> {
           Navigator.of(context).pop();
         }
       },
-      child: Scaffold(
-        appBar: CustomAppBar(
-          title: getTranslated('search_product', context),
-          onBackPressed: () {
-            if(Provider.of<SearchProductController>(context, listen: false).searchedProduct != null) {
-              Provider.of<SearchProductController>(context, listen: false).cleanSearchProduct(notify: true);
-            } else {
-              Navigator.of(context).pop();
-            }
-          },
-        ),
+      child: _buildSearchProductScaffold(context),
+    );
+  }
 
-        body: CustomScrollView(slivers: [
-          const SliverToBoxAdapter(child: CreditLimitStrip()),
-           SliverToBoxAdapter(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(padding: const EdgeInsets.only(top: Dimensions.paddingSizeSmall),
-                decoration: BoxDecoration(color: Theme.of(context).canvasColor,
-                boxShadow: [BoxShadow(color: Colors.grey.withValues(alpha:0.1), spreadRadius: 1, blurRadius: 3, offset: const Offset(0, 1))]),
-                child: const SearchSuggestion()),
-
-              //const SizedBox(height: Dimensions.paddingSizeDefault),
-
-              Consumer<SearchProductController>(
-                builder: (context, searchProvider, child) {
-                  return (searchProvider.isLoading && searchProvider.searchedProduct == null) ?
-                  ProductShimmer(isHomePage: false, isEnabled : searchProvider.searchedProduct == null) :
-                  (searchProvider.searchedProduct != null && searchProvider.isClear) ?
-                  ((searchProvider.searchedProduct != null && searchProvider.searchedProduct?.products != null && searchProvider.searchedProduct!.products!.isNotEmpty) || (searchProvider.isSortingApplied || searchProvider.isFilterApplied)) ?
-                  const SearchProductWidget() : const NoInternetOrDataScreenWidget(isNoInternet: false) :
-                  Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Consumer<SearchProductController>(
-                          builder: (context, searchProvider, child) {
-                            return Padding( padding: const EdgeInsets.symmetric(horizontal:  Dimensions.paddingSizeLarge),
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-
-                                if(searchProvider.historyList.isNotEmpty)
-                                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                                    Expanded(child: Text(getTranslated('search_history', context)!, style: textMedium.copyWith(fontSize : Dimensions.fontSizeLarge))),
-
-
-                                    InkWell(borderRadius: BorderRadius.circular(10),
-                                        onTap: () => Provider.of<SearchProductController>(context, listen: false).clearSearchAddress(),
-                                        child: Container(padding: const EdgeInsets.symmetric(horizontal:Dimensions.paddingSizeDefault,
-                                            vertical:Dimensions.paddingSizeLarge ),
-                                            child: Text(getTranslated('clear_all', context)!,
-                                                style: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault,
-                                                    color: Provider.of<ThemeController>(context).darkTheme? Colors.white : Theme.of(context).colorScheme.error))))]),
-
-
-
-                                Wrap(direction: Axis.horizontal, alignment : WrapAlignment.start,
-                                  children: [for (int index =0; index < searchProvider.historyList.length; index++)
-                                    Padding(padding:  const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
-                                      child: Container(decoration: BoxDecoration(
-                                        borderRadius: const BorderRadius.all(Radius.circular(50)),
-                                        color: Provider.of<ThemeController>(context, listen: false).darkTheme? Colors.grey.withValues(alpha:0.2): Theme.of(context).colorScheme.onPrimary.withValues(alpha:.1)),
-                                        padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall-3, horizontal: Dimensions.paddingSizeSmall),
-                                        margin: const EdgeInsets.only(right: Dimensions.paddingSizeSmall),
-                                        child: InkWell(onTap: () => searchProvider.searchProduct( query : searchProvider.historyList[index], offset: 1),
-                                          child: ConstrainedBox(
-                                            constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width*0.85),
-                                            child: Row(mainAxisSize:MainAxisSize.min,children: [
-                                              Flexible(child: Text(searchProvider.historyList[index],
-                                                style: textRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge!.color),
-                                                overflow: TextOverflow.ellipsis)),
-                                              const SizedBox(width: Dimensions.paddingSizeExtraSmall,),
-                                              InkWell(onTap: () {
-                                                //searchProvider.historyList.removeAt(index);
-                                                searchProvider.removeSearchAddress(index);
-                                                setState(() {});
-                                              },
-                                              child: SizedBox(width: 20, child: Image.asset(Images.cancel, color: Theme.of(context).textTheme.bodyLarge!.color!.withValues(alpha:.5),)))])))))]
-                                ),
-
-
-
-                               ],
-                              ),
-                            );
-                          }
-                      ),
-
-                    Padding(padding: const EdgeInsets.only(top: Dimensions.paddingSizeDefault,left: Dimensions.paddingSizeDefault,right: Dimensions.paddingSizeDefault),
-                      child: Text(getTranslated('popular_tag', context)!, style: textMedium.copyWith(fontSize : Dimensions.fontSizeLarge)),),
-
-
-                    Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                      child: Consumer<SplashController>(
-                        builder: (context, popularTagProvider,_) {
-                          return Wrap(direction: Axis.horizontal, alignment : WrapAlignment.start,
-                            children: [for (int index = 0; index < popularTagProvider.configModel!.popularTags!.length; index++)
-                              Padding(padding:  const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
-                                child: Container(decoration: BoxDecoration(
-                                    border: Border.all(width: .5, color: Theme.of(context).primaryColor.withValues(alpha:.125)),
-                                    borderRadius: const BorderRadius.all(Radius.circular(50))),
-                                  padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall-3, horizontal: Dimensions.paddingSizeSmall),
-                                  margin: const EdgeInsets.only(right: Dimensions.paddingSizeSmall),
-                                  child: InkWell(onTap: () => Provider.of<SearchProductController>(context, listen: false).searchProduct(query : popularTagProvider.configModel!.popularTags![index].tag??'', offset: 1),
-                                    child: ConstrainedBox(constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width*0.85),
-                                      child: Row(mainAxisSize:MainAxisSize.min,children: [
-                                        Flexible(child: Text(popularTagProvider.configModel!.popularTags![index].tag??'',
-                                            style: textRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge!.color),
-                                            overflow: TextOverflow.ellipsis))])))))]);})),
-                    ],
-                  );
-                },
-              ),
-            ],
-           ))
-        ]),
+  Scaffold _buildSearchProductScaffold(BuildContext context) {
+    return Scaffold(
+      appBar: CustomAppBar(
+        title: getTranslated('search_product', context),
+        onBackPressed: () {
+          if(Provider.of<SearchProductController>(context, listen: false).searchedProduct != null) {
+            Provider.of<SearchProductController>(context, listen: false).cleanSearchProduct(notify: true);
+          } else {
+            Navigator.of(context).pop();
+          }
+        },
       ),
+
+      body: CustomScrollView(slivers: [
+        const SliverToBoxAdapter(child: CreditLimitStrip()),
+         SliverToBoxAdapter(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(padding: const EdgeInsets.only(top: Dimensions.paddingSizeSmall),
+              decoration: BoxDecoration(color: Theme.of(context).canvasColor,
+              boxShadow: [BoxShadow(color: Colors.grey.withValues(alpha:0.1), spreadRadius: 1, blurRadius: 3, offset: const Offset(0, 1))]),
+              child: const SearchSuggestion()),
+
+            //const SizedBox(height: Dimensions.paddingSizeDefault),
+
+            _buildPopularTagConsumer(),
+          ],
+         ))
+      ]),
+    );
+  }
+
+  Consumer<SearchProductController> _buildPopularTagConsumer() {
+    return Consumer<SearchProductController>(
+      builder: (context, searchProvider, child) {
+        return (searchProvider.isLoading && searchProvider.searchedProduct == null) ?
+        ProductShimmer(isHomePage: false, isEnabled : searchProvider.searchedProduct == null) :
+        (searchProvider.searchedProduct != null && searchProvider.isClear) ?
+        ((searchProvider.searchedProduct != null && searchProvider.searchedProduct?.products != null && searchProvider.searchedProduct!.products!.isNotEmpty) || (searchProvider.isSortingApplied || searchProvider.isFilterApplied)) ?
+        const SearchProductWidget() : const NoInternetOrDataScreenWidget(isNoInternet: false) :
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            _buildSearchHistoryConsumer(),
+
+          Padding(padding: const EdgeInsets.only(top: Dimensions.paddingSizeDefault,left: Dimensions.paddingSizeDefault,right: Dimensions.paddingSizeDefault),
+            child: Text(getTranslated('popular_tag', context)!, style: textMedium.copyWith(fontSize : Dimensions.fontSizeLarge)),),
+
+
+          Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+            child: Consumer<SplashController>(
+              builder: (context, popularTagProvider,_) {
+                return Wrap(direction: Axis.horizontal, alignment : WrapAlignment.start,
+                  children: [for (int index = 0; index < popularTagProvider.configModel!.popularTags!.length; index++)
+                    Padding(padding:  const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
+                      child: Container(decoration: BoxDecoration(
+                          border: Border.all(width: .5, color: Theme.of(context).primaryColor.withValues(alpha:.125)),
+                          borderRadius: const BorderRadius.all(Radius.circular(50))),
+                        padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall-3, horizontal: Dimensions.paddingSizeSmall),
+                        margin: const EdgeInsets.only(right: Dimensions.paddingSizeSmall),
+                        child: InkWell(onTap: () => Provider.of<SearchProductController>(context, listen: false).searchProduct(query : popularTagProvider.configModel!.popularTags![index].tag??'', offset: 1),
+                          child: ConstrainedBox(constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width*0.85),
+                            child: Row(mainAxisSize:MainAxisSize.min,children: [
+                              Flexible(child: Text(popularTagProvider.configModel!.popularTags![index].tag??'',
+                                  style: textRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge!.color),
+                                  overflow: TextOverflow.ellipsis))])))))]);})),
+          ],
+        );
+      },
+    );
+  }
+
+  Consumer<SearchProductController> _buildSearchHistoryConsumer() {
+    return Consumer<SearchProductController>(
+        builder: (context, searchProvider, child) {
+          return Padding( padding: const EdgeInsets.symmetric(horizontal:  Dimensions.paddingSizeLarge),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+
+              if(searchProvider.historyList.isNotEmpty)
+                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  Expanded(child: Text(getTranslated('search_history', context)!, style: textMedium.copyWith(fontSize : Dimensions.fontSizeLarge))),
+
+
+                  InkWell(borderRadius: BorderRadius.circular(10),
+                      onTap: () => Provider.of<SearchProductController>(context, listen: false).clearSearchAddress(),
+                      child: Container(padding: const EdgeInsets.symmetric(horizontal:Dimensions.paddingSizeDefault,
+                          vertical:Dimensions.paddingSizeLarge ),
+                          child: Text(getTranslated('clear_all', context)!,
+                              style: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault,
+                                  color: Provider.of<ThemeController>(context).darkTheme? Colors.white : Theme.of(context).colorScheme.error))))]),
+
+
+
+              _buildCancelWrap(searchProvider, context),
+
+
+
+             ],
+            ),
+          );
+        }
+    );
+  }
+
+  Wrap _buildCancelWrap(SearchProductController searchProvider, BuildContext context) {
+    return Wrap(direction: Axis.horizontal, alignment : WrapAlignment.start,
+      children: [for (int index =0; index < searchProvider.historyList.length; index++)
+        Padding(padding:  const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
+          child: Container(decoration: BoxDecoration(
+            borderRadius: const BorderRadius.all(Radius.circular(50)),
+            color: Provider.of<ThemeController>(context, listen: false).darkTheme? Colors.grey.withValues(alpha:0.2): Theme.of(context).colorScheme.onPrimary.withValues(alpha:.1)),
+            padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall-3, horizontal: Dimensions.paddingSizeSmall),
+            margin: const EdgeInsets.only(right: Dimensions.paddingSizeSmall),
+            child: InkWell(onTap: () => searchProvider.searchProduct( query : searchProvider.historyList[index], offset: 1),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width*0.85),
+                child: Row(mainAxisSize:MainAxisSize.min,children: [
+                  Flexible(child: Text(searchProvider.historyList[index],
+                    style: textRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge!.color),
+                    overflow: TextOverflow.ellipsis)),
+                  const SizedBox(width: Dimensions.paddingSizeExtraSmall,),
+                  InkWell(onTap: () {
+                    //searchProvider.historyList.removeAt(index);
+                    searchProvider.removeSearchAddress(index);
+                    setState(() {});
+                  },
+                  child: SizedBox(width: 20, child: Image.asset(Images.cancel, color: Theme.of(context).textTheme.bodyLarge!.color!.withValues(alpha:.5),)))])))))]
     );
   }
 }

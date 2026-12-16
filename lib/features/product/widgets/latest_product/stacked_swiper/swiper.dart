@@ -522,21 +522,7 @@ class _SwiperState extends _SwiperTimerMixin {
         allowImplicitScrolling: widget.allowImplicitScrolling,
       );
       if (widget.autoplayDisableOnInteraction && widget.autoplay) {
-        return NotificationListener(
-          onNotification: (notification) {
-            if (notification is ScrollStartNotification) {
-              if (notification.dragDetails != null) {
-                //by human
-                if (_timer != null) _stopAutoplay();
-              }
-            } else if (notification is ScrollEndNotification) {
-              if (_timer == null) _startAutoplay();
-            }
-
-            return false;
-          },
-          child: child,
-        );
+        return _buildChildNotificationListener(child);
       }
 
       return child;
@@ -574,6 +560,24 @@ class _SwiperState extends _SwiperTimerMixin {
     } else {
       return const SizedBox.shrink();
     }
+  }
+
+  NotificationListener<Notification> _buildChildNotificationListener(TransformerPageView child) {
+    return NotificationListener(
+      onNotification: (notification) {
+        if (notification is ScrollStartNotification) {
+          if (notification.dragDetails != null) {
+            //by human
+            if (_timer != null) _stopAutoplay();
+          }
+        } else if (notification is ScrollEndNotification) {
+          if (_timer == null) _startAutoplay();
+        }
+
+        return false;
+      },
+      child: child,
+    );
   }
 
   SwiperPluginConfig _ensureConfig(SwiperPluginConfig? config) {
