@@ -57,7 +57,7 @@ class SplashScreenState extends State<SplashScreen> {
     // Keep the branded entrance visible long enough to feel intentional while
     // still keeping the application startup fast.
     await Future.delayed(const Duration(milliseconds: 1500));
-    _route();
+    if (mounted) _route();
   }
 
   @override
@@ -67,293 +67,172 @@ class SplashScreenState extends State<SplashScreen> {
   }
 
   void _route() {
-    // connectivity_plus streams can fail before the browser plugin is ready.
-    // The API call itself remains the source of truth for Web connectivity.
-    if (!kIsWeb) {
-      NetworkInfo.checkConnectivity(context);
-    }
-    Provider.of<SplashController>(context, listen: false).initConfig(
+    // The API call is the connectivity check on web.
+    if (!kIsWeb) NetworkInfo.checkConnectivity(context);
+    context.read<SplashController>().initConfig(
       context,
-      (ConfigModel? configModel) {
-        String? minimumVersion = "0";
-        UserAppVersionControl? appVersion = Provider.of<SplashController>(
-          Get.context!,
-          listen: false,
-        ).configModel?.userAppVersionControl;
-        if (!kIsWeb && Platform.isAndroid) {
-          minimumVersion = appVersion?.forAndroid?.version ?? '0';
-        } else if (!kIsWeb && Platform.isIOS) {
-          minimumVersion = appVersion?.forIos?.version ?? '0';
-        }
-        Provider.of<SplashController>(
-          Get.context!,
-          listen: false,
-        ).initSharedPrefData();
-        // Timer(const Duration(seconds: 2), () {
-        final config = Provider.of<SplashController>(
-          Get.context!,
-          listen: false,
-        ).configModel;
+      _onCachedConfig,
+      _onRemoteConfig,
+    );
+  }
 
-        Future.delayed(const Duration(milliseconds: 0)).then((_) async {
-          if (compareVersions(minimumVersion!, AppConstants.appVersion) == 1) {
-            RouterHelper.getUpdateRoute(
-              action: RouteAction.pushReplacement,
-            );
-          } else if (config?.maintenanceModeData?.maintenanceStatus == 1 &&
-              config?.maintenanceModeData?.selectedMaintenanceSystem
-                      ?.customerApp ==
-                  1 &&
-              !Provider.of<SplashController>(
-                Get.context!,
-                listen: false,
-              ).isConfigCall) {
-            RouterHelper.getMaintenanceRoute(
-              action: RouteAction.pushReplacement,
-            );
-          } else if (Provider.of<AuthController>(
-            Get.context!,
-            listen: false,
-          ).isLoggedIn()) {
-            Provider.of<AuthController>(
-              Get.context!,
-              listen: false,
-            ).updateToken(Get.context!);
-            if (widget.body != null) {
-              if (widget.body!.type == 'order') {
-                RouterHelper.getOrderDetailsScreenRoute(
-                  action: RouteAction.pushReplacement,
-                  orderId: widget.body!.orderId!,
-                );
-              } else if (widget.body!.type == 'notification') {
-                RouterHelper.getNotificationRoute(
-                  action: RouteAction.pushReplacement,
-                );
-              } else if (widget.body!.type == 'customer_package') {
-                RouterHelper.getMonthlySubscriptionRoute(
-                  action: RouteAction.pushReplacement,
-                );
-              } else if (widget.body!.type == 'wallet') {
-                RouterHelper.getWalletRoute(
-                  action: RouteAction.pushReplacement,
-                  isBackButtonExist: true,
-                );
-              } else if (widget.body!.type == 'chatting') {
-                RouterHelper.getInboxScreenRoute(
-                  action: RouteAction.pushReplacement,
-                  isBackButtonExist: true,
-                  fromNotification: true,
-                  initIndex:
-                      widget.body!.messageKey == 'message_from_delivery_man'
-                          ? 0
-                          : 1,
-                );
-              } else if (widget.body!.type == 'product_restock_update') {
-                RouterHelper.getProductDetailsRoute(
-                  action: RouteAction.pushReplacement,
-                  productId: int.parse(widget.body!.productId!),
-                  slug: widget.body!.slug,
-                  isNotification: true,
-                );
-              } else {
-                RouterHelper.getNotificationRoute(
-                  action: RouteAction.pushReplacement,
-                  fromNotification: true,
-                );
-              }
-            } else {
-              // Navigator.of(Get.context!).pushReplacement(
-              //   PageRouteBuilder(
-              //     pageBuilder: (context, animation, secondaryAnimation) => const DashBoardScreen(),
-              //     transitionDuration: Duration.zero, // Removes transition duration
-              //     reverseTransitionDuration: Duration.zero, // Removes reverse transition
-              //     transitionsBuilder: (context, animation, secondaryAnimation, child) => child,
-              //   ),
-              // );
+  String _minimumVersion(UserAppVersionControl? version) {
+    if (!kIsWeb && Platform.isAndroid) {
+      return version?.forAndroid?.version ?? '0';
+    }
+    if (!kIsWeb && Platform.isIOS) {
+      return version?.forIos?.version ?? '0';
+    }
+    return '0';
+  }
 
-              RouterHelper.getDashboardRoute(
-                action: RouteAction.pushReplacement,
-              );
-            }
-          } else if (Provider.of<SplashController>(
-            Get.context!,
-            listen: false,
-          ).showIntro()!) {
-            RouterHelper.getOnboardingRoute(
-              action: RouteAction.pushReplacement,
-              indicatorColor: Provider.of<ThemeController>(
-                Get.context!,
-                listen: false,
-              ).darkTheme
-                  ? Theme.of(Get.context!).colorScheme.onTertiary
-                  : Theme.of(Get.context!).hintColor,
-              selectedIndicatorColor: Theme.of(Get.context!).primaryColor,
-            );
-          } else {
-            if (Provider.of<AuthController>(Get.context!, listen: false)
-                    .hasVerifiedGuestSession) {
-              // Navigator.of(Get.context!).pushReplacement(
-              //   PageRouteBuilder(
-              //     pageBuilder: (context, animation, secondaryAnimation) => const DashBoardScreen(),
-              //     transitionDuration: Duration.zero, // Removes transition duration
-              //     reverseTransitionDuration: Duration.zero, // Removes reverse transition
-              //     transitionsBuilder: (context, animation, secondaryAnimation, child) => child,
-              //   ),
-              // );
-
-              RouterHelper.getDashboardRoute(
-                action: RouteAction.pushReplacement,
-              );
-            } else {
-              await Provider.of<AuthController>(
-                Get.context!,
-                listen: false,
-              ).getGuestIdUrl();
-              RouterHelper.getDashboardRoute(
-                action: RouteAction.pushReplacement,
-              );
-
-              // Navigator.of(Get.context!).pushReplacement(
-              //   PageRouteBuilder(
-              //     pageBuilder: (context, animation, secondaryAnimation) => const DashBoardScreen(),
-              //     transitionDuration: Duration.zero, // Removes transition duration
-              //     reverseTransitionDuration: Duration.zero, // Removes reverse transition
-              //     transitionsBuilder: (context, animation, secondaryAnimation, child) => child,
-              //   ),
-              // );
-            }
-          }
-        });
-        //  });
-      },
-      (ConfigModel? configModel) async {
-        String? minimumVersion = "0";
-        UserAppVersionControl? appVersion = Provider.of<SplashController>(
-          Get.context!,
-          listen: false,
-        ).configModel?.userAppVersionControl;
-        if (!kIsWeb && Platform.isAndroid) {
-          minimumVersion = appVersion?.forAndroid?.version ?? '0';
-        } else if (!kIsWeb && Platform.isIOS) {
-          minimumVersion = appVersion?.forIos?.version ?? '0';
-        }
-        Provider.of<SplashController>(
-          Get.context!,
-          listen: false,
-        ).initSharedPrefData();
-        // Timer(const Duration(seconds: 1), () {
-        final config = Provider.of<SplashController>(
-          Get.context!,
-          listen: false,
-        ).configModel;
-        if (compareVersions(minimumVersion, AppConstants.appVersion) == 1) {
-          RouterHelper.getUpdateRoute(action: RouteAction.pushReplacement);
-        } else if (config?.maintenanceModeData?.maintenanceStatus == 1 &&
-            config?.maintenanceModeData?.selectedMaintenanceSystem
-                    ?.customerApp ==
-                1 &&
-            !config!.localMaintenanceMode!) {
-          RouterHelper.getMaintenanceRoute(
-            action: RouteAction.pushReplacement,
-          );
-        } else if (Provider.of<AuthController>(
-              Get.context!,
-              listen: false,
-            ).isLoggedIn() &&
-            !configModel!.hasLocaldb!) {
-          Provider.of<AuthController>(
-            Get.context!,
-            listen: false,
-          ).updateToken(Get.context!);
-          if (widget.body != null) {
-            if (widget.body!.type == 'order') {
-              RouterHelper.getOrderDetailsScreenRoute(
-                action: RouteAction.pushReplacement,
-                orderId: widget.body!.orderId!,
-              );
-            } else if (widget.body!.type == 'notification') {
-              RouterHelper.getNotificationRoute(
-                action: RouteAction.pushReplacement,
-              );
-            } else if (widget.body!.type == 'customer_package') {
-              RouterHelper.getMonthlySubscriptionRoute(
-                action: RouteAction.pushReplacement,
-              );
-            } else if (widget.body!.type == 'wallet') {
-              RouterHelper.getWalletRoute(
-                action: RouteAction.pushReplacement,
-                isBackButtonExist: true,
-              );
-            } else if (widget.body!.type == 'chatting') {
-              RouterHelper.getInboxScreenRoute(
-                action: RouteAction.push,
-                isBackButtonExist: true,
-                fromNotification: true,
-                initIndex:
-                    widget.body!.messageKey == 'message_from_delivery_man'
-                        ? 0
-                        : 1,
-              );
-            } else if (widget.body!.type == 'product_restock_update') {
-              RouterHelper.getProductDetailsRoute(
-                action: RouteAction.push,
-                productId: int.parse(widget.body!.productId!),
-                slug: widget.body!.slug,
-                isNotification: true,
-              );
-            } else {
-              RouterHelper.getNotificationRoute(
-                action: RouteAction.pushReplacement,
-                fromNotification: true,
-              );
-            }
-          } else {
-            RouterHelper.getDashboardRoute(
-              action: RouteAction.pushReplacement,
-            );
-          }
-        } else if (Provider.of<SplashController>(
-              Get.context!,
-              listen: false,
-            ).showIntro()! &&
-            !configModel!.hasLocaldb!) {
-          RouterHelper.getOnboardingRoute(
-            action: RouteAction.pushReplacement,
-            indicatorColor: Provider.of<ThemeController>(
-              Get.context!,
-              listen: false,
-            ).darkTheme
-                ? Theme.of(Get.context!).colorScheme.onTertiary
-                : Theme.of(Get.context!).hintColor,
-            selectedIndicatorColor: Theme.of(Get.context!).primaryColor,
-          );
-        } else if (!configModel!.hasLocaldb! ||
-            (configModel.hasLocaldb! &&
-                configModel.localMaintenanceMode! &&
-                !(config?.maintenanceModeData?.maintenanceStatus == 1 &&
-                    config?.maintenanceModeData?.selectedMaintenanceSystem
-                            ?.customerApp ==
-                        1))) {
-          if (Provider.of<AuthController>(Get.context!, listen: false)
-                    .hasVerifiedGuestSession) {
-            RouterHelper.getDashboardRoute(
-              action: RouteAction.pushReplacement,
-            );
-          } else {
-            await Provider.of<AuthController>(
-              Get.context!,
-              listen: false,
-            ).getGuestIdUrl();
-            RouterHelper.getDashboardRoute(
-              action: RouteAction.pushNamedAndRemoveUntil,
-            );
-          }
-        }
-        // });
-      },
-    ).then((bool isSuccess) {
-      if (isSuccess) {}
+  void _onCachedConfig(ConfigModel? cached) {
+    if (!mounted) return;
+    final splash = context.read<SplashController>();
+    final minimum = _minimumVersion(splash.configModel?.userAppVersionControl);
+    splash.initSharedPrefData();
+    final config = splash.configModel;
+    Future<void>.delayed(Duration.zero, () async {
+      if (!mounted) return;
+      if (_routeSystemGate(minimum, config, splash.isConfigCall)) return;
+      if (!_routeAccount(splash, cached: true)) {
+        await _routeCachedGuest();
+      }
     });
+  }
+
+  Future<void> _onRemoteConfig(ConfigModel? response) async {
+    if (!mounted) return;
+    final splash = context.read<SplashController>();
+    final minimum = _minimumVersion(splash.configModel?.userAppVersionControl);
+    splash.initSharedPrefData();
+    final config = splash.configModel;
+    final wasInMaintenance = response?.localMaintenanceMode == true;
+    if (_routeSystemGate(minimum, config, wasInMaintenance)) return;
+    if (response?.hasLocaldb == true) {
+      if (wasInMaintenance && !_customerMaintenance(config)) {
+        await _routeRemoteGuest();
+      }
+      return;
+    }
+    if (!_routeAccount(splash, cached: false)) {
+      await _routeRemoteGuest();
+    }
+  }
+
+  bool _customerMaintenance(ConfigModel? config) {
+    final data = config?.maintenanceModeData;
+    return data?.maintenanceStatus == 1 &&
+        data?.selectedMaintenanceSystem?.customerApp == 1;
+  }
+
+  bool _routeSystemGate(String minimum, ConfigModel? config, bool handled) {
+    if (compareVersions(minimum, AppConstants.appVersion) == 1) {
+      RouterHelper.getUpdateRoute(action: RouteAction.pushReplacement);
+      return true;
+    }
+    if (_customerMaintenance(config) && !handled) {
+      RouterHelper.getMaintenanceRoute(action: RouteAction.pushReplacement);
+      return true;
+    }
+    return false;
+  }
+
+  bool _routeAccount(SplashController splash, {required bool cached}) {
+    final auth = context.read<AuthController>();
+    if (auth.isLoggedIn()) {
+      auth.updateToken(Get.context!);
+      _routeNotification(cached ? RouteAction.pushReplacement : RouteAction.push);
+      return true;
+    }
+    if (splash.showIntro() != true) return false;
+    RouterHelper.getOnboardingRoute(
+      action: RouteAction.pushReplacement,
+      indicatorColor: Get.context!.read<ThemeController>().darkTheme
+          ? Theme.of(Get.context!).colorScheme.onTertiary
+          : Theme.of(Get.context!).hintColor,
+      selectedIndicatorColor: Theme.of(Get.context!).primaryColor,
+    );
+    return true;
+  }
+
+  void _routeNotification(RouteAction detailAction) {
+    const replace = RouteAction.pushReplacement;
+    final body = widget.body;
+    if (body == null) {
+      RouterHelper.getDashboardRoute(action: replace);
+    } else if (body.type == 'order' && body.orderId != null) {
+      RouterHelper.getOrderDetailsScreenRoute(
+        action: replace,
+        orderId: body.orderId!,
+      );
+    } else if (body.type == 'notification') {
+      RouterHelper.getNotificationRoute(action: replace);
+    } else if (body.type == 'customer_package') {
+      RouterHelper.getMonthlySubscriptionRoute(action: replace);
+    } else if (body.type == 'wallet') {
+      RouterHelper.getWalletRoute(action: replace, isBackButtonExist: true);
+    } else {
+      _routeMessageOrRestock(body, detailAction);
+    }
+  }
+
+  void _routeMessageOrRestock(NotificationBody body, RouteAction action) {
+    final productId = int.tryParse(body.productId ?? '');
+    if (body.type == 'chatting') {
+      RouterHelper.getInboxScreenRoute(
+        action: action,
+        isBackButtonExist: true,
+        fromNotification: true,
+        initIndex: body.messageKey == 'message_from_delivery_man' ? 0 : 1,
+      );
+    } else if (body.type == 'product_restock_update' && productId != null) {
+      RouterHelper.getProductDetailsRoute(
+        action: action,
+        productId: productId,
+        slug: body.slug,
+        isNotification: true,
+      );
+    } else {
+      RouterHelper.getNotificationRoute(
+        action: RouteAction.pushReplacement,
+        fromNotification: true,
+      );
+    }
+  }
+
+  Future<void> _routeCachedGuest() async {
+    if (Provider.of<AuthController>(Get.context!, listen: false)
+        .hasVerifiedGuestSession) {
+      RouterHelper.getDashboardRoute(
+        action: RouteAction.pushReplacement,
+      );
+    } else {
+      await Provider.of<AuthController>(
+        Get.context!,
+        listen: false,
+      ).getGuestIdUrl();
+      RouterHelper.getDashboardRoute(
+        action: RouteAction.pushReplacement,
+      );
+    }
+  }
+
+  Future<void> _routeRemoteGuest() async {
+    if (Provider.of<AuthController>(Get.context!, listen: false)
+        .hasVerifiedGuestSession) {
+      RouterHelper.getDashboardRoute(
+        action: RouteAction.pushReplacement,
+      );
+    } else {
+      await Provider.of<AuthController>(
+        Get.context!,
+        listen: false,
+      ).getGuestIdUrl();
+      RouterHelper.getDashboardRoute(
+        action: RouteAction.pushNamedAndRemoveUntil,
+      );
+    }
   }
 
   int compareVersions(String version1, String version2) {
