@@ -108,12 +108,7 @@ class _SigmaCareHomeScreenState extends State<SigmaCareHomeScreen> {
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               children: [
-                Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                    child: Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Image.asset(Images.sigmaPrimaryLogo,
-                            height: 34, semanticLabel: 'SIGMA'))),
+                _buildSigmaPrimaryLogoPadding(),
                 InkWell(
                     onTap: () =>
                         RouterHelper.getSearchRoute(action: RouteAction.push),
@@ -127,13 +122,7 @@ class _SigmaCareHomeScreenState extends State<SigmaCareHomeScreen> {
                       padding: EdgeInsets.all(32),
                       child: Center(child: CircularProgressIndicator())),
                 if (_failed)
-                  Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: TextButton(
-                          onPressed: _load,
-                          child: Text(arabic
-                              ? 'تعذر تحميل المنتجات. إعادة المحاولة'
-                              : 'Could not load products. Retry'))),
+                  _buildLoadPadding(arabic),
                 for (final section in _sections ?? <Map<String, dynamic>>[])
                   if ((section['products'] as List).isNotEmpty)
                     Padding(
@@ -160,6 +149,25 @@ class _SigmaCareHomeScreenState extends State<SigmaCareHomeScreen> {
                 const SizedBox(height: 28),
               ],
             )));
+  }
+
+  Padding _buildSigmaPrimaryLogoPadding() {
+    return Padding(
+    padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+    child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Image.asset(Images.sigmaPrimaryLogo,
+            height: 34, semanticLabel: 'SIGMA')));
+  }
+
+  Padding _buildLoadPadding(bool arabic) {
+    return Padding(
+    padding: const EdgeInsets.all(20),
+    child: TextButton(
+        onPressed: _load,
+        child: Text(arabic
+            ? 'تعذر تحميل المنتجات. إعادة المحاولة'
+            : 'Could not load products. Retry')));
   }
 }
 

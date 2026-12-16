@@ -138,71 +138,91 @@ class _HomePageState extends State<HomePage> {
           onRefresh: () async {
             await HomePage.loadData(true);
           },
-          child: CustomScrollView(
-            controller: _scrollController,
-            slivers: [
-              _buildSliverAppBar(context),
-              _buildAnnouncementWidgetSliverToBoxAdapter(context),
-              _buildSearchHomePageWidgetSliverPersistentHeader(),
-              SliverToBoxAdapter(child: BannersWidget()),
-              const SliverToBoxAdapter(child: CreditLimitStrip()),
-              SliverToBoxAdapter(
-                child: CategoryListWidget(isHomePage: true),
-              ),
-              SliverToBoxAdapter(
-                  child: SizedBox(height: Dimensions.paddingSizeDefault)),
-              SliverToBoxAdapter(
-                child: Column(
-                  children: [
-                    _buildHurryUpTheOfferIsLimitedGrabWhileItLastsConsumer(),
-                    const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                  ],
-                ),
-              ),
-              _buildFeaturedDealProductListSliverToBoxAdapter(),
-              SliverToBoxAdapter(
-                child: const ClearanceListWidget(),
-              ),
-              SliverToBoxAdapter(
-                  child: SizedBox(height: Dimensions.paddingSizeDefault)),
-              _buildSingleBannersWidgetSliverToBoxAdapter(),
-              SliverToBoxAdapter(
-                  child: SizedBox(height: Dimensions.paddingSizeDefault)),
-              SliverToBoxAdapter(
-                child: const FeaturedProductWidget(),
-              ),
-              SliverToBoxAdapter(
-                  child: SizedBox(height: Dimensions.paddingSizeDefault)),
-              SliverToBoxAdapter(
-                child: Padding(
-                    padding:
-                        EdgeInsets.only(bottom: Dimensions.paddingSizeDefault),
-                    child: RecommendedProductWidget()),
-              ),
-              SliverToBoxAdapter(
-                child: Padding(
-                    padding:
-                        EdgeInsets.only(bottom: Dimensions.paddingSizeDefault),
-                    child: LatestProductListWidget()),
-              ),
-              if (configModel!.brandSetting == "1")
-                SliverToBoxAdapter(
-                    child: Column(
-                  children: [
-                    const BrandListWidget(isHomePage: true),
-                    const SizedBox(height: Dimensions.paddingSizeDefault),
-                  ],
-                )),
-              const HomeCategoryProductWidget(isHomePage: true),
-              _buildFooterBannerSliderWidgetSliverToBoxAdapter(context),
-              _buildProductPopupFilterWidgetSliverPersistentHeader(context),
-              HomeProductListWidget(scrollController: _scrollController),
-            ],
-          ),
+          child: _buildConfigModelCustomScrollView(context, configModel),
         )),
       ),
       // ),
     );
+  }
+
+  CustomScrollView _buildConfigModelCustomScrollView(BuildContext context, ConfigModel? configModel) {
+    return CustomScrollView(
+      controller: _scrollController,
+      slivers: [
+        _buildSliverAppBar(context),
+        _buildAnnouncementWidgetSliverToBoxAdapter(context),
+        _buildSearchHomePageWidgetSliverPersistentHeader(),
+        SliverToBoxAdapter(child: BannersWidget()),
+        const SliverToBoxAdapter(child: CreditLimitStrip()),
+        SliverToBoxAdapter(
+          child: CategoryListWidget(isHomePage: true),
+        ),
+        SliverToBoxAdapter(
+            child: SizedBox(height: Dimensions.paddingSizeDefault)),
+        _buildSliverToBoxAdapter(),
+        _buildFeaturedDealProductListSliverToBoxAdapter(),
+        SliverToBoxAdapter(
+          child: const ClearanceListWidget(),
+        ),
+        SliverToBoxAdapter(
+            child: SizedBox(height: Dimensions.paddingSizeDefault)),
+        _buildSingleBannersWidgetSliverToBoxAdapter(),
+        SliverToBoxAdapter(
+            child: SizedBox(height: Dimensions.paddingSizeDefault)),
+        SliverToBoxAdapter(
+          child: const FeaturedProductWidget(),
+        ),
+        SliverToBoxAdapter(
+            child: SizedBox(height: Dimensions.paddingSizeDefault)),
+        _buildRecommendedProductWidgetSliverToBoxAdapter(),
+        _buildLatestProductListWidgetSliverToBoxAdapter(),
+        if (configModel!.brandSetting == "1")
+          _buildBrandListWidgetSliverToBoxAdapter(),
+        const HomeCategoryProductWidget(isHomePage: true),
+        _buildFooterBannerSliderWidgetSliverToBoxAdapter(context),
+        _buildProductPopupFilterWidgetSliverPersistentHeader(context),
+        HomeProductListWidget(scrollController: _scrollController),
+      ],
+    );
+  }
+
+  SliverToBoxAdapter _buildSliverToBoxAdapter() {
+    return SliverToBoxAdapter(
+      child: Column(
+        children: [
+          _buildHurryUpTheOfferIsLimitedGrabWhileItLastsConsumer(),
+          const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+        ],
+      ),
+    );
+  }
+
+  SliverToBoxAdapter _buildRecommendedProductWidgetSliverToBoxAdapter() {
+    return SliverToBoxAdapter(
+      child: Padding(
+          padding:
+              EdgeInsets.only(bottom: Dimensions.paddingSizeDefault),
+          child: RecommendedProductWidget()),
+    );
+  }
+
+  SliverToBoxAdapter _buildLatestProductListWidgetSliverToBoxAdapter() {
+    return SliverToBoxAdapter(
+      child: Padding(
+          padding:
+              EdgeInsets.only(bottom: Dimensions.paddingSizeDefault),
+          child: LatestProductListWidget()),
+    );
+  }
+
+  SliverToBoxAdapter _buildBrandListWidgetSliverToBoxAdapter() {
+    return SliverToBoxAdapter(
+        child: Column(
+      children: [
+        const BrandListWidget(isHomePage: true),
+        const SizedBox(height: Dimensions.paddingSizeDefault),
+      ],
+    ));
   }
 
   SliverAppBar _buildSliverAppBar(BuildContext context) {

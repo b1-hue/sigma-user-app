@@ -75,12 +75,7 @@ class FooterBannerSliderWidget extends StatelessWidget {
             if(bannerList.isNotEmpty)
               Positioned(bottom: 0, left: 0, right: 0,
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Container(height: 7, width: 7,
-                    margin:  const EdgeInsets.symmetric(horizontal: 5.0),
-                    decoration:  BoxDecoration(color: Theme.of(context).primaryColor.withValues(alpha:0.2),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
+                  _buildContainer(context),
                   Row(mainAxisAlignment: MainAxisAlignment.center,
                     children: bannerList.map((banner) {
                       int index = bannerList.indexOf(banner);
@@ -95,12 +90,7 @@ class FooterBannerSliderWidget extends StatelessWidget {
                       ):const SizedBox();
                     }).toList(),
                   ),
-                  Container(height: 7, width: 7,
-                    margin:  const EdgeInsets.symmetric(horizontal: 5.0),
-                    decoration:  BoxDecoration(color: Theme.of(context).primaryColor.withValues(alpha:0.2),
-                      shape: BoxShape.circle,
-                    ),
-                  )
+                  _buildContainer2(context)
                 ],
                 ),
               ),
@@ -110,5 +100,23 @@ class FooterBannerSliderWidget extends StatelessWidget {
       ),
       const SizedBox(height: 5),
     ]);
+  }
+
+  Container _buildContainer(BuildContext context) {
+    return Container(height: 7, width: 7,
+      margin:  const EdgeInsets.symmetric(horizontal: 5.0),
+      decoration:  BoxDecoration(color: Theme.of(context).primaryColor.withValues(alpha:0.2),
+        shape: BoxShape.circle,
+      ),
+    );
+  }
+
+  Container _buildContainer2(BuildContext context) {
+    return Container(height: 7, width: 7,
+      margin:  const EdgeInsets.symmetric(horizontal: 5.0),
+      decoration:  BoxDecoration(color: Theme.of(context).primaryColor.withValues(alpha:0.2),
+        shape: BoxShape.circle,
+      ),
+    );
   }
 }

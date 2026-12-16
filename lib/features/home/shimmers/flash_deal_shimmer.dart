@@ -29,57 +29,7 @@ class FlashDealShimmer extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
 
                 Padding(padding: const EdgeInsets.all(10),
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        child: Container(height:  ResponsiveHelper.isTab(context)? 70 : 50,width: MediaQuery.of(context).size.width/5,
-                            padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-                            decoration:  BoxDecoration(color: Provider.of<ThemeController>(context).darkTheme ?
-                            Theme.of(context).primaryColor.withValues(alpha:.05) :
-                            Theme.of(context).cardColor,
-                                borderRadius: BorderRadius.circular(10))),
-                      ),
-
-                      const SizedBox(width: 20),
-                      Container(height:  ResponsiveHelper.isTab(context)? 70 : 50, width: ResponsiveHelper.isTab(context)? 70 : 50,
-                          padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-                          decoration:  BoxDecoration(color: Provider.of<ThemeController>(context).darkTheme ?
-                          Theme.of(context).primaryColor.withValues(alpha:.05) :
-                          Theme.of(context).cardColor,
-                              borderRadius: BorderRadius.circular(10))),
-                      const SizedBox(width: 20),
-                      Container(height:  ResponsiveHelper.isTab(context)? 70 : 50, width: ResponsiveHelper.isTab(context)? 70 : 50,
-                          padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-                          decoration:  BoxDecoration(color: Provider.of<ThemeController>(context).darkTheme ?
-                          Theme.of(context).primaryColor.withValues(alpha:.05) :
-                          Theme.of(context).cardColor,
-                              borderRadius: BorderRadius.circular(10))),
-                      const SizedBox(width: 20),
-                      Container(height:  ResponsiveHelper.isTab(context)? 70 : 50, width: ResponsiveHelper.isTab(context)? 70 : 50,
-                          padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-                          decoration:  BoxDecoration(color: Provider.of<ThemeController>(context).darkTheme ?
-                          Theme.of(context).primaryColor.withValues(alpha:.05) :
-                          Theme.of(context).cardColor,
-                              borderRadius: BorderRadius.circular(10))),
-                      const SizedBox(width: 20),
-                      Container(height:  ResponsiveHelper.isTab(context)? 70 : 50, width: ResponsiveHelper.isTab(context)? 70 : 50,
-                          padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-                          decoration:  BoxDecoration(color: Provider.of<ThemeController>(context).darkTheme ?
-                          Theme.of(context).primaryColor.withValues(alpha:.05) :
-                          Theme.of(context).cardColor,
-                              borderRadius: BorderRadius.circular(10))),
-
-                      const SizedBox(width: 20),
-                      Expanded(
-                        child: Container(height:  ResponsiveHelper.isTab(context)? 70 : 50,width: MediaQuery.of(context).size.width/5,
-                            padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-                            decoration:  BoxDecoration(color: Provider.of<ThemeController>(context).darkTheme ?
-                            Theme.of(context).primaryColor.withValues(alpha:.05) :
-                            Theme.of(context).cardColor,
-                                borderRadius: BorderRadius.circular(10))),
-                      ),
-                    ],
-                  ),
+                  child: _buildRow(context),
                 )
               ]),
             ),
@@ -91,6 +41,68 @@ class FlashDealShimmer extends StatelessWidget {
         _buildCarouselSlider(context),
         ],
       ),
+    );
+  }
+
+  Row _buildRow(BuildContext context) {
+    return Row(crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        _buildExpanded(context),
+
+        const SizedBox(width: 20),
+        Container(height:  ResponsiveHelper.isTab(context)? 70 : 50, width: ResponsiveHelper.isTab(context)? 70 : 50,
+            padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
+            decoration:  BoxDecoration(color: Provider.of<ThemeController>(context).darkTheme ?
+            Theme.of(context).primaryColor.withValues(alpha:.05) :
+            Theme.of(context).cardColor,
+                borderRadius: BorderRadius.circular(10))),
+        const SizedBox(width: 20),
+        Container(height:  ResponsiveHelper.isTab(context)? 70 : 50, width: ResponsiveHelper.isTab(context)? 70 : 50,
+            padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
+            decoration:  BoxDecoration(color: Provider.of<ThemeController>(context).darkTheme ?
+            Theme.of(context).primaryColor.withValues(alpha:.05) :
+            Theme.of(context).cardColor,
+                borderRadius: BorderRadius.circular(10))),
+        const SizedBox(width: 20),
+        Container(height:  ResponsiveHelper.isTab(context)? 70 : 50, width: ResponsiveHelper.isTab(context)? 70 : 50,
+            padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
+            decoration:  BoxDecoration(color: Provider.of<ThemeController>(context).darkTheme ?
+            Theme.of(context).primaryColor.withValues(alpha:.05) :
+            Theme.of(context).cardColor,
+                borderRadius: BorderRadius.circular(10))),
+        const SizedBox(width: 20),
+        Container(height:  ResponsiveHelper.isTab(context)? 70 : 50, width: ResponsiveHelper.isTab(context)? 70 : 50,
+            padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
+            decoration:  BoxDecoration(color: Provider.of<ThemeController>(context).darkTheme ?
+            Theme.of(context).primaryColor.withValues(alpha:.05) :
+            Theme.of(context).cardColor,
+                borderRadius: BorderRadius.circular(10))),
+
+        const SizedBox(width: 20),
+        _buildExpanded2(context),
+      ],
+    );
+  }
+
+  Expanded _buildExpanded(BuildContext context) {
+    return Expanded(
+      child: Container(height:  ResponsiveHelper.isTab(context)? 70 : 50,width: MediaQuery.of(context).size.width/5,
+          padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
+          decoration:  BoxDecoration(color: Provider.of<ThemeController>(context).darkTheme ?
+          Theme.of(context).primaryColor.withValues(alpha:.05) :
+          Theme.of(context).cardColor,
+              borderRadius: BorderRadius.circular(10))),
+    );
+  }
+
+  Expanded _buildExpanded2(BuildContext context) {
+    return Expanded(
+      child: Container(height:  ResponsiveHelper.isTab(context)? 70 : 50,width: MediaQuery.of(context).size.width/5,
+          padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
+          decoration:  BoxDecoration(color: Provider.of<ThemeController>(context).darkTheme ?
+          Theme.of(context).primaryColor.withValues(alpha:.05) :
+          Theme.of(context).cardColor,
+              borderRadius: BorderRadius.circular(10))),
     );
   }
 

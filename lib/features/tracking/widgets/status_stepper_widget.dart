@@ -51,12 +51,7 @@ class StatusStepperWidget extends StatelessWidget {
 
             isLastItem ? const SizedBox.shrink() :
             isNextTrue || (!isNextTrue && isCanceled && !isStatusCanceled) ?
-            Padding(padding: const EdgeInsets.only(
-              top: Dimensions.paddingSizeExtraExtraSmall,
-              bottom: Dimensions.paddingSizeExtraExtraSmall, left: 35
-            ),
-              child: CustomPaint(painter: LineSolidWidget(Theme.of(context).primaryColor))
-            ) :
+            _buildLineSolidWidgetPadding(context) :
             Padding(padding: const EdgeInsets.only(top: Dimensions.paddingSizeExtraSmall, left: 35),
               child: CustomPaint(painter: LineDashedWidget(myColor))
             )
@@ -73,16 +68,29 @@ class StatusStepperWidget extends StatelessWidget {
 
 
         if((checked || (isStatusCanceled))  && !(isOrderOnTheWay  && !isNextTrue && !isCanceled))
-          Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: SizedBox(
-              child: Icon(isStatusCanceled ? Icons.cancel : CupertinoIcons.checkmark_alt_circle_fill, color: isStatusCanceled ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.onTertiaryContainer)
-            )
-          ),
+          _buildCancelPadding(context),
 
 
 
       ]),
+    );
+  }
+
+  Padding _buildLineSolidWidgetPadding(BuildContext context) {
+    return Padding(padding: const EdgeInsets.only(
+      top: Dimensions.paddingSizeExtraExtraSmall,
+      bottom: Dimensions.paddingSizeExtraExtraSmall, left: 35
+    ),
+      child: CustomPaint(painter: LineSolidWidget(Theme.of(context).primaryColor))
+    );
+  }
+
+  Padding _buildCancelPadding(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(8.0),
+      child: SizedBox(
+        child: Icon(isStatusCanceled ? Icons.cancel : CupertinoIcons.checkmark_alt_circle_fill, color: isStatusCanceled ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.onTertiaryContainer)
+      )
     );
   }
 

@@ -119,14 +119,7 @@ class _CreditProductsScreenState extends State<CreditProductsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('${_t('طلب ائتمان', 'Credit request')}: ${product['name'] ?? ''}'),
-        content: TextField(
-          controller: controller,
-          maxLength: 189,
-          maxLines: 3,
-          decoration: InputDecoration(
-              hintText: _t('رسالة للإدارة (اختياري)',
-                  'Message to the administration (optional)')),
-        ),
+        content: _buildTextField(controller),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -152,6 +145,17 @@ class _CreditProductsScreenState extends State<CreditProductsScreen> {
     } finally {
       if (mounted) setState(() => _sending.remove(id));
     }
+  }
+
+  TextField _buildTextField(TextEditingController controller) {
+    return TextField(
+      controller: controller,
+      maxLength: 189,
+      maxLines: 3,
+      decoration: InputDecoration(
+          hintText: _t('رسالة للإدارة (اختياري)',
+              'Message to the administration (optional)')),
+    );
   }
 
   String? _image(dynamic value) {
@@ -215,13 +219,7 @@ class _CreditProductsScreenState extends State<CreditProductsScreen> {
               ),
             const SizedBox(height: 6),
             Row(children: [
-              Expanded(
-                child: Text('\u2066${price.toStringAsFixed(2)} ${_t('ج.م', 'EGP')}\u2069',
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15,
-                        color: SigmaCare.primary)),
-              ),
+              _buildPriceExpanded(price),
               FilledButton(
                   style: FilledButton.styleFrom(
                       visualDensity: VisualDensity.compact,
@@ -234,6 +232,16 @@ class _CreditProductsScreenState extends State<CreditProductsScreen> {
           ]),
         ),
       ]),
+    );
+  }
+
+  Expanded _buildPriceExpanded(double price) {
+    return Expanded(
+      child: Text('\u2066${price.toStringAsFixed(2)} ${_t('ج.م', 'EGP')}\u2069',
+          style: const TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: 15,
+              color: SigmaCare.primary)),
     );
   }
 

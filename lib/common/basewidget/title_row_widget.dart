@@ -52,12 +52,7 @@ class TitleRowWidget extends StatelessWidget {
           )),
 
         if(eventDuration != null && !Provider.of<ThemeController>(context, listen: false).darkTheme)
-        Positioned(
-          top: 5, left: MediaQuery.of(context).size.width / 3,
-          child: SizedBox(width: 35, child: Image.asset(
-            Images.currentShape, opacity: const AlwaysStoppedAnimation(.15),
-          )),
-        ),
+        _buildCurrentShapePositioned(context),
 
         if(eventDuration != null && !Provider.of<ThemeController>(context, listen: false).darkTheme)
         Positioned(right: -2, top: -5, child: SizedBox(
@@ -72,12 +67,7 @@ class TitleRowWidget extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.start,
             children: [
 
-            if(isBackExist) IconButton(
-              icon: const Icon(
-                Icons.arrow_back_ios_new_rounded, size: 18,
-                color: Colors.white,
-              ), onPressed: ()=> Navigator.maybePop(context),
-            ),
+            if(isBackExist) _buildArrowBackIosNewRoundedIconButton2(context),
 
             _buildBodyLargeExpanded(context),
             const SizedBox(width: Dimensions.paddingSizeExtraSmall),
@@ -119,28 +109,54 @@ class TitleRowWidget extends StatelessWidget {
               ]),
             ),
 
-            icon != null ? InkWell(
-                onTap: icon as void Function()?,
-                child: Padding(padding: const EdgeInsets.symmetric(horizontal: 15),
-                    child:  SvgPicture.asset(Images.filterImage,
-                        height: Dimensions.iconSizeDefault,
-                        width: Dimensions.iconSizeDefault,
-                        colorFilter: ColorFilter.mode(Theme.of(context).textTheme.bodyMedium!.color!, BlendMode.srcIn))))
+            icon != null ? _buildFilterImageInkWell(context)
                 : const SizedBox.shrink(),
 
             onTap != null && isFlash?
-            InkWell(
-              onTap: onTap as void Function()?,
-              child: const SizedBox(height: 20, width: 20, child: Align(
-                alignment: Alignment.centerRight,
-                child: Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Colors.white),
-              )),
-            ) : onTap != null && !isFlash ?
+            _buildArrowForwardIosRoundedInkWell2() : onTap != null && !isFlash ?
             _buildVIEWALLPadding(context):  const SizedBox.shrink(),
 
           ]),
         ))),
       ]),
+    );
+  }
+
+  Positioned _buildCurrentShapePositioned(BuildContext context) {
+    return Positioned(
+      top: 5, left: MediaQuery.of(context).size.width / 3,
+      child: SizedBox(width: 35, child: Image.asset(
+        Images.currentShape, opacity: const AlwaysStoppedAnimation(.15),
+      )),
+    );
+  }
+
+  IconButton _buildArrowBackIosNewRoundedIconButton2(BuildContext context) {
+    return IconButton(
+      icon: const Icon(
+        Icons.arrow_back_ios_new_rounded, size: 18,
+        color: Colors.white,
+      ), onPressed: ()=> Navigator.maybePop(context),
+    );
+  }
+
+  InkWell _buildFilterImageInkWell(BuildContext context) {
+    return InkWell(
+    onTap: icon as void Function()?,
+    child: Padding(padding: const EdgeInsets.symmetric(horizontal: 15),
+        child:  SvgPicture.asset(Images.filterImage,
+            height: Dimensions.iconSizeDefault,
+            width: Dimensions.iconSizeDefault,
+            colorFilter: ColorFilter.mode(Theme.of(context).textTheme.bodyMedium!.color!, BlendMode.srcIn))));
+  }
+
+  InkWell _buildArrowForwardIosRoundedInkWell2() {
+    return InkWell(
+      onTap: onTap as void Function()?,
+      child: const SizedBox(height: 20, width: 20, child: Align(
+        alignment: Alignment.centerRight,
+        child: Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Colors.white),
+      )),
     );
   }
 
@@ -262,17 +278,7 @@ class FlashDealBar extends StatelessWidget {
       child: Stack(
         children: [
           // Background Decorative Shapes
-          if (eventDuration != null && !Provider.of<ThemeController>(context, listen: false).darkTheme) ...[
-            Positioned(bottom: -20, left: -6, child: SizedBox(
-              width: 60, child: Image.asset(Images.currentShape, opacity: const AlwaysStoppedAnimation(.05)),
-            )),
-            Positioned(top: 5, left: MediaQuery.of(context).size.width / 3, child: SizedBox(
-              width: 35, child: Image.asset(Images.currentShape, opacity: const AlwaysStoppedAnimation(.15),),
-            )),
-            Positioned(right: -2, top: -5, child: SizedBox(
-              width: 25, child: Image.asset(Images.currentShape, opacity: const AlwaysStoppedAnimation(.17)),
-            )),
-          ],
+          if (eventDuration != null && !Provider.of<ThemeController>(context, listen: false).darkTheme) ..._buildCurrentShapeChildren(context),
 
           Padding(
             padding: EdgeInsets.symmetric(
@@ -283,14 +289,7 @@ class FlashDealBar extends StatelessWidget {
               children: [
 
                 if(isBackExist)
-                  IconButton(
-                    icon: const Icon(
-                      Icons.arrow_back_ios_new_rounded,
-                      size: 18,
-                      color: Colors.white,
-                    ),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
+                  _buildArrowBackIosNewRoundedIconButton(context),
 
 
                 Expanded(
@@ -320,19 +319,48 @@ class FlashDealBar extends StatelessWidget {
 
 
                 if (onTap != null)
-                  InkWell(
-                    onTap: onTap,
-                    child: const Padding(
-                      padding: EdgeInsets.only(left: Dimensions.paddingSizeExtraSmall),
-                      child: Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Colors.white),
-                    ),
-                  ),
+                  _buildArrowForwardIosRoundedInkWell(),
 
 
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  List<Widget> _buildCurrentShapeChildren(BuildContext context) {
+    return [
+      Positioned(bottom: -20, left: -6, child: SizedBox(
+        width: 60, child: Image.asset(Images.currentShape, opacity: const AlwaysStoppedAnimation(.05)),
+      )),
+      Positioned(top: 5, left: MediaQuery.of(context).size.width / 3, child: SizedBox(
+        width: 35, child: Image.asset(Images.currentShape, opacity: const AlwaysStoppedAnimation(.15),),
+      )),
+      Positioned(right: -2, top: -5, child: SizedBox(
+        width: 25, child: Image.asset(Images.currentShape, opacity: const AlwaysStoppedAnimation(.17)),
+      )),
+    ];
+  }
+
+  IconButton _buildArrowBackIosNewRoundedIconButton(BuildContext context) {
+    return IconButton(
+      icon: const Icon(
+        Icons.arrow_back_ios_new_rounded,
+        size: 18,
+        color: Colors.white,
+      ),
+      onPressed: () => Navigator.of(context).pop(),
+    );
+  }
+
+  InkWell _buildArrowForwardIosRoundedInkWell() {
+    return InkWell(
+      onTap: onTap,
+      child: const Padding(
+        padding: EdgeInsets.only(left: Dimensions.paddingSizeExtraSmall),
+        child: Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Colors.white),
       ),
     );
   }

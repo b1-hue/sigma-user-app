@@ -220,24 +220,7 @@ class _OfflinePaymentScreenState extends State<OfflinePaymentScreen> {
                                         inputType: isSenderIdentifier
                                             ? TextInputType.phone
                                             : TextInputType.text,
-                                        validator: (value) {
-                                          if (isSenderIdentifier &&
-                                              !EgyptPhoneHelper.isValidLocal(
-                                                  value ?? '')) {
-                                            return 'أدخل رقم موبايل مصري صحيحًا من 11 رقمًا.';
-                                          }
-                                          // The sender's name is optional (website rule).
-                                          if (!isSenderName &&
-                                              (isSenderIdentifier ||
-                                                  methodInformation.isRequired ==
-                                                      1)) {
-                                            return ValidateCheck
-                                                .validateEmptyText(value,
-                                                    'transfer_field_required');
-                                          } else {
-                                            return null;
-                                          }
-                                        },
+                                        validator: (value) => _handleIsSenderIdentifierValidator(isSenderIdentifier, value, isSenderName, methodInformation),
                                       ),
                                     );
                                   }),
@@ -283,12 +266,7 @@ class _OfflinePaymentScreenState extends State<OfflinePaymentScreen> {
                         _senderIdentifier(checkoutProvider);
                     if (!EgyptPhoneHelper.isValidLocal(senderIdentifier)) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(getTranslated(
-                                  'transfer_sender_details_required',
-                                  context) ??
-                              ''),
-                        ),
+                        _buildTransferSenderDetailsRequiredSnackBar(context),
                       );
                       return;
                     }
@@ -324,6 +302,34 @@ class _OfflinePaymentScreenState extends State<OfflinePaymentScreen> {
             });
         });
       }),
+    );
+  }
+
+  String? _handleIsSenderIdentifierValidator(bool isSenderIdentifier, String? value, bool isSenderName, MethodInformations methodInformation) {
+    if (isSenderIdentifier &&
+        !EgyptPhoneHelper.isValidLocal(
+            value ?? '')) {
+      return 'أدخل رقم موبايل مصري صحيحًا من 11 رقمًا.';
+    }
+    // The sender's name is optional (website rule).
+    if (!isSenderName &&
+        (isSenderIdentifier ||
+            methodInformation.isRequired ==
+                1)) {
+      return ValidateCheck
+          .validateEmptyText(value,
+              'transfer_field_required');
+    } else {
+      return null;
+    }
+  }
+
+  SnackBar _buildTransferSenderDetailsRequiredSnackBar(BuildContext context) {
+    return SnackBar(
+      content: Text(getTranslated(
+              'transfer_sender_details_required',
+              context) ??
+          ''),
     );
   }
 

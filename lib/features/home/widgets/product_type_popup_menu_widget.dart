@@ -23,35 +23,7 @@ class ProductPopupFilterWidget extends StatelessWidget {
               PopupMenuButton<ProductType>(
                 padding: EdgeInsets.zero,
                 offset: const Offset(0, 40),
-                itemBuilder: (context) {
-                  return [
-                    _buildNewArrivalPopupMenuItem(context, productType),
-
-                    PopupMenuDivider(
-                      height: 1,
-                      thickness: 1,
-                      color: Theme.of(context).hintColor.withValues(alpha: 0.30),
-                    ),
-
-                    _buildTopProductPopupMenuItem(context, productType),
-
-                    PopupMenuDivider(
-                      height: 1,
-                      thickness: 1,
-                      color: Theme.of(context).hintColor.withValues(alpha: 0.30),
-                    ),
-
-                    _buildBestSellingPopupMenuItem(context, productType),
-
-                    PopupMenuDivider(
-                      height: 1,
-                      thickness: 1,
-                      color: Theme.of(context).hintColor.withValues(alpha: 0.30),
-                    ),
-
-                    _buildDiscountedProductPopupMenuItem(context, productType),
-                  ];
-                },
+                itemBuilder: (context) => _renderProductTypeItemBuilder(context, productType),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall)),
                 color: Theme.of(context).cardColor,
                 onSelected: (ProductType value) {
@@ -70,6 +42,36 @@ class ProductPopupFilterWidget extends StatelessWidget {
             ]),
           );
         });
+  }
+
+  List<PopupMenuEntry<ProductType>> _renderProductTypeItemBuilder(BuildContext context, ProductType productType) {
+    return [
+      _buildNewArrivalPopupMenuItem(context, productType),
+
+      PopupMenuDivider(
+        height: 1,
+        thickness: 1,
+        color: Theme.of(context).hintColor.withValues(alpha: 0.30),
+      ),
+
+      _buildTopProductPopupMenuItem(context, productType),
+
+      PopupMenuDivider(
+        height: 1,
+        thickness: 1,
+        color: Theme.of(context).hintColor.withValues(alpha: 0.30),
+      ),
+
+      _buildBestSellingPopupMenuItem(context, productType),
+
+      PopupMenuDivider(
+        height: 1,
+        thickness: 1,
+        color: Theme.of(context).hintColor.withValues(alpha: 0.30),
+      ),
+
+      _buildDiscountedProductPopupMenuItem(context, productType),
+    ];
   }
 
   PopupMenuItem<ProductType> _buildNewArrivalPopupMenuItem(BuildContext context, ProductType productType) {

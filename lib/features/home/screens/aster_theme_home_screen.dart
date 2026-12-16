@@ -135,29 +135,13 @@ class _AsterThemeHomeScreenState extends State<AsterThemeHomeScreen> {
             await AsterThemeHomeScreen.loadData(true);
           },
         child: CustomScrollView(controller: _scrollController, slivers: [
-          SliverAppBar(
-            floating: true,
-            elevation: 0,
-            centerTitle: false,
-            automaticallyImplyLeading: false,
-            backgroundColor: Theme.of(context).highlightColor,
-            title: Image.asset(Images.logoWithNameImage, height: 35)),
+          _buildLogoWithNameImageSliverAppBar(context),
 
           SliverToBoxAdapter(child: Provider.of<SplashController>(context, listen: false).configModel!.announcement!.status == '1'?
-          Consumer<SplashController>(
-            builder: (context, announcement, _){
-              return (announcement.configModel!.announcement!.announcement != null && announcement.onOff)?
-              AnnouncementWidget(announcement: announcement.configModel!.announcement):const SizedBox();
-            },
-          ) : const SizedBox()),
+          _buildAnnouncementWidgetConsumer() : const SizedBox()),
 
           // Search Button
-          SliverPersistentHeader(pinned: true, delegate: SliverDelegate(
-            child: InkWell(
-              onTap: ()=> RouterHelper.getSearchRoute(action: RouteAction.push),
-              child: const Hero(tag: 'search', child: Material(child: SearchHomePageWidget())),
-            ),
-          )),
+          _buildSearchHomePageWidgetSliverPersistentHeader(),
 
 
           SliverToBoxAdapter(child: const BannersWidget()),
@@ -203,12 +187,7 @@ class _AsterThemeHomeScreenState extends State<AsterThemeHomeScreen> {
             SliverToBoxAdapter(child: SizedBox(height: Dimensions.paddingSizeDefault)),
 
 
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.only(bottom: Dimensions.paddingSizeDefault),
-              child: RecommendedProductWidget(fromAsterTheme: true)
-            )
-          ),
+          _buildRecommendedProductWidgetSliverToBoxAdapter(),
 
 
           SliverToBoxAdapter(
@@ -229,20 +208,9 @@ class _AsterThemeHomeScreenState extends State<AsterThemeHomeScreen> {
           SliverToBoxAdapter(child: const SizedBox(height: Dimensions.paddingSizeDefault)),
 
 
-          SliverToBoxAdapter(
-            child:  Consumer<BannerController>(builder: (context, footerBannerProvider, child){
-              return footerBannerProvider.mainSectionBanner != null?
-              SingleBannersWidget(bannerModel: footerBannerProvider.mainSectionBanner,
-                height: MediaQuery.of(context).size.width/4,):const SizedBox();
-            }),
-          ),
+          _buildSingleBannersWidgetSliverToBoxAdapter3(),
 
-          SliverPersistentHeader(pinned: true, delegate: SliverDelegate(
-            child:  Align(
-              alignment: Alignment.topLeft,
-              child: Container(color: Theme.of(context).scaffoldBackgroundColor, child: const ProductPopupFilterWidget()),
-            ),
-          )),
+          _buildProductPopupFilterWidgetSliverPersistentHeader(context),
 
           HomeProductListWidget(scrollController: _scrollController),
 
@@ -250,6 +218,62 @@ class _AsterThemeHomeScreenState extends State<AsterThemeHomeScreen> {
         ),
       ),
     );
+  }
+
+  SliverAppBar _buildLogoWithNameImageSliverAppBar(BuildContext context) {
+    return SliverAppBar(
+    floating: true,
+    elevation: 0,
+    centerTitle: false,
+    automaticallyImplyLeading: false,
+    backgroundColor: Theme.of(context).highlightColor,
+    title: Image.asset(Images.logoWithNameImage, height: 35));
+  }
+
+  Consumer<SplashController> _buildAnnouncementWidgetConsumer() {
+    return Consumer<SplashController>(
+      builder: (context, announcement, _){
+        return (announcement.configModel!.announcement!.announcement != null && announcement.onOff)?
+        AnnouncementWidget(announcement: announcement.configModel!.announcement):const SizedBox();
+      },
+    );
+  }
+
+  SliverPersistentHeader _buildSearchHomePageWidgetSliverPersistentHeader() {
+    return SliverPersistentHeader(pinned: true, delegate: SliverDelegate(
+      child: InkWell(
+        onTap: ()=> RouterHelper.getSearchRoute(action: RouteAction.push),
+        child: const Hero(tag: 'search', child: Material(child: SearchHomePageWidget())),
+      ),
+    ));
+  }
+
+  SliverToBoxAdapter _buildRecommendedProductWidgetSliverToBoxAdapter() {
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: EdgeInsets.only(bottom: Dimensions.paddingSizeDefault),
+        child: RecommendedProductWidget(fromAsterTheme: true)
+      )
+    );
+  }
+
+  SliverToBoxAdapter _buildSingleBannersWidgetSliverToBoxAdapter3() {
+    return SliverToBoxAdapter(
+      child:  Consumer<BannerController>(builder: (context, footerBannerProvider, child){
+        return footerBannerProvider.mainSectionBanner != null?
+        SingleBannersWidget(bannerModel: footerBannerProvider.mainSectionBanner,
+          height: MediaQuery.of(context).size.width/4,):const SizedBox();
+      }),
+    );
+  }
+
+  SliverPersistentHeader _buildProductPopupFilterWidgetSliverPersistentHeader(BuildContext context) {
+    return SliverPersistentHeader(pinned: true, delegate: SliverDelegate(
+      child:  Align(
+        alignment: Alignment.topLeft,
+        child: Container(color: Theme.of(context).scaffoldBackgroundColor, child: const ProductPopupFilterWidget()),
+      ),
+    ));
   }
 
   SliverToBoxAdapter _buildFlashDealSliverToBoxAdapter() {

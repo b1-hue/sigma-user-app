@@ -140,13 +140,7 @@ class _CustomTextFieldWidgetState extends State<CustomTextFieldWidget> {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         if (widget.titleText != null)
-          RichText(text: TextSpan(
-              text: widget.titleText ?? "", style: Theme.of(context).textTheme.titleMedium!.copyWith(
-              fontWeight: FontWeight.w400,
-              fontSize: 14, color: SigmaCare.ink), children: [
-                if (widget.isRequiredFill)
-                  TextSpan(text: " *", style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                        fontWeight: FontWeight.w500, fontSize: 16, color: Colors.red))])),
+          _buildTitleTextRichText(context),
         if (widget.titleText != null) const SizedBox(height: 8),
         TextFormField(
           maxLines: widget.maxLines,
@@ -226,6 +220,16 @@ class _CustomTextFieldWidgetState extends State<CustomTextFieldWidget> {
         ),
       ],
     );
+  }
+
+  RichText _buildTitleTextRichText(BuildContext context) {
+    return RichText(text: TextSpan(
+    text: widget.titleText ?? "", style: Theme.of(context).textTheme.titleMedium!.copyWith(
+    fontWeight: FontWeight.w400,
+    fontSize: 14, color: SigmaCare.ink), children: [
+      if (widget.isRequiredFill)
+        TextSpan(text: " *", style: Theme.of(context).textTheme.titleMedium!.copyWith(
+              fontWeight: FontWeight.w500, fontSize: 16, color: Colors.red))]));
   }
 
   InkWell _buildPrefixOnTapInkWell(BuildContext context) {

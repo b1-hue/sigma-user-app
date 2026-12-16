@@ -79,13 +79,7 @@ class ProductFilterDialogState extends State<ProductFilterDialog> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
 
-                              if(Provider.of<SplashController>(context, listen: false).configModel?.digitalProductSetting == '1')...[
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(0, 0, 0, 0),
-                                  child: _buildProductTypeColumn(context, searchProvider),
-                                ),
-                                const SizedBox(height: Dimensions.paddingSizeSmall),
-                              ],
+                              if(Provider.of<SplashController>(context, listen: false).configModel?.digitalProductSetting == '1')..._buildSearchProviderChildren(context, searchProvider),
 
                               // Category
                              Text(getTranslated('CATEGORY', context) ?? '',
@@ -98,16 +92,7 @@ class ProductFilterDialogState extends State<ProductFilterDialog> {
                                 _buildListViewConstrainedBox(categoryProvider),
 
                               // Brand
-                              if((searchProvider.productTypeIndex == 0 || searchProvider.productTypeIndex == 1) && brandProvider.brandList.isNotEmpty)...[
-                                Padding(padding: const EdgeInsets.only(top: Dimensions.paddingSizeDefault),
-                                  child: Text(getTranslated('brand', context)??'',
-                                    style: titilliumSemiBold.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge?.color))),
-
-                                Divider(color: Theme.of(context).hintColor.withValues(alpha:.25), thickness: .5),
-
-                                if(brandProvider.brandList.isNotEmpty)
-                                  _buildListViewConstrainedBox2(brandProvider),
-                              ],
+                              if((searchProvider.productTypeIndex == 0 || searchProvider.productTypeIndex == 1) && brandProvider.brandList.isNotEmpty)..._buildBrandChildren(context, brandProvider),
 
                               //Author
                               if((authorList.isNotEmpty) && searchProvider.productTypeIndex == 0 || searchProvider.productTypeIndex == 2 )...[
@@ -317,6 +302,29 @@ class ProductFilterDialogState extends State<ProductFilterDialog> {
         });
       }),
     );
+  }
+
+  List<Widget> _buildSearchProviderChildren(BuildContext context, SearchProductController searchProvider) {
+    return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(0, 0, 0, 0),
+        child: _buildProductTypeColumn(context, searchProvider),
+      ),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+    ];
+  }
+
+  List<Widget> _buildBrandChildren(BuildContext context, BrandController brandProvider) {
+    return [
+      Padding(padding: const EdgeInsets.only(top: Dimensions.paddingSizeDefault),
+        child: Text(getTranslated('brand', context)??'',
+          style: titilliumSemiBold.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge?.color))),
+
+      Divider(color: Theme.of(context).hintColor.withValues(alpha:.25), thickness: .5),
+
+      if(brandProvider.brandList.isNotEmpty)
+        _buildListViewConstrainedBox2(brandProvider),
+    ];
   }
 
   Column _buildResetColumn(BuildContext context, CategoryController categoryProvider, BrandController brandProvider, SearchProductController searchProvider, Size size) {

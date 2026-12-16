@@ -131,28 +131,12 @@ class _FashionThemeHomePageState extends State<FashionThemeHomePage> {
         child: CustomScrollView(
           controller: _scrollController,
           slivers: [
-            SliverAppBar(
-                floating: true,
-                elevation: 0,
-                centerTitle: false,
-                automaticallyImplyLeading: false,
-                backgroundColor: Theme.of(context).highlightColor,
-                title: Image.asset(Images.logoWithNameImage, height: 35)),
+            _buildLogoWithNameImageSliverAppBar(context),
 
-            SliverToBoxAdapter(child: Provider.of<SplashController>(context, listen: false).configModel!.announcement!.status == '1'?
-            Consumer<SplashController>(
-              builder: (context, announcement, _){
-                return (announcement.configModel!.announcement!.announcement != null && announcement.onOff)?
-                AnnouncementWidget(announcement: announcement.configModel!.announcement):const SizedBox();
-              },):const SizedBox(),),
+            _buildAnnouncementWidgetSliverToBoxAdapter(context),
 
 
-            SliverPersistentHeader(pinned: true, delegate: SliverDelegate(
-              child: InkWell(
-                onTap: ()=> RouterHelper.getSearchRoute(action: RouteAction.push),
-                child: const Hero(tag: 'search', child: Material(child: SearchHomePageWidget())),
-              ),
-            )),
+            _buildSearchHomePageWidgetSliverPersistentHeader(),
 
             SliverToBoxAdapter(
               child: Column(children: [
@@ -181,12 +165,7 @@ class _FashionThemeHomePageState extends State<FashionThemeHomePage> {
 
 
 
-                Consumer<BannerController>(builder: (context, bannerProvider, child){
-                  return bannerProvider.promoBannerLeft != null ? Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeDefault),
-                    child: SingleBannersWidget(bannerModel : bannerProvider.promoBannerLeft, height: MediaQuery.of(context).size.width * .90),
-                  ) : const SizedBox();
-                }),
+                _buildSingleBannersWidgetConsumer2(),
 
 
 
@@ -200,12 +179,7 @@ class _FashionThemeHomePageState extends State<FashionThemeHomePage> {
                 const SizedBox(height: Dimensions.paddingSizeDefault),
 
 
-                Consumer<BannerController>(builder: (context, bannerProvider, child){
-                  return bannerProvider.promoBannerMiddleBottom != null?
-                  Padding(padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeExtraLarge,
-                      left:Dimensions.homePagePadding, right: Dimensions.paddingSizeSmall ),
-                      child: SingleBannersWidget(bannerModel : bannerProvider.promoBannerMiddleBottom,
-                          height: MediaQuery.of(context).size.width/3)):const SizedBox();}),
+                _buildSingleBannersWidgetConsumer3(),
 
 
 
@@ -217,12 +191,7 @@ class _FashionThemeHomePageState extends State<FashionThemeHomePage> {
 
 
 
-                Consumer<BannerController>(builder: (context, bannerProvider, child){
-                  return bannerProvider.promoBannerRight != null?
-                  Padding(padding: const EdgeInsets.only(bottom: Dimensions.homePagePadding,
-                      left:Dimensions.bannerPadding, right: Dimensions.bannerPadding ),
-                      child: SingleBannersWidget(bannerModel : bannerProvider.promoBannerRight,
-                          height: MediaQuery.of(context).size.width * 1.5)):const SizedBox();}),
+                _buildSingleBannersWidgetConsumer4(),
 
 
                 Consumer<BannerController>(builder: (context, bannerProvider, child){
@@ -238,18 +207,77 @@ class _FashionThemeHomePageState extends State<FashionThemeHomePage> {
               ]),
             ),
 
-            SliverPersistentHeader(pinned: true, delegate: SliverDelegate(
-              child:  Align(
-                alignment: Alignment.topLeft,
-                child: _AllProductTypeTabWidget(productTypeList: productTypeList),
-              ),
-            )),
+            _buildSliverPersistentHeader(),
 
             HomeProductListWidget(scrollController: _scrollController),
           ],
         ),
       )),
     );
+  }
+
+  SliverAppBar _buildLogoWithNameImageSliverAppBar(BuildContext context) {
+    return SliverAppBar(
+    floating: true,
+    elevation: 0,
+    centerTitle: false,
+    automaticallyImplyLeading: false,
+    backgroundColor: Theme.of(context).highlightColor,
+    title: Image.asset(Images.logoWithNameImage, height: 35));
+  }
+
+  SliverToBoxAdapter _buildAnnouncementWidgetSliverToBoxAdapter(BuildContext context) {
+    return SliverToBoxAdapter(child: Provider.of<SplashController>(context, listen: false).configModel!.announcement!.status == '1'?
+    Consumer<SplashController>(
+      builder: (context, announcement, _){
+        return (announcement.configModel!.announcement!.announcement != null && announcement.onOff)?
+        AnnouncementWidget(announcement: announcement.configModel!.announcement):const SizedBox();
+      },):const SizedBox(),);
+  }
+
+  SliverPersistentHeader _buildSearchHomePageWidgetSliverPersistentHeader() {
+    return SliverPersistentHeader(pinned: true, delegate: SliverDelegate(
+      child: InkWell(
+        onTap: ()=> RouterHelper.getSearchRoute(action: RouteAction.push),
+        child: const Hero(tag: 'search', child: Material(child: SearchHomePageWidget())),
+      ),
+    ));
+  }
+
+  Consumer<BannerController> _buildSingleBannersWidgetConsumer2() {
+    return Consumer<BannerController>(builder: (context, bannerProvider, child){
+      return bannerProvider.promoBannerLeft != null ? Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeDefault),
+        child: SingleBannersWidget(bannerModel : bannerProvider.promoBannerLeft, height: MediaQuery.of(context).size.width * .90),
+      ) : const SizedBox();
+    });
+  }
+
+  Consumer<BannerController> _buildSingleBannersWidgetConsumer3() {
+    return Consumer<BannerController>(builder: (context, bannerProvider, child){
+    return bannerProvider.promoBannerMiddleBottom != null?
+    Padding(padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeExtraLarge,
+        left:Dimensions.homePagePadding, right: Dimensions.paddingSizeSmall ),
+        child: SingleBannersWidget(bannerModel : bannerProvider.promoBannerMiddleBottom,
+            height: MediaQuery.of(context).size.width/3)):const SizedBox();});
+  }
+
+  Consumer<BannerController> _buildSingleBannersWidgetConsumer4() {
+    return Consumer<BannerController>(builder: (context, bannerProvider, child){
+    return bannerProvider.promoBannerRight != null?
+    Padding(padding: const EdgeInsets.only(bottom: Dimensions.homePagePadding,
+        left:Dimensions.bannerPadding, right: Dimensions.bannerPadding ),
+        child: SingleBannersWidget(bannerModel : bannerProvider.promoBannerRight,
+            height: MediaQuery.of(context).size.width * 1.5)):const SizedBox();});
+  }
+
+  SliverPersistentHeader _buildSliverPersistentHeader() {
+    return SliverPersistentHeader(pinned: true, delegate: SliverDelegate(
+      child:  Align(
+        alignment: Alignment.topLeft,
+        child: _AllProductTypeTabWidget(productTypeList: productTypeList),
+      ),
+    ));
   }
 
   Consumer<FlashDealController> _buildFlashDealConsumer() {
