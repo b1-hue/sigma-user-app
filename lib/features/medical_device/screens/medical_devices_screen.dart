@@ -62,62 +62,70 @@ class _MedicalDevicesScreenState extends State<MedicalDevicesScreen> {
       appBar: widget.fromDashboard ? null : const CustomAppBar(title: title),
       body: SafeArea(
         child: SigmaResponsiveContent(
-          child: RefreshIndicator(
-            onRefresh: () => _load(reset: true),
-            child: NotificationListener<ScrollNotification>(
-              onNotification: (n) {
-                if (n.metrics.pixels > n.metrics.maxScrollExtent - 300) _load();
-                return false;
-              },
-              child: CustomScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                slivers: [
-                  const SliverToBoxAdapter(child: _Intro()),
-                  if (_error != null && _devices.isEmpty)
-                    SliverToBoxAdapter(
-                        child: _Message(
-                            text: _error!,
-                            action: 'إعادة المحاولة',
-                            onAction: () => _load(reset: true)))
-                  else if (_devices.isEmpty && _loading)
-                    const SliverToBoxAdapter(
-                        child: Padding(
-                            padding: EdgeInsets.all(40),
-                            child: Center(child: CircularProgressIndicator())))
-                  else if (_devices.isEmpty)
-                    const SliverToBoxAdapter(
-                        child: _Message(
-                            text: 'مفيش أجهزة معروضة دلوقتي. ارجع تاني قريب.'))
-                  else
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                      sliver: SliverLayoutBuilder(builder: (context, box) {
-                        final columns = box.crossAxisExtent >= 560 ? 3 : 1;
-                        return SliverGrid(
-                          gridDelegate:
-                              SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: columns,
-                                  mainAxisSpacing: 12,
-                                  crossAxisSpacing: 12,
-                                  mainAxisExtent: columns == 1 ? 372 : 392),
-                          delegate: SliverChildBuilderDelegate(
-                              (context, index) =>
-                                  MedicalDeviceCard(device: _devices[index]),
-                              childCount: _devices.length),
-                        );
-                      }),
-                    ),
-                  if (_loading && _devices.isNotEmpty)
-                    const SliverToBoxAdapter(
-                        child: Padding(
-                            padding: EdgeInsets.only(bottom: 24),
-                            child: Center(child: CircularProgressIndicator()))),
-                ],
-              ),
-            ),
-          ),
+          child: _buildMetricsRefreshIndicator(),
         ),
       ),
+    );
+  }
+
+  RefreshIndicator _buildMetricsRefreshIndicator() {
+    return RefreshIndicator(
+      onRefresh: () => _load(reset: true),
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (n) {
+          if (n.metrics.pixels > n.metrics.maxScrollExtent - 300) _load();
+          return false;
+        },
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            const SliverToBoxAdapter(child: _Intro()),
+            if (_error != null && _devices.isEmpty)
+              SliverToBoxAdapter(
+                  child: _Message(
+                      text: _error!,
+                      action: 'إعادة المحاولة',
+                      onAction: () => _load(reset: true)))
+            else if (_devices.isEmpty && _loading)
+              const SliverToBoxAdapter(
+                  child: Padding(
+                      padding: EdgeInsets.all(40),
+                      child: Center(child: CircularProgressIndicator())))
+            else if (_devices.isEmpty)
+              const SliverToBoxAdapter(
+                  child: _Message(
+                      text: 'مفيش أجهزة معروضة دلوقتي. ارجع تاني قريب.'))
+            else
+              _buildMedicalDeviceCardSliverPadding(),
+            if (_loading && _devices.isNotEmpty)
+              const SliverToBoxAdapter(
+                  child: Padding(
+                      padding: EdgeInsets.only(bottom: 24),
+                      child: Center(child: CircularProgressIndicator()))),
+          ],
+        ),
+      ),
+    );
+  }
+
+  SliverPadding _buildMedicalDeviceCardSliverPadding() {
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      sliver: SliverLayoutBuilder(builder: (context, box) {
+        final columns = box.crossAxisExtent >= 560 ? 3 : 1;
+        return SliverGrid(
+          gridDelegate:
+              SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: columns,
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  mainAxisExtent: columns == 1 ? 372 : 392),
+          delegate: SliverChildBuilderDelegate(
+              (context, index) =>
+                  MedicalDeviceCard(device: _devices[index]),
+              childCount: _devices.length),
+        );
+      }),
     );
   }
 }
@@ -225,82 +233,90 @@ class MedicalDeviceCard extends StatelessWidget {
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(device.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              fontSize: 15,
-                              height: 1.45,
-                              fontWeight: FontWeight.w700,
-                              color: SigmaCare.ink)),
-                      if (device.origin != null) ...[
-                        const SizedBox(height: 4),
-                        Text.rich(
-                            TextSpan(text: 'بلد المنشأ: ', children: [
-                              TextSpan(
-                                  text: device.origin,
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      color: SigmaCare.ink)),
-                            ]),
-                            style: const TextStyle(
-                                fontSize: 12, color: SigmaCare.muted)),
-                      ],
-                      if ((device.description ?? '').isNotEmpty) ...[
-                        const SizedBox(height: 6),
-                        Text(device.description!,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 12,
-                                height: 1.6,
-                                color: SigmaCare.muted)),
-                      ],
-                      const Spacer(),
-                      Row(children: [
-                        if (device.price != null)
-                          Expanded(
-                            child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text('سعر الجهاز',
-                                      style: TextStyle(
-                                          fontSize: 11,
-                                          color: SigmaCare.muted)),
-                                  Text(
-                                      PriceConverter.convertPrice(
-                                          context, device.price),
-                                      style: const TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w800,
-                                          color: SigmaCare.primary,
-                                          fontFeatures: [
-                                            FontFeature.tabularFigures()
-                                          ])),
-                                ]),
-                          )
-                        else
-                          const Spacer(),
-                        FilledButton(
-                          onPressed: () => _open(context),
-                          style: FilledButton.styleFrom(
-                              minimumSize: const Size(0, 42),
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 16)),
-                          child: const Text('طلب تقرير فني',
-                              style: TextStyle(
-                                  fontSize: 13, fontWeight: FontWeight.w700)),
-                        ),
-                      ]),
-                    ]),
+                child: _buildNameColumn(context),
               ),
             ),
           ]),
         ),
       );
+
+  Column _buildNameColumn(BuildContext context) {
+    return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(device.name,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+              fontSize: 15,
+              height: 1.45,
+              fontWeight: FontWeight.w700,
+              color: SigmaCare.ink)),
+      if (device.origin != null) ...[
+        const SizedBox(height: 4),
+        Text.rich(
+            TextSpan(text: 'بلد المنشأ: ', children: [
+              TextSpan(
+                  text: device.origin,
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: SigmaCare.ink)),
+            ]),
+            style: const TextStyle(
+                fontSize: 12, color: SigmaCare.muted)),
+      ],
+      if ((device.description ?? '').isNotEmpty) ...[
+        const SizedBox(height: 6),
+        Text(device.description!,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+                fontSize: 12,
+                height: 1.6,
+                color: SigmaCare.muted)),
+      ],
+      const Spacer(),
+      _buildFilledButtonRow(context),
+    ]);
+  }
+
+  Row _buildFilledButtonRow(BuildContext context) {
+    return Row(children: [
+      if (device.price != null)
+        Expanded(
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('سعر الجهاز',
+                    style: TextStyle(
+                        fontSize: 11,
+                        color: SigmaCare.muted)),
+                Text(
+                    PriceConverter.convertPrice(
+                        context, device.price),
+                    style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: SigmaCare.primary,
+                        fontFeatures: [
+                          FontFeature.tabularFigures()
+                        ])),
+              ]),
+        )
+      else
+        const Spacer(),
+      FilledButton(
+        onPressed: () => _open(context),
+        style: FilledButton.styleFrom(
+            minimumSize: const Size(0, 42),
+            padding:
+                const EdgeInsets.symmetric(horizontal: 16)),
+        child: const Text('طلب تقرير فني',
+            style: TextStyle(
+                fontSize: 13, fontWeight: FontWeight.w700)),
+      ),
+    ]);
+  }
 }
 
 class MedicalDeviceConditionChip extends StatelessWidget {

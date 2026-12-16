@@ -22,35 +22,7 @@ class WalletCardWidget extends StatelessWidget {
     return Consumer<WalletController>(builder: (context, walletController, _) {
       return Row(children: [
         Expanded(flex: 8,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(getTranslated('purchase_wallet', context)!,
-                  style:  textRegular.copyWith(color: Colors.white, fontSize: Dimensions.fontSizeLarge)),
-              const SizedBox(height: Dimensions.paddingSizeSmall),
-              Row(children: [
-                Text(PriceConverter.convertPrice(context,
-                    (walletController.walletTransactionModel != null && walletController.walletTransactionModel!.totalWalletBalance != null) ?
-                    walletController.walletTransactionModel!.totalWalletBalance ?? 0 : 0),
-                    style:  textBold.copyWith(color: Colors.white, fontSize: Dimensions.fontSizeOverLarge)),
-
-                const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-
-                if(canAddFundToWallet(context))
-                  JustTheTooltip(backgroundColor: Colors.black87,
-                      controller: tooltipController,
-                      preferredDirection: AxisDirection.down,
-                      tailLength: 10,
-                      tailBaseWidth: 20,
-                      content: Container(width: MediaQuery.of(context).size.width * 0.57,
-                          padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                          child: Text(getTranslated('if_you_want_to_add_fund_to_your_wallet_then_click_add_fund_button', context)!,
-                              style: textRegular.copyWith(color: Colors.white, fontSize: Dimensions.fontSizeDefault))),
-                      child: InkWell(onTap: () => tooltipController.showTooltip(),
-                          child: const Icon(Icons.info_outline, color: Colors.white))),
-              ],
-              ),
-            ],
-          ),
+          child: _buildPurchaseWalletColumn(context, walletController),
         ),
 
         if (canAddFundToWallet(context))
@@ -70,6 +42,38 @@ class WalletCardWidget extends StatelessWidget {
           ),
       ]);
     });
+  }
+
+  Column _buildPurchaseWalletColumn(BuildContext context, WalletController walletController) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center, children: [
+        Text(getTranslated('purchase_wallet', context)!,
+            style:  textRegular.copyWith(color: Colors.white, fontSize: Dimensions.fontSizeLarge)),
+        const SizedBox(height: Dimensions.paddingSizeSmall),
+        Row(children: [
+          Text(PriceConverter.convertPrice(context,
+              (walletController.walletTransactionModel != null && walletController.walletTransactionModel!.totalWalletBalance != null) ?
+              walletController.walletTransactionModel!.totalWalletBalance ?? 0 : 0),
+              style:  textBold.copyWith(color: Colors.white, fontSize: Dimensions.fontSizeOverLarge)),
+
+          const SizedBox(width: Dimensions.paddingSizeExtraSmall),
+
+          if(canAddFundToWallet(context))
+            JustTheTooltip(backgroundColor: Colors.black87,
+                controller: tooltipController,
+                preferredDirection: AxisDirection.down,
+                tailLength: 10,
+                tailBaseWidth: 20,
+                content: Container(width: MediaQuery.of(context).size.width * 0.57,
+                    padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+                    child: Text(getTranslated('if_you_want_to_add_fund_to_your_wallet_then_click_add_fund_button', context)!,
+                        style: textRegular.copyWith(color: Colors.white, fontSize: Dimensions.fontSizeDefault))),
+                child: InkWell(onTap: () => tooltipController.showTooltip(),
+                    child: const Icon(Icons.info_outline, color: Colors.white))),
+        ],
+        ),
+      ],
+    );
   }
 
   bool canAddFundToWallet(BuildContext context) {

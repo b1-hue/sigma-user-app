@@ -121,66 +121,74 @@ class _MedicalDeviceDetailsScreenState extends State<MedicalDeviceDetailsScreen>
                       : TextButton(
                           onPressed: _load,
                           child: Text('$_error إعادة المحاولة')))
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-                    children: [
-                      _Gallery(
-                          device: page.device,
-                          index: _image,
-                          onChanged: (i) => setState(() => _image = i)),
-                      const SizedBox(height: 14),
-                      _Summary(device: page.device),
-                      const SizedBox(height: 14),
-                      _RequestSection(
-                        page: page,
-                        busy: _busy,
-                        onRequestInspection: () => _requestInspection(page),
-                        onAddToCart: () => _addToCart(page),
-                        onRequestPurchase: () => _run(
-                            () => MedicalDeviceApi.requestPurchase(page.device.id)),
-                      ),
-                      if ((page.device.description ?? '').isNotEmpty)
-                        _Block(
-                            title: 'الوصف',
-                            child: Text(page.device.description!,
-                                style: const TextStyle(
-                                    fontSize: 13,
-                                    height: 1.8,
-                                    color: SigmaCare.ink))),
-                      if (page.device.specifications.isNotEmpty)
-                        _Block(
-                          title: 'المواصفات',
-                          child: Column(children: [
-                            for (final spec in page.device.specifications)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 6),
-                                child: Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      const Padding(
-                                        padding: EdgeInsets.only(top: 3),
-                                        child: Icon(SigmaIcons.check2,
-                                            size: 14, color: SigmaCare.primary),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                          child: Text(spec,
-                                              style: const TextStyle(
-                                                  fontSize: 13,
-                                                  height: 1.6,
-                                                  color: SigmaCare.ink))),
-                                    ]),
-                              ),
-                          ]),
-                        ),
-                    ],
-                  ),
-                ),
+              : _buildRequestInspectionRefreshIndicator(page),
         ),
       ),
+    );
+  }
+
+  RefreshIndicator _buildRequestInspectionRefreshIndicator(MedicalDevicePage page) {
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+        children: [
+          _Gallery(
+              device: page.device,
+              index: _image,
+              onChanged: (i) => setState(() => _image = i)),
+          const SizedBox(height: 14),
+          _Summary(device: page.device),
+          const SizedBox(height: 14),
+          _RequestSection(
+            page: page,
+            busy: _busy,
+            onRequestInspection: () => _requestInspection(page),
+            onAddToCart: () => _addToCart(page),
+            onRequestPurchase: () => _run(
+                () => MedicalDeviceApi.requestPurchase(page.device.id)),
+          ),
+          if ((page.device.description ?? '').isNotEmpty)
+            _Block(
+                title: 'الوصف',
+                child: Text(page.device.description!,
+                    style: const TextStyle(
+                        fontSize: 13,
+                        height: 1.8,
+                        color: SigmaCare.ink))),
+          if (page.device.specifications.isNotEmpty)
+            _buildPageBlock(page),
+        ],
+      ),
+    );
+  }
+
+  _Block _buildPageBlock(MedicalDevicePage page) {
+    return _Block(
+      title: 'المواصفات',
+      child: Column(children: [
+        for (final spec in page.device.specifications)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+                crossAxisAlignment:
+                    CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 3),
+                    child: Icon(SigmaIcons.check2,
+                        size: 14, color: SigmaCare.primary),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                      child: Text(spec,
+                          style: const TextStyle(
+                              fontSize: 13,
+                              height: 1.6,
+                              color: SigmaCare.ink))),
+                ]),
+          ),
+      ]),
     );
   }
 }
@@ -211,31 +219,35 @@ class _Gallery extends StatelessWidget {
         const SizedBox(height: 10),
         SizedBox(
           height: 64,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: images.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 8),
-            itemBuilder: (context, i) => InkWell(
-              onTap: () => onChanged(i),
-              borderRadius: BorderRadius.circular(SigmaCare.radiusControl),
-              child: Container(
-                width: 64,
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: SigmaCare.surface,
-                  borderRadius: BorderRadius.circular(SigmaCare.radiusControl),
-                  border: Border.all(
-                      color:
-                          i == current ? SigmaCare.primary : SigmaCare.border,
-                      width: i == current ? 1.6 : 1),
-                ),
-                child: CustomImageWidget(image: images[i], fit: BoxFit.contain),
-              ),
-            ),
-          ),
+          child: _buildImagesListView(images, current),
         ),
       ],
     ]);
+  }
+
+  ListView _buildImagesListView(List<String> images, int current) {
+    return ListView.separated(
+      scrollDirection: Axis.horizontal,
+      itemCount: images.length,
+      separatorBuilder: (_, __) => const SizedBox(width: 8),
+      itemBuilder: (context, i) => InkWell(
+        onTap: () => onChanged(i),
+        borderRadius: BorderRadius.circular(SigmaCare.radiusControl),
+        child: Container(
+          width: 64,
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: SigmaCare.surface,
+            borderRadius: BorderRadius.circular(SigmaCare.radiusControl),
+            border: Border.all(
+                color:
+                    i == current ? SigmaCare.primary : SigmaCare.border,
+                width: i == current ? 1.6 : 1),
+          ),
+          child: CustomImageWidget(image: images[i], fit: BoxFit.contain),
+        ),
+      ),
+    );
   }
 }
 
@@ -322,33 +334,7 @@ class _RequestSection extends StatelessWidget {
 
   Widget _offer(BuildContext context, double fee) =>
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-                color: SigmaCare.primaryLight,
-                borderRadius: BorderRadius.circular(SigmaCare.radiusControl)),
-            child: const Icon(SigmaIcons.clipboard2Pulse,
-                color: SigmaCare.primary, size: 22),
-          ),
-          const SizedBox(width: 12),
-          const Expanded(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('سعر الكشف والتقرير الفني',
-                  style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: SigmaCare.ink)),
-              SizedBox(height: 4),
-              Text(
-                  'فريقنا بيفحص الجهاز ويبعتلك تقرير فني مفصل عن حالته في الرسائل.',
-                  style: TextStyle(
-                      fontSize: 12, height: 1.6, color: SigmaCare.muted)),
-            ]),
-          ),
-        ]),
+        _buildRow(),
         const SizedBox(height: 12),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Text(PriceConverter.convertPrice(context, fee),
@@ -377,6 +363,36 @@ class _RequestSection extends StatelessWidget {
               style: TextStyle(fontSize: 12, color: SigmaCare.muted)),
         ],
       ]);
+
+  Row _buildRow() {
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+            color: SigmaCare.primaryLight,
+            borderRadius: BorderRadius.circular(SigmaCare.radiusControl)),
+        child: const Icon(SigmaIcons.clipboard2Pulse,
+            color: SigmaCare.primary, size: 22),
+      ),
+      const SizedBox(width: 12),
+      const Expanded(
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('سعر الكشف والتقرير الفني',
+              style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: SigmaCare.ink)),
+          SizedBox(height: 4),
+          Text(
+              'فريقنا بيفحص الجهاز ويبعتلك تقرير فني مفصل عن حالته في الرسائل.',
+              style: TextStyle(
+                  fontSize: 12, height: 1.6, color: SigmaCare.muted)),
+        ]),
+      ),
+    ]);
+  }
 
   Widget _progress(BuildContext context, MedicalDeviceRequest request) =>
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -486,38 +502,7 @@ class _Step extends StatelessWidget {
     final active = done || current;
     return IntrinsicHeight(
       child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Column(children: [
-          Container(
-            width: 26,
-            height: 26,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: done
-                  ? SigmaCare.success
-                  : current
-                      ? SigmaCare.primary
-                      : SigmaCare.surface,
-              border: Border.all(
-                  color: active ? Colors.transparent : SigmaCare.border,
-                  width: 1.4),
-            ),
-            child: done
-                ? const Icon(SigmaIcons.check2, size: 14, color: Colors.white)
-                : Text('$number',
-                    style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: current ? Colors.white : SigmaCare.muted)),
-          ),
-          if (!last)
-            Expanded(
-              child: Container(
-                  width: 2,
-                  margin: const EdgeInsets.symmetric(vertical: 2),
-                  color: done ? SigmaCare.success : SigmaCare.border),
-            ),
-        ]),
+        _buildActiveColumn(active),
         const SizedBox(width: 10),
         Expanded(
           child: Padding(
@@ -531,6 +516,41 @@ class _Step extends StatelessWidget {
         ),
       ]),
     );
+  }
+
+  Column _buildActiveColumn(bool active) {
+    return Column(children: [
+      Container(
+        width: 26,
+        height: 26,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: done
+              ? SigmaCare.success
+              : current
+                  ? SigmaCare.primary
+                  : SigmaCare.surface,
+          border: Border.all(
+              color: active ? Colors.transparent : SigmaCare.border,
+              width: 1.4),
+        ),
+        child: done
+            ? const Icon(SigmaIcons.check2, size: 14, color: Colors.white)
+            : Text('$number',
+                style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: current ? Colors.white : SigmaCare.muted)),
+      ),
+      if (!last)
+        Expanded(
+          child: Container(
+              width: 2,
+              margin: const EdgeInsets.symmetric(vertical: 2),
+              color: done ? SigmaCare.success : SigmaCare.border),
+        ),
+    ]);
   }
 }
 
@@ -603,19 +623,7 @@ class _ConfirmSheet extends StatelessWidget {
     String money(double v) => PriceConverter.convertPrice(context, v);
     Widget line(String label, String value, {bool total = false}) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Row(children: [
-            Expanded(
-                child: Text(label,
-                    style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: total ? FontWeight.w700 : FontWeight.w500,
-                        color: total ? SigmaCare.ink : SigmaCare.muted))),
-            Text(value,
-                style: TextStyle(
-                    fontSize: total ? 16 : 14,
-                    fontWeight: FontWeight.w800,
-                    color: total ? SigmaCare.primary : SigmaCare.ink)),
-          ]),
+          child: _buildLabelRow(label, total, value),
         );
     return SafeArea(
       child: Padding(
@@ -657,28 +665,48 @@ class _ConfirmSheet extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: 16),
-              Row(children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.pop(context),
-                    style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(46)),
-                    child: const Text('إلغاء'),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  flex: 2,
-                  child: FilledButton(
-                    onPressed: enough ? onConfirm : onTopUp,
-                    style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(46)),
-                    child: Text(enough ? 'تأكيد وخصم من المحفظة' : 'اشحن محفظتك'),
-                  ),
-                ),
-              ]),
+              _buildEnoughRow(context, enough),
             ]),
       ),
     );
+  }
+
+  Row _buildLabelRow(String label, bool total, String value) {
+    return Row(children: [
+      Expanded(
+          child: Text(label,
+              style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: total ? FontWeight.w700 : FontWeight.w500,
+                  color: total ? SigmaCare.ink : SigmaCare.muted))),
+      Text(value,
+          style: TextStyle(
+              fontSize: total ? 16 : 14,
+              fontWeight: FontWeight.w800,
+              color: total ? SigmaCare.primary : SigmaCare.ink)),
+    ]);
+  }
+
+  Row _buildEnoughRow(BuildContext context, bool enough) {
+    return Row(children: [
+      Expanded(
+        child: OutlinedButton(
+          onPressed: () => Navigator.pop(context),
+          style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(46)),
+          child: const Text('إلغاء'),
+        ),
+      ),
+      const SizedBox(width: 10),
+      Expanded(
+        flex: 2,
+        child: FilledButton(
+          onPressed: enough ? onConfirm : onTopUp,
+          style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(46)),
+          child: Text(enough ? 'تأكيد وخصم من المحفظة' : 'اشحن محفظتك'),
+        ),
+      ),
+    ]);
   }
 }

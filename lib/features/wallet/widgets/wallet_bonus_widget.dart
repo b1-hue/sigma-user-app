@@ -85,22 +85,26 @@ class WalletBonusWidget extends StatelessWidget {
 
 
             if (bonusLength > 1)
-            Positioned(bottom: -45, right: 0, left: 0, child: Center(child: SizedBox(height: 50,
-              child: ListView.builder(padding: EdgeInsets.zero,
-                  shrinkWrap: true,
-                  scrollDirection: Axis.horizontal,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: walletProvider.walletBonusModel?.bonusList?.length,
-                  itemBuilder: (context, index){
-                    return Container(width: index == walletProvider.currentIndex ?
-                    Dimensions.radiusDefault : Dimensions.radiusSmall,
-                      height: index == walletProvider.currentIndex ? Dimensions.radiusDefault : Dimensions.radiusSmall,
-                      margin: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 3.0),
-                      decoration: BoxDecoration(shape: BoxShape.circle,
-                          color: (index == walletProvider.currentIndex ? Theme.of(context).primaryColor : Theme.of(context).hintColor)),
-                    );
-                  }),
-            )))]):const SizedBox():const WalletBonusListShimmer();
+            _buildListViewPositioned(walletProvider)]):const SizedBox():const WalletBonusListShimmer();
         }));
+  }
+
+  Positioned _buildListViewPositioned(WalletController walletProvider) {
+    return Positioned(bottom: -45, right: 0, left: 0, child: Center(child: SizedBox(height: 50,
+      child: ListView.builder(padding: EdgeInsets.zero,
+          shrinkWrap: true,
+          scrollDirection: Axis.horizontal,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: walletProvider.walletBonusModel?.bonusList?.length,
+          itemBuilder: (context, index){
+            return Container(width: index == walletProvider.currentIndex ?
+            Dimensions.radiusDefault : Dimensions.radiusSmall,
+              height: index == walletProvider.currentIndex ? Dimensions.radiusDefault : Dimensions.radiusSmall,
+              margin: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 3.0),
+              decoration: BoxDecoration(shape: BoxShape.circle,
+                  color: (index == walletProvider.currentIndex ? Theme.of(context).primaryColor : Theme.of(context).hintColor)),
+            );
+          }),
+    )));
   }
 }

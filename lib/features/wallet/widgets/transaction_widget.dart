@@ -25,71 +25,12 @@ class TransactionWidget extends StatelessWidget {
         children: [
 
           if(transactionModel!.adminBonus! > 0)
-          Row(children: [
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
-              Row(children: [
-                const Image(image: AssetImage(Images.coinDebit), width: 25,height: 25,),
-                const SizedBox(width: Dimensions.paddingSizeSmall,),
-
-                Text( '+' , style: robotoBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: Dimensions.fontSizeLarge),),
-
-                Text(PriceConverter.convertPrice(context, transactionModel!.adminBonus), style: robotoBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: Dimensions.fontSizeLarge),),
-              ],
-              ),
-              const SizedBox(height: Dimensions.paddingSizeExtraSmall,),
-
-
-              Text('admin bonus', style: textRegular.copyWith(color: Theme.of(context).hintColor),),
-
-
-            ],)),
-            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text(DateConverter.estimatedDateYear(DateTime.parse(transactionModel!.createdAt!)),
-                style: textRegular.copyWith(color: Theme.of(context).hintColor),),
-              const SizedBox(height: Dimensions.paddingSizeExtraSmall,),
-
-
-              Text( transactionModel!.credit! > 0 ? 'Credit': 'Debit',
-                style: textRegular.copyWith(color: transactionModel!.credit! > 0 ? Colors.green: Colors.red),
-              ),
-            ],),
-          ],),
+          _buildCoinDebitRow(context),
           if(transactionModel!.adminBonus! > 0)
           Padding(padding: const EdgeInsets.only(top: Dimensions.paddingSizeSmall),
             child: Divider(thickness: .4,color: Theme.of(context).hintColor.withValues(alpha:.8),),),
           Row(children: [
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
-            Row(children: [
-                Image(image: AssetImage(transactionModel!.credit! > 0 ? Images.coinDebit: Images.coinCredit), width: 25,height: 25,),
-              const SizedBox(width: Dimensions.paddingSizeSmall,),
-
-             if(isLtr) Text( transactionModel!.credit! > 0 ? '+': '-',
-                style: robotoBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color,
-                    fontSize: Dimensions.fontSizeLarge),
-              ),
-
-                Text(PriceConverter.convertPrice(context,
-                    transactionModel!.credit! > 0 ? transactionModel!.credit: transactionModel!.debit),
-                  style: robotoBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color,
-                      fontSize: Dimensions.fontSizeLarge),
-                ),
-
-              if(!isLtr) Text( transactionModel!.credit! > 0 ? '+': '-',
-                style: robotoBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color,
-                    fontSize: Dimensions.fontSizeLarge),
-              ),
-              ],
-            ),
-            const SizedBox(height: Dimensions.paddingSizeExtraSmall,),
-
-
-
-            transactionModel?.paymentMethod != null?
-            Text('${getTranslated(transactionModel?.transactionType, context)} ${getTranslated('via', context)} ${(transactionModel?.paymentMethod??'').replaceAll('_', ' ')}', style: textRegular.copyWith(color: Theme.of(context).hintColor),):
-            Text('${getTranslated(transactionModel?.transactionType, context)}', style: textRegular.copyWith(color: Theme.of(context).hintColor),),
-
-
-          ],)),
+          Expanded(child: _buildViaColumn(isLtr, context)),
           Column(crossAxisAlignment: CrossAxisAlignment.end,children: [
             Text(DateConverter.estimatedDateYear(DateTime.parse(transactionModel!.createdAt!)),
               style: textRegular.copyWith(color: Theme.of(context).hintColor),),
@@ -106,5 +47,72 @@ class TransactionWidget extends StatelessWidget {
             child: Divider(thickness: .4,color: Theme.of(context).hintColor.withValues(alpha:.8),),),
         ],
       ),);
+  }
+
+  Row _buildCoinDebitRow(BuildContext context) {
+    return Row(children: [
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
+        Row(children: [
+          const Image(image: AssetImage(Images.coinDebit), width: 25,height: 25,),
+          const SizedBox(width: Dimensions.paddingSizeSmall,),
+
+          Text( '+' , style: robotoBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: Dimensions.fontSizeLarge),),
+
+          Text(PriceConverter.convertPrice(context, transactionModel!.adminBonus), style: robotoBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: Dimensions.fontSizeLarge),),
+        ],
+        ),
+        const SizedBox(height: Dimensions.paddingSizeExtraSmall,),
+
+
+        Text('admin bonus', style: textRegular.copyWith(color: Theme.of(context).hintColor),),
+
+
+      ],)),
+      Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Text(DateConverter.estimatedDateYear(DateTime.parse(transactionModel!.createdAt!)),
+          style: textRegular.copyWith(color: Theme.of(context).hintColor),),
+        const SizedBox(height: Dimensions.paddingSizeExtraSmall,),
+
+
+        Text( transactionModel!.credit! > 0 ? 'Credit': 'Debit',
+          style: textRegular.copyWith(color: transactionModel!.credit! > 0 ? Colors.green: Colors.red),
+        ),
+      ],),
+    ],);
+  }
+
+  Column _buildViaColumn(bool isLtr, BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
+      Row(children: [
+          Image(image: AssetImage(transactionModel!.credit! > 0 ? Images.coinDebit: Images.coinCredit), width: 25,height: 25,),
+        const SizedBox(width: Dimensions.paddingSizeSmall,),
+
+       if(isLtr) Text( transactionModel!.credit! > 0 ? '+': '-',
+          style: robotoBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color,
+              fontSize: Dimensions.fontSizeLarge),
+        ),
+
+          Text(PriceConverter.convertPrice(context,
+              transactionModel!.credit! > 0 ? transactionModel!.credit: transactionModel!.debit),
+            style: robotoBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color,
+                fontSize: Dimensions.fontSizeLarge),
+          ),
+
+        if(!isLtr) Text( transactionModel!.credit! > 0 ? '+': '-',
+          style: robotoBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color,
+              fontSize: Dimensions.fontSizeLarge),
+        ),
+        ],
+      ),
+      const SizedBox(height: Dimensions.paddingSizeExtraSmall,),
+
+
+
+      transactionModel?.paymentMethod != null?
+      Text('${getTranslated(transactionModel?.transactionType, context)} ${getTranslated('via', context)} ${(transactionModel?.paymentMethod??'').replaceAll('_', ' ')}', style: textRegular.copyWith(color: Theme.of(context).hintColor),):
+      Text('${getTranslated(transactionModel?.transactionType, context)}', style: textRegular.copyWith(color: Theme.of(context).hintColor),),
+
+
+    ],);
   }
 }

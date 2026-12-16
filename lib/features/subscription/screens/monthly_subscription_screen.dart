@@ -202,15 +202,7 @@ class _MonthlySubscriptionScreenState extends State<MonthlySubscriptionScreen>
                 : 'ترقية الباقة';
     Widget line(String label, String value, [Color? color]) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(children: [
-            Expanded(
-                child: Text(label,
-                    style: const TextStyle(color: SigmaCare.muted))),
-            Text(value,
-                style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: color ?? SigmaCare.ink)),
-          ]),
+          child: _buildLabelRow(label, value, color),
         );
     final accepted = await showDialog<bool>(
         context: context,
@@ -227,18 +219,7 @@ class _MonthlySubscriptionScreenState extends State<MonthlySubscriptionScreen>
                     if (balance != null && !short)
                       line('رصيدك بعد الخصم', money(balance - amount)),
                     const SizedBox(height: 8),
-                    Text(
-                        short
-                            ? 'رصيد المحفظة غير كافٍ. اشحن المحفظة ثم أعد المحاولة.'
-                            : renew
-                                ? 'يعود حد باقتك كاملًا ويبقى تاريخ الانتهاء كما هو.'
-                                : lower
-                                    ? 'تحل محل باقتك الحالية بحد ائتماني أقل، وتبدأ مدة جديدة 30 يومًا من الآن.'
-                                    : 'تبدأ مدة جديدة 30 يومًا من الآن.',
-                        style: TextStyle(
-                            fontSize: 12.5,
-                            color:
-                                short ? SigmaCare.danger : SigmaCare.muted)),
+                    _buildShortText(short, renew, lower),
                   ]),
               actions: [
                 TextButton(
@@ -253,6 +234,33 @@ class _MonthlySubscriptionScreenState extends State<MonthlySubscriptionScreen>
               ],
             ));
     return accepted == true;
+  }
+
+  Row _buildLabelRow(String label, String value, Color? color) {
+    return Row(children: [
+      Expanded(
+          child: Text(label,
+              style: const TextStyle(color: SigmaCare.muted))),
+      Text(value,
+          style: TextStyle(
+              fontWeight: FontWeight.w700,
+              color: color ?? SigmaCare.ink)),
+    ]);
+  }
+
+  Text _buildShortText(bool short, bool renew, bool lower) {
+    return Text(
+    short
+        ? 'رصيد المحفظة غير كافٍ. اشحن المحفظة ثم أعد المحاولة.'
+        : renew
+            ? 'يعود حد باقتك كاملًا ويبقى تاريخ الانتهاء كما هو.'
+            : lower
+                ? 'تحل محل باقتك الحالية بحد ائتماني أقل، وتبدأ مدة جديدة 30 يومًا من الآن.'
+                : 'تبدأ مدة جديدة 30 يومًا من الآن.',
+    style: TextStyle(
+        fontSize: 12.5,
+        color:
+            short ? SigmaCare.danger : SigmaCare.muted));
   }
 
   Future<void> sendPending() async {
@@ -335,22 +343,7 @@ class _MonthlySubscriptionScreenState extends State<MonthlySubscriptionScreen>
                 padding: const EdgeInsets.all(16),
                 children: [
                   if (error != null)
-                    Semantics(
-                        liveRegion: true,
-                        child: Column(children: [
-                          Text(error!,
-                              style: TextStyle(
-                                  color: Theme.of(context).colorScheme.error)),
-                          TextButton(
-                              onPressed: busy
-                                  ? null
-                                  : (pendingTransaction == null
-                                      ? load
-                                      : sendPending),
-                              child: Text(pendingTransaction == null
-                                  ? 'إعادة تحميل البيانات'
-                                  : 'إعادة إرسال العملية نفسها'))
-                        ])),
+                    _buildBusySemantics(context),
                   if (data == null && error == null)
                     const Padding(
                         padding: EdgeInsets.all(40),
@@ -398,5 +391,24 @@ class _MonthlySubscriptionScreenState extends State<MonthlySubscriptionScreen>
                     ],
                   ],
                 ])));
+  }
+
+  Semantics _buildBusySemantics(BuildContext context) {
+    return Semantics(
+    liveRegion: true,
+    child: Column(children: [
+      Text(error!,
+          style: TextStyle(
+              color: Theme.of(context).colorScheme.error)),
+      TextButton(
+          onPressed: busy
+              ? null
+              : (pendingTransaction == null
+                  ? load
+                  : sendPending),
+          child: Text(pendingTransaction == null
+              ? 'إعادة تحميل البيانات'
+              : 'إعادة إرسال العملية نفسها'))
+    ]));
   }
 }

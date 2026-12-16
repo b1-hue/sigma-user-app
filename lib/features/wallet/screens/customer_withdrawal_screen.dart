@@ -179,63 +179,11 @@ class _CustomerWithdrawalScreenState extends State<CustomerWithdrawalScreen> {
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(16),
-                    child: Form(
-                      key: form,
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        Text('طلب سحب', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                        const SizedBox(height: 10),
-                        if (approved.isEmpty)
-                          const Text('عشان تطلب سحب، ضيف طريقة استلام (رقم محفظة أو InstaPay أو حساب بنكي) واستنى الإدارة تعتمدها.')
-                        else ...[
-                          DropdownButtonFormField<int>(
-                            initialValue: methodId,
-                            decoration: const InputDecoration(labelText: 'هتستلم على', border: OutlineInputBorder()),
-                            items: [for (final m in approved) DropdownMenuItem(value: m['id'] as int, child: Text('${m['summary']}', overflow: TextOverflow.ellipsis))],
-                            onChanged: (v) => setState(() => methodId = v),
-                          ),
-                          const SizedBox(height: 12),
-                          TextFormField(
-                            controller: amount,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            decoration: const InputDecoration(labelText: 'المبلغ', border: OutlineInputBorder()),
-                            onChanged: (_) => setState(() {}),
-                            validator: (v) => (double.tryParse((v ?? '').trim()) ?? 0) <= 0 ? 'اكتب المبلغ' : null,
-                          ),
-                          const SizedBox(height: 8),
-                          Text('رسوم السحب ${money(feeAmount)}، وهيوصلك ${money(value - feeAmount)}'),
-                          CheckboxListTile(
-                            contentPadding: EdgeInsets.zero,
-                            value: acknowledged,
-                            onChanged: (v) => setState(() => acknowledged = v ?? false),
-                            title: const Text('موافق إن المبلغ يتحجز من محفظتي وتتخصم رسوم السحب الموضحة.'),
-                          ),
-                          FilledButton(onPressed: busy ? null : submit, child: busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('طلب السحب')),
-                        ],
-                      ]),
-                    ),
+                    child: _buildBusyForm(context, feeAmount, value),
                   ),
                 ),
                 const SizedBox(height: 12),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Text('طرق الاستلام', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                      if (methods.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('لسه ماضفتش طريقة استلام.')),
-                      for (final m in methods)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text('${m['summary']}'),
-                          subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            statusChip(m['status'] as String?),
-                            if (m['status'] == 'rejected' && m['review_note'] != null) Text('السبب: ${m['review_note']}'),
-                          ]),
-                          trailing: IconButton(tooltip: 'مسح', icon: const Icon(Icons.delete_outline), onPressed: () => removeMethod(m)),
-                        ),
-                      OutlinedButton.icon(onPressed: addMethod, icon: const Icon(Icons.add), label: const Text('إضافة طريقة استلام')),
-                    ]),
-                  ),
-                ),
+                _buildDeleteOutlineCard(context),
                 const SizedBox(height: 12),
                 Text('طلبات السحب', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                 if (withdrawals.isEmpty) const Padding(padding: EdgeInsets.all(12), child: Text('مفيش طلبات سحب لسه.')),
@@ -253,6 +201,66 @@ class _CustomerWithdrawalScreenState extends State<CustomerWithdrawalScreen> {
                   ),
               ]),
             ),
+    );
+  }
+
+  Form _buildBusyForm(BuildContext context, double feeAmount, double value) {
+    return Form(
+      key: form,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('طلب سحب', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 10),
+        if (approved.isEmpty)
+          const Text('عشان تطلب سحب، ضيف طريقة استلام (رقم محفظة أو InstaPay أو حساب بنكي) واستنى الإدارة تعتمدها.')
+        else ...[
+          DropdownButtonFormField<int>(
+            initialValue: methodId,
+            decoration: const InputDecoration(labelText: 'هتستلم على', border: OutlineInputBorder()),
+            items: [for (final m in approved) DropdownMenuItem(value: m['id'] as int, child: Text('${m['summary']}', overflow: TextOverflow.ellipsis))],
+            onChanged: (v) => setState(() => methodId = v),
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: amount,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(labelText: 'المبلغ', border: OutlineInputBorder()),
+            onChanged: (_) => setState(() {}),
+            validator: (v) => (double.tryParse((v ?? '').trim()) ?? 0) <= 0 ? 'اكتب المبلغ' : null,
+          ),
+          const SizedBox(height: 8),
+          Text('رسوم السحب ${money(feeAmount)}، وهيوصلك ${money(value - feeAmount)}'),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            value: acknowledged,
+            onChanged: (v) => setState(() => acknowledged = v ?? false),
+            title: const Text('موافق إن المبلغ يتحجز من محفظتي وتتخصم رسوم السحب الموضحة.'),
+          ),
+          FilledButton(onPressed: busy ? null : submit, child: busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('طلب السحب')),
+        ],
+      ]),
+    );
+  }
+
+  Card _buildDeleteOutlineCard(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('طرق الاستلام', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          if (methods.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('لسه ماضفتش طريقة استلام.')),
+          for (final m in methods)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text('${m['summary']}'),
+              subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                statusChip(m['status'] as String?),
+                if (m['status'] == 'rejected' && m['review_note'] != null) Text('السبب: ${m['review_note']}'),
+              ]),
+              trailing: IconButton(tooltip: 'مسح', icon: const Icon(Icons.delete_outline), onPressed: () => removeMethod(m)),
+            ),
+          OutlinedButton.icon(onPressed: addMethod, icon: const Icon(Icons.add), label: const Text('إضافة طريقة استلام')),
+        ]),
+      ),
     );
   }
 }
