@@ -1,0 +1,134 @@
+{
+  "id": 100004,
+  "payment_status": "paid",
+  "order_status": "delivered",
+  "order_amount": 325,
+  "group_order_ids": [
+    100004,
+    100005
+  ],
+  "shipment_count": 2,
+  "customer_status_label": "Delivered",
+  "tracking_steps": [
+    {
+      "key": "review",
+      "label": "Under review",
+      "done": true,
+      "current": false
+    },
+    {
+      "key": "preparing",
+      "label": "Being prepared",
+      "done": true,
+      "current": false
+    },
+    {
+      "key": "ready",
+      "label": "Ready to ship",
+      "done": true,
+      "current": false
+    },
+    {
+      "key": "on_the_way",
+      "label": "On the way",
+      "done": true,
+      "current": false
+    },
+    {
+      "key": "delivered",
+      "label": "Delivered",
+      "done": true,
+      "current": true
+    }
+  ],
+  "shipments": [
+    {
+      "order_id": 100004,
+      "number": 1,
+      "customer_status": "delivered",
+      "customer_status_label": "Delivered",
+      "tracking_steps": [
+        {
+          "key": "review",
+          "label": "Under review",
+          "done": true,
+          "current": false
+        },
+        {
+          "key": "preparing",
+          "label": "Being prepared",
+          "done": true,
+          "current": false
+        },
+        {
+          "key": "ready",
+          "label": "Ready to ship",
+          "done": true,
+          "current": false
+        },
+        {
+          "key": "on_the_way",
+          "label": "On the way",
+          "done": true,
+          "current": false
+        },
+        {
+          "key": "delivered",
+          "label": "Delivered",
+          "done": true,
+          "current": true
+        }
+      ],
+      "items": [
+        {
+          "name": "QASigma 1",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "order_id": 100005,
+      "number": 2,
+      "customer_status": "delivered",
+      "customer_status_label": "Delivered",
+      "tracking_steps": [
+        {
+          "key": "review",
+          "label": "Under review",
+          "done": true,
+          "current": false
+        },
+        {
+          "key": "preparing",
+          "label": "Being prepared",
+          "done": true,
+          "current": false
+        },
+        {
+          "key": "ready",
+          "label": "Ready to ship",
+          "done": true,
+          "current": false
+        },
+        {
+          "key": "on_the_way",
+          "label": "On the way",
+          "done": true,
+          "current": false
+        },
+        {
+          "key": "delivered",
+          "label": "Delivered",
+          "done": true,
+          "current": true
+        }
+      ],
+      "items": [
+        {
+          "name": "QASigma 2",
+          "qty": 1
+        }
+      ]
+    }
+  ]
+}
