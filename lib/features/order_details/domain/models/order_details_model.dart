@@ -128,6 +128,11 @@ class OrderDetailsModel {
 
 
   OrderDetailsModel.fromJson(Map<String, dynamic> json) {
+    _readLineAndPricing(json);
+    _readOrderAndRefunds(json);
+  }
+
+  void _readLineAndPricing(Map<String, dynamic> json) {
     _id = json['id'];
     _orderId = json['order_id'];
     _productId = json['product_id'];
@@ -157,6 +162,9 @@ class OrderDetailsModel {
         verificationImages!.add(VerificationImages.fromJson(v));
       });
     }
+  }
+
+  void _readOrderAndRefunds(Map<String, dynamic> json) {
     order = json['order'] != null ? Order.fromJson(json['order']) : null;
     if(json['product'] != null) {
       product = Product.fromJson(json['product']);
