@@ -256,6 +256,15 @@ class Product {
   String? get reviewsAvgRating => _reviewsAvgRating;
 
   Product.fromJson(Map<String, dynamic> json) {
+    _readIdentity(json);
+    _readMedia(json);
+    _readOptions(json);
+    _readPricing(json);
+    _readDeliveryAndVideo(json);
+    _readRelatedContent(json);
+  }
+
+  void _readIdentity(Map<String, dynamic> json) {
     _id = json['id'];
     _administrativeReference = json['administrative_reference']?.toString();
     _addedBy = json['added_by'];
@@ -277,7 +286,9 @@ class Product {
     }
     _unit = json['unit'];
     _minQty = json['min_qty'];
+  }
 
+  void _readMedia(Map<String, dynamic> json) {
     if(json['refundable']!=null){
       _refundable = int.parse(json['refundable'].toString());
     }
@@ -316,6 +327,9 @@ class Product {
         });
       }
     }
+  }
+
+  void _readOptions(Map<String, dynamic> json) {
     if(json['attributes'] != null && json['attributes'] != "null") {
       try{
         _attributes = json['attributes'].cast<String>();
@@ -347,6 +361,9 @@ class Product {
         });
       }
     }
+  }
+
+  void _readPricing(Map<String, dynamic> json) {
     if(json['unit_price'] != null){
       _unitPrice = json['unit_price'].toDouble();
     }
@@ -373,6 +390,9 @@ class Product {
     _details = json['details'];
     _createdAt = json['created_at'];
     _updatedAt = json['updated_at'];
+  }
+
+  void _readDeliveryAndVideo(Map<String, dynamic> json) {
     if (json['rating'] != null) {
       _rating = [];
       json['rating'].forEach((v) {
@@ -409,6 +429,9 @@ class Product {
       }
 
     }
+  }
+
+  void _readRelatedContent(Map<String, dynamic> json) {
     brand = json['brand'] != null ? Brand.fromJson(json['brand']) : null;
     _thumbnailFullUrl = json['thumbnail_full_url'] != null
         ? ImageFullUrl.fromJson(json['thumbnail_full_url'])
@@ -437,6 +460,12 @@ class Product {
 
   Map<String, dynamic> toJson() {
     final data = <String, dynamic>{};
+    _writeIdentityAndOptions(data);
+    _writePricingAndContent(data);
+    return data;
+  }
+
+  void _writeIdentityAndOptions(Map<String, dynamic> data) {
     data['id'] = _id;
     data['administrative_reference'] = productNumber;
     data['added_by'] = _addedBy;
@@ -462,6 +491,9 @@ class Product {
     data['attributes'] = _attributes;
     if (_choiceOptions != null) data['choice_options'] = _choiceOptions!.map((v) => v.toJson()).toList();
     if (_variation != null) data['variation'] = _variation!.map((v) => v.toJson()).toList();
+  }
+
+  void _writePricingAndContent(Map<String, dynamic> data) {
     data['unit_price'] = _unitPrice;
     data['purchase_price'] = _purchasePrice;
     data['tax'] = _tax;
@@ -487,7 +519,6 @@ class Product {
     data['status'] = _status;
     if (_reviews != null) data['reviews'] = _reviews!.map((v) => v.toJson()).toList();
     data['reviews_avg_rating'] = _reviewsAvgRating;
-    return data;
   }
 
 }

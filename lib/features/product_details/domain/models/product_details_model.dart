@@ -407,6 +407,16 @@ class ProductDetailsModel {
   List<String?>? get publishingHouse => _publishingHouse;
 
   ProductDetailsModel.fromJson(Map<String, dynamic> json) {
+    _readIdentity(json);
+    _readGallery(json);
+    _readOptions(json);
+    _readPricingAndStock(json);
+    _readListingDetails(json);
+    _readSellerAndMedia(json);
+    _readRestockAndSale(json);
+  }
+
+  void _readIdentity(Map<String, dynamic> json) {
     _id = json['id'];
     _administrativeReference = json['administrative_reference']?.toString();
     _addedBy = json['added_by'];
@@ -428,6 +438,9 @@ class ProductDetailsModel {
     _digitalFileReady = json['digital_file_ready'];
     // _images = json['images'].cast<String>();
     // gallery_full_url starts with the main image like the website; older servers only send images_full_url.
+  }
+
+  void _readGallery(Map<String, dynamic> json) {
     final gallery = json['gallery_full_url'] ?? json['images_full_url'];
     if (gallery != null) {
       _imagesFullUrl = <ImageFullUrl>[];
@@ -453,6 +466,9 @@ class ProductDetailsModel {
     _featured = json['featured'];
     _videoProvider = json['video_provider'];
     _videoUrl = json['video_url'];
+  }
+
+  void _readOptions(Map<String, dynamic> json) {
     if (json['colors_formatted'] != null) {
       _colors = <ColorModel>[];
       json['colors_formatted'].forEach((v) {
@@ -485,6 +501,9 @@ class ProductDetailsModel {
             (key, value) => MapEntry(key, List<String>.from(value)),
       );
     }
+  }
+
+  void _readPricingAndStock(Map<String, dynamic> json) {
     if (json['digital_variation'] != null) {
       _digitalVariation = <DigitalVariation>[];
       json['digital_variation'].forEach((v) {
@@ -509,7 +528,9 @@ class ProductDetailsModel {
     }else{
       _minimumOrderQty = 1;
     }
+  }
 
+  void _readListingDetails(Map<String, dynamic> json) {
     _details = json['details'];
     _productionDate = json['production_date']?.toString();
     _expiryDate = json['expiry_date']?.toString();
@@ -539,6 +560,9 @@ class ProductDetailsModel {
         _reviews!.add(Reviews.fromJson(v));
       });
     }
+  }
+
+  void _readSellerAndMedia(Map<String, dynamic> json) {
     _seller = json['seller'] != null ? Seller.fromJson(json['seller']) : null;
     if(json['wish_list_count'] != null){
       try{
@@ -565,7 +589,9 @@ class ProductDetailsModel {
     if(json['digital_product_authors_names'] != null && json['digital_product_authors_names'] is !String && json['digital_product_authors_names'] is List){
       _authors = json['digital_product_authors_names'] != null ? json['digital_product_authors_names'].cast<String>() : [];
     }
+  }
 
+  void _readRestockAndSale(Map<String, dynamic> json) {
     if(json['digital_product_publishing_house_names'] != null && json['digital_product_publishing_house_names'] is !String && json['digital_product_publishing_house_names'] is List){
       _publishingHouse = json['digital_product_publishing_house_names'] != null ? json['digital_product_publishing_house_names'].cast<String>() : [];
     }
@@ -583,7 +609,6 @@ class ProductDetailsModel {
     clearanceSale = json['clearance_sale'] != null
       ? ClearanceSale.fromJson(json['clearance_sale'])
       : null;
-
   }
 }
 
