@@ -35,64 +35,72 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
         Navigator.pop(context);
       },
 
-      child: Scaffold(
-        body: Consumer<AuthController>(
-          builder: (context, authProvider,_) {
-            return Column(children: [
-                Stack(children: [
-                  Container(height: 150, decoration: const BoxDecoration(gradient: LinearGradient(
-                    begin: Alignment.topRight, end: Alignment.bottomLeft,
-                    colors: [SigmaCare.primary, SigmaCare.primaryDark]))),
-                  Image.asset(Images.loginBg,fit: BoxFit.cover,height: 150, opacity : const AlwaysStoppedAnimation(.15)),
+      child: _buildFromLogoutScaffold(),
+    );
+  }
 
-                  Padding(padding: EdgeInsets.only(top: MediaQuery.of(context).size.height * .03),
-                    child: Column(
-                      children: [
-                        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+  Scaffold _buildFromLogoutScaffold() {
+    return Scaffold(
+      body: Consumer<AuthController>(
+        builder: (context, authProvider,_) {
+          return Column(children: [
+              _buildSignUpStack(context),
 
-                          Image.asset(Images.sigmaPrimaryLogo, width: 230, height: 82,
-                            color: Colors.white, colorBlendMode: BlendMode.srcIn)]),
-
-                        Text(getTranslated('sign_up', context)!, style: titilliumRegular.copyWith(
-                          color: Theme.of(context).highlightColor,
-                          fontSize: Dimensions.fontSizeLarge,
-                        )),
-                      ],
+              AnimatedContainer(transform: Matrix4.translationValues(0, -12, 0),
+                curve: Curves.fastOutSlowIn,
+                decoration: BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor,
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(Dimensions.radiusExtraLarge))),
+                duration: const Duration(seconds: 2),
+                child: Padding(padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeExtraSmall),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Padding(padding: const EdgeInsets.symmetric(horizontal:  Dimensions.marginSizeLarge),
+                      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        InkWell(onTap: (){},
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                            Container(height: 0, width: 25, margin: const EdgeInsets.only(top: 8),
+                              decoration: BoxDecoration(borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
+                              color: Theme.of(context).primaryColor))
+                          ]),
+                        ),
+                      ]),
                     ),
-                  ),
-                ]),
-
-                AnimatedContainer(transform: Matrix4.translationValues(0, -12, 0),
-                  curve: Curves.fastOutSlowIn,
-                  decoration: BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor,
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(Dimensions.radiusExtraLarge))),
-                  duration: const Duration(seconds: 2),
-                  child: Padding(padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeExtraSmall),
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Padding(padding: const EdgeInsets.symmetric(horizontal:  Dimensions.marginSizeLarge),
-                        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          InkWell(onTap: (){},
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                              Container(height: 0, width: 25, margin: const EdgeInsets.only(top: 8),
-                                decoration: BoxDecoration(borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                                color: Theme.of(context).primaryColor))
-                            ]),
-                          ),
-                        ]),
-                      ),
-                    ],),
-                  ),
+                  ],),
                 ),
+              ),
 
-              Expanded(child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, ),
-                //child: authProvider.selectedIndex == 0 ? const SignInWidget() : const SignUpWidget(),
-                child: SignUpWidget(fromLogout: widget.fromLogout, fromPage: widget.fromPage, onLoginSuccess: widget.onLoginSuccess),
-              )),
-            ]);
-          }
-        ),
+            Expanded(child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, ),
+              //child: authProvider.selectedIndex == 0 ? const SignInWidget() : const SignUpWidget(),
+              child: SignUpWidget(fromLogout: widget.fromLogout, fromPage: widget.fromPage, onLoginSuccess: widget.onLoginSuccess),
+            )),
+          ]);
+        }
       ),
     );
+  }
+
+  Stack _buildSignUpStack(BuildContext context) {
+    return Stack(children: [
+      Container(height: 150, decoration: const BoxDecoration(gradient: LinearGradient(
+        begin: Alignment.topRight, end: Alignment.bottomLeft,
+        colors: [SigmaCare.primary, SigmaCare.primaryDark]))),
+      Image.asset(Images.loginBg,fit: BoxFit.cover,height: 150, opacity : const AlwaysStoppedAnimation(.15)),
+
+      Padding(padding: EdgeInsets.only(top: MediaQuery.of(context).size.height * .03),
+        child: Column(
+          children: [
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+
+              Image.asset(Images.sigmaPrimaryLogo, width: 230, height: 82,
+                color: Colors.white, colorBlendMode: BlendMode.srcIn)]),
+
+            Text(getTranslated('sign_up', context)!, style: titilliumRegular.copyWith(
+              color: Theme.of(context).highlightColor,
+              fontSize: Dimensions.fontSizeLarge,
+            )),
+          ],
+        ),
+      ),
+    ]);
   }
 }

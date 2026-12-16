@@ -1,3 +1,4 @@
+import 'package:flutter_sixvalley_ecommerce/features/profile/domain/models/profile_model.dart' show ProfileModel;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_sixvalley_ecommerce/theme/sigma_care_tokens.dart';
@@ -31,27 +32,7 @@ class ProfileInfoSectionWidget extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
           child: Column(children: [
             // Narrow phones (< 360) get a slightly smaller title row.
-            LayoutBuilder(builder: (context, constraints) {
-              final compact = constraints.maxWidth < 360;
-              return SizedBox(
-                height: compact ? 48 : 52,
-                child: Row(children: [
-                  Expanded(
-                      child: Text(getTranslated('profile', context) ?? 'Profile',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textBold.copyWith(fontSize: compact ? 20 : 22))),
-                  _HeaderAction(
-                    compact: compact,
-                    label: locale.isLtr ? 'AR' : 'EN',
-                    icon: Icons.language_rounded,
-                    onTap: () => locale.setLanguage(locale.isLtr
-                        ? const Locale('ar', 'SA')
-                        : const Locale('en', 'US')),
-                  ),
-                ]),
-              );
-            }),
+            _buildProfileLayoutBuilder(locale),
             const SizedBox(height: 12),
             ClipRRect(
               borderRadius: BorderRadius.circular(SigmaCare.radiusShelf + 4),
@@ -64,81 +45,113 @@ class ProfileInfoSectionWidget extends StatelessWidget {
                     stops: [0, .55, 1],
                   ),
                 ),
-                child: Stack(children: [
-                  // Two soft rings give the card its own look without images.
-                  PositionedDirectional(
-                      end: -40, top: -50, child: _ring(150, .10)),
-                  PositionedDirectional(
-                      end: 40, bottom: -70, child: _ring(120, .07)),
-                  Padding(
-                    padding: const EdgeInsets.all(18),
-                    child: Row(children: [
-                      _Avatar(
-                        imageUrl: info?.imageFullUrl?.path,
-                        guest: guest,
-                        onTap: () async {
-                          if (guest) {
-                            showModalBottomSheet(
-                                backgroundColor: Colors.transparent,
-                                context: context,
-                                builder: (_) => NotLoggedInBottomSheetWidget(
-                                    fromPage: RouterHelper.profileScreen1));
-                          } else if (info != null) {
-                            await changeCustomerProfileImage(context);
-                          }
-                        },
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: guest
-                            ? const _GuestBody()
-                            : InkWell(
-                                borderRadius: BorderRadius.circular(12),
-                                onTap: () =>
-                                    RouterHelper.getProfileScreen1Route(
-                                        action: RouteAction.push),
-                                child: Padding(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 4),
-                                  child: Row(children: [
-                                    Expanded(
-                                      child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(name,
-                                                maxLines: 2,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: textBold.copyWith(
-                                                    color: Colors.white,
-                                                    fontSize: 19,
-                                                    height: 1.3)),
-                                            if (info?.accountNumber !=
-                                                null) ...[
-                                              const SizedBox(height: 8),
-                                              _CustomerNumber(
-                                                  number:
-                                                      info!.accountNumber!),
-                                            ],
-                                          ]),
-                                    ),
-                                    Icon(
-                                        Icons.chevron_right,
-                                        color: Colors.white
-                                            .withValues(alpha: .8)),
-                                  ]),
-                                ),
-                              ),
-                      ),
-                    ]),
-                  ),
-                ]),
+                child: _buildShowModalBottomSheetStack(info, guest, context, name),
               ),
             ),
           ]),
         ),
       );
     });
+  }
+
+  LayoutBuilder _buildProfileLayoutBuilder(LocalizationController locale) {
+    return LayoutBuilder(builder: (context, constraints) {
+      final compact = constraints.maxWidth < 360;
+      return SizedBox(
+        height: compact ? 48 : 52,
+        child: Row(children: [
+          Expanded(
+              child: Text(getTranslated('profile', context) ?? 'Profile',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textBold.copyWith(fontSize: compact ? 20 : 22))),
+          _HeaderAction(
+            compact: compact,
+            label: locale.isLtr ? 'AR' : 'EN',
+            icon: Icons.language_rounded,
+            onTap: () => locale.setLanguage(locale.isLtr
+                ? const Locale('ar', 'SA')
+                : const Locale('en', 'US')),
+          ),
+        ]),
+      );
+    });
+  }
+
+  Stack _buildShowModalBottomSheetStack(ProfileModel? info, bool guest, BuildContext context, String name) {
+    return Stack(children: [
+      // Two soft rings give the card its own look without images.
+      PositionedDirectional(
+          end: -40, top: -50, child: _ring(150, .10)),
+      PositionedDirectional(
+          end: 40, bottom: -70, child: _ring(120, .07)),
+      Padding(
+        padding: const EdgeInsets.all(18),
+        child: Row(children: [
+          _Avatar(
+            imageUrl: info?.imageFullUrl?.path,
+            guest: guest,
+            onTap: () async {
+              if (guest) {
+                showModalBottomSheet(
+                    backgroundColor: Colors.transparent,
+                    context: context,
+                    builder: (_) => NotLoggedInBottomSheetWidget(
+                        fromPage: RouterHelper.profileScreen1));
+              } else if (info != null) {
+                await changeCustomerProfileImage(context);
+              }
+            },
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: guest
+                ? const _GuestBody()
+                : _buildChevronRightInkWell(name, info),
+          ),
+        ]),
+      ),
+    ]);
+  }
+
+  InkWell _buildChevronRightInkWell(String name, ProfileModel? info) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () =>
+          RouterHelper.getProfileScreen1Route(
+              action: RouteAction.push),
+      child: Padding(
+        padding:
+            const EdgeInsets.symmetric(vertical: 4),
+        child: Row(children: [
+          Expanded(
+            child: Column(
+                crossAxisAlignment:
+                    CrossAxisAlignment.start,
+                children: [
+                  Text(name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: textBold.copyWith(
+                          color: Colors.white,
+                          fontSize: 19,
+                          height: 1.3)),
+                  if (info?.accountNumber !=
+                      null) ...[
+                    const SizedBox(height: 8),
+                    _CustomerNumber(
+                        number:
+                            info!.accountNumber!),
+                  ],
+                ]),
+          ),
+          Icon(
+              Icons.chevron_right,
+              color: Colors.white
+                  .withValues(alpha: .8)),
+        ]),
+      ),
+    );
   }
 
   static const _cardDeep = Color(0xFF0E2A63);
@@ -213,27 +226,7 @@ class _Avatar extends StatelessWidget {
           width: 68,
           height: 68,
           child: Stack(clipBehavior: Clip.none, children: [
-            Container(
-              width: 68,
-              height: 68,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: .16),
-                border: Border.all(
-                    color: Colors.white.withValues(alpha: .55), width: 2),
-              ),
-              clipBehavior: Clip.antiAlias,
-              alignment: Alignment.center,
-              child: _hasPhoto
-                  ? CachedNetworkImage(
-                      imageUrl: imageUrl!,
-                      width: 68,
-                      height: 68,
-                      fit: BoxFit.cover,
-                      placeholder: (_, __) => fallback,
-                      errorWidget: (_, __, ___) => fallback)
-                  : fallback,
-            ),
+            _buildCachedNetworkImageContainer(fallback),
             if (!guest)
               PositionedDirectional(
                 end: -2,
@@ -253,6 +246,30 @@ class _Avatar extends StatelessWidget {
           ]),
         ),
       ),
+    );
+  }
+
+  Container _buildCachedNetworkImageContainer(Icon fallback) {
+    return Container(
+      width: 68,
+      height: 68,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white.withValues(alpha: .16),
+        border: Border.all(
+            color: Colors.white.withValues(alpha: .55), width: 2),
+      ),
+      clipBehavior: Clip.antiAlias,
+      alignment: Alignment.center,
+      child: _hasPhoto
+          ? CachedNetworkImage(
+              imageUrl: imageUrl!,
+              width: 68,
+              height: 68,
+              fit: BoxFit.cover,
+              placeholder: (_, __) => fallback,
+              errorWidget: (_, __, ___) => fallback)
+          : fallback,
     );
   }
 }

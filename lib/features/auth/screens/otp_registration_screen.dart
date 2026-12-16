@@ -117,69 +117,23 @@ class _OtpRegistrationScreenState extends State<OtpRegistrationScreen> {
                                 ? size.height * 0.05
                                 : size.height * 0.14,
                           ),
-                          const Directionality(
-                            textDirection: TextDirection.ltr,
-                            child: CustomAssetImageWidget(
-                              Images.sigmaPrimaryLogo,
-                              width: 230,
-                              height: 100,
-                              fit: BoxFit.contain,
-                            ),
-                          ),
+                          _buildSigmaPrimaryLogoDirectionality(),
                           const SizedBox(height: 30),
                           Padding(
                             padding: const EdgeInsets.symmetric(
                                 horizontal: Dimensions.paddingSizeExtraLarge),
                             child: Center(
                               child: Column(children: [
-                                Text(
-                                  getTranslated(
-                                      'just_one_step_away_will_help_make_your_profile',
-                                      context)!,
-                                  textAlign: TextAlign.center,
-                                  style: titilliumRegular.copyWith(
-                                    fontSize: Dimensions.fontSizeDefault,
-                                    color: Theme.of(context).hintColor,
-                                  ),
-                                ),
+                                _buildJustOneStepAwayWillHelpMakeYourProfileText(context),
                                 const SizedBox(height: 30),
 
-                                CustomTextFieldWidget(
-                                  isShowBorder: true,
-                                  controller: _nameController,
-                                  inputType: TextInputType.emailAddress,
-                                  showLabelText: true,
-                                  labelText: getTranslated('name', context)!,
-                                  required: true,
-                                  prefixIcon: Images.userSvg,
-                                  prefixColor: Theme.of(context).primaryColor,
-                                ),
+                                _buildNameCustomTextFieldWidget(context),
                                 const SizedBox(
                                     height: Dimensions.paddingSizeLarge),
 
-                                CustomTextFieldWidget(
-                                  //hintText: getTranslated('demo_gmail', context),
-                                  isShowBorder: true,
-                                  hintText: '',
-                                  controller: _emailController,
-                                  inputType: TextInputType.emailAddress,
-                                  labelText: getTranslated('email', context)!,
-                                  prefixIcon: Images.mailIconSvg,
-                                  prefixColor: Theme.of(context).primaryColor,
-                                ),
+                                _buildDemoGmailCustomTextFieldWidget2(context),
                                 if (!isNumber)
-                                  CustomTextFieldWidget(
-                                    showCodePicker: false,
-                                    countryDialCode: '+20',
-                                    //hintText: getTranslated('demo_gmail', context),
-                                    isShowBorder: true,
-                                    hintText: '',
-                                    controller: _phoneNumberController,
-                                    inputType: TextInputType.phone,
-                                    labelText: getTranslated(
-                                        'mobile_number', context)!,
-                                    prefixColor: Theme.of(context).primaryColor,
-                                  ),
+                                  _buildDemoGmailCustomTextFieldWidget(context),
                                 const SizedBox(
                                     height: Dimensions.paddingSizeLarge),
 
@@ -319,6 +273,72 @@ class _OtpRegistrationScreenState extends State<OtpRegistrationScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Directionality _buildSigmaPrimaryLogoDirectionality() {
+    return const Directionality(
+      textDirection: TextDirection.ltr,
+      child: CustomAssetImageWidget(
+        Images.sigmaPrimaryLogo,
+        width: 230,
+        height: 100,
+        fit: BoxFit.contain,
+      ),
+    );
+  }
+
+  Text _buildJustOneStepAwayWillHelpMakeYourProfileText(BuildContext context) {
+    return Text(
+      getTranslated(
+          'just_one_step_away_will_help_make_your_profile',
+          context)!,
+      textAlign: TextAlign.center,
+      style: titilliumRegular.copyWith(
+        fontSize: Dimensions.fontSizeDefault,
+        color: Theme.of(context).hintColor,
+      ),
+    );
+  }
+
+  CustomTextFieldWidget _buildNameCustomTextFieldWidget(BuildContext context) {
+    return CustomTextFieldWidget(
+      isShowBorder: true,
+      controller: _nameController,
+      inputType: TextInputType.emailAddress,
+      showLabelText: true,
+      labelText: getTranslated('name', context)!,
+      required: true,
+      prefixIcon: Images.userSvg,
+      prefixColor: Theme.of(context).primaryColor,
+    );
+  }
+
+  CustomTextFieldWidget _buildDemoGmailCustomTextFieldWidget2(BuildContext context) {
+    return CustomTextFieldWidget(
+      //hintText: getTranslated('demo_gmail', context),
+      isShowBorder: true,
+      hintText: '',
+      controller: _emailController,
+      inputType: TextInputType.emailAddress,
+      labelText: getTranslated('email', context)!,
+      prefixIcon: Images.mailIconSvg,
+      prefixColor: Theme.of(context).primaryColor,
+    );
+  }
+
+  CustomTextFieldWidget _buildDemoGmailCustomTextFieldWidget(BuildContext context) {
+    return CustomTextFieldWidget(
+      showCodePicker: false,
+      countryDialCode: '+20',
+      //hintText: getTranslated('demo_gmail', context),
+      isShowBorder: true,
+      hintText: '',
+      controller: _phoneNumberController,
+      inputType: TextInputType.phone,
+      labelText: getTranslated(
+          'mobile_number', context)!,
+      prefixColor: Theme.of(context).primaryColor,
     );
   }
 }

@@ -201,7 +201,14 @@ class _CustomerCommunicationPageState extends State<CustomerCommunicationPage>
   Widget build(BuildContext context) {
     final arabic = Directionality.of(context) == TextDirection.rtl;
     final label = communicationLabel(context, widget.type);
-    final content = Column(children: [
+    final content = _buildPreviewColumn(label, context, arabic);
+    return widget.preview
+        ? content
+        : Scaffold(appBar: AppBar(title: Text(label)), body: content);
+  }
+
+  Column _buildPreviewColumn(String label, BuildContext context, bool arabic) {
+    return Column(children: [
       if (widget.preview)
         Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
@@ -235,78 +242,83 @@ class _CustomerCommunicationPageState extends State<CustomerCommunicationPage>
                   child: Text(arabic ? 'إعادة المحاولة' : 'Retry'))
             ])),
       Expanded(
-          child: RefreshIndicator(
-              onRefresh: load,
-              child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  children: [
-                    if (items == null && !failed)
-                      const Padding(
-                          padding: EdgeInsets.all(32),
-                          child: Center(child: CircularProgressIndicator())),
-                    if (items?.isEmpty == true)
-                      Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Text(arabic
-                              ? 'لا توجد عناصر حالياً.'
-                              : 'No items yet.')),
-                    for (final item in items ?? <Map<String, dynamic>>[])
-                      ListTile(
-                          leading: Icon(widget.type == 'messages'
-                              ? Icons.chat_bubble_outline_rounded
-                              : Icons.notifications_none_rounded),
-                          title: Text('${item['title']}'),
-                          subtitle: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('${item['description']}'),
-                                if (item['created_at'] != null)
-                                  Text(_date('${item['created_at']}'),
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall),
-                              ]),
-                          onTap: item['target'] == null
-                              ? null
-                              : () {
-                                  if (widget.preview) Navigator.pop(context);
-                                  openCommunicationItem(item);
-                                }),
-                  ]))),
+          child: _buildTypeRefreshIndicator(arabic, context)),
       if (!widget.preview && lastPage > 1)
-        SafeArea(
-            top: false,
-            child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  TextButton(
-                      onPressed: page > 1 && !busy
-                          ? () {
-                              setState(() {
-                                page--;
-                                items = null;
-                              });
-                              load();
-                            }
-                          : null,
-                      child: Text(arabic ? 'السابق' : 'Previous')),
-                  Text('$page / $lastPage'),
-                  TextButton(
-                      onPressed: page < lastPage && !busy
-                          ? () {
-                              setState(() {
-                                page++;
-                                items = null;
-                              });
-                              load();
-                            }
-                          : null,
-                      child: Text(arabic ? 'التالي' : 'Next')),
-                ])),
+        _buildPageSafeArea(arabic),
     ]);
-    return widget.preview
-        ? content
-        : Scaffold(appBar: AppBar(title: Text(label)), body: content);
+  }
+
+  RefreshIndicator _buildTypeRefreshIndicator(bool arabic, BuildContext context) {
+    return RefreshIndicator(
+    onRefresh: load,
+    child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          if (items == null && !failed)
+            const Padding(
+                padding: EdgeInsets.all(32),
+                child: Center(child: CircularProgressIndicator())),
+          if (items?.isEmpty == true)
+            Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(arabic
+                    ? 'لا توجد عناصر حالياً.'
+                    : 'No items yet.')),
+          for (final item in items ?? <Map<String, dynamic>>[])
+            ListTile(
+                leading: Icon(widget.type == 'messages'
+                    ? Icons.chat_bubble_outline_rounded
+                    : Icons.notifications_none_rounded),
+                title: Text('${item['title']}'),
+                subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${item['description']}'),
+                      if (item['created_at'] != null)
+                        Text(_date('${item['created_at']}'),
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall),
+                    ]),
+                onTap: item['target'] == null
+                    ? null
+                    : () {
+                        if (widget.preview) Navigator.pop(context);
+                        openCommunicationItem(item);
+                      }),
+        ]));
+  }
+
+  SafeArea _buildPageSafeArea(bool arabic) {
+    return SafeArea(
+    top: false,
+    child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          TextButton(
+              onPressed: page > 1 && !busy
+                  ? () {
+                      setState(() {
+                        page--;
+                        items = null;
+                      });
+                      load();
+                    }
+                  : null,
+              child: Text(arabic ? 'السابق' : 'Previous')),
+          Text('$page / $lastPage'),
+          TextButton(
+              onPressed: page < lastPage && !busy
+                  ? () {
+                      setState(() {
+                        page++;
+                        items = null;
+                      });
+                      load();
+                    }
+                  : null,
+              child: Text(arabic ? 'التالي' : 'Next')),
+        ]));
   }
 
   String _date(String raw) {

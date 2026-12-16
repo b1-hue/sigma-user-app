@@ -117,144 +117,17 @@ class SignUpWidgetState extends State<SignUpWidget> {
               const SizedBox(
                 height: Dimensions.paddingSizeExtraSmall,
               ),
-              Container(
-                  margin: const EdgeInsets.only(
-                      left: Dimensions.marginSizeDefault,
-                      right: Dimensions.marginSizeDefault),
-                  child: CustomTextFieldWidget(
-                      hintText: getTranslated('first_name', context),
-                      labelText: getTranslated('first_name', context),
-                      labelTextStyle: textRegular.copyWith(
-                          fontSize: Dimensions.fontSizeDefault,
-                          color: Theme.of(context).textTheme.bodyLarge!.color),
-                      inputType: TextInputType.name,
-                      required: true,
-                      focusNode: _fNameFocus,
-                      nextFocus: _lNameFocus,
-                      prefixIcon: Images.username,
-                      capitalization: TextCapitalization.words,
-                      controller: _firstNameController,
-                      validator: (value) => ValidateCheck.validateEmptyText(
-                          value, "first_name_field_is_required"))),
+              _buildFirstNameContainer(context),
 
-              Container(
-                  margin: const EdgeInsets.only(
-                      left: Dimensions.marginSizeDefault,
-                      right: Dimensions.marginSizeDefault,
-                      top: Dimensions.marginSizeSmall),
-                  child: CustomTextFieldWidget(
-                      hintText: getTranslated('last_name', context),
-                      labelText: getTranslated('last_name', context),
-                      labelTextStyle: textRegular.copyWith(
-                          fontSize: Dimensions.fontSizeDefault,
-                          color: Theme.of(context).textTheme.bodyLarge!.color),
-                      focusNode: _lNameFocus,
-                      prefixIcon: Images.username,
-                      nextFocus: _emailFocus,
-                      required: true,
-                      capitalization: TextCapitalization.words,
-                      controller: _lastNameController,
-                      validator: (value) => ValidateCheck.validateEmptyText(
-                          value, "last_name_field_is_required"))),
+              _buildLastNameContainer(context),
 
-              Container(
-                  margin: const EdgeInsets.only(
-                      left: Dimensions.marginSizeDefault,
-                      right: Dimensions.marginSizeDefault,
-                      top: Dimensions.marginSizeSmall),
-                  child: CustomTextFieldWidget(
-                      hintText: getTranslated('enter_your_email', context),
-                      labelText: getTranslated('enter_your_email', context),
-                      labelTextStyle: textRegular.copyWith(
-                          fontSize: Dimensions.fontSizeDefault,
-                          color: Theme.of(context).textTheme.bodyLarge!.color),
-                      focusNode: _emailFocus,
-                      nextFocus: _phoneFocus,
-                      required: true,
-                      inputType: TextInputType.emailAddress,
-                      controller: _emailController,
-                      prefixIcon: Images.email,
-                      validator: (value) =>
-                          ValidateCheck.validateEmail(value))),
+              _buildEnterYourEmailContainer(context),
 
-              Container(
-                  margin: const EdgeInsets.only(
-                      left: Dimensions.marginSizeDefault,
-                      right: Dimensions.marginSizeDefault,
-                      top: Dimensions.marginSizeSmall),
-                  child: CustomTextFieldWidget(
-                      hintText: getTranslated('enter_mobile_number', context),
-                      labelText: getTranslated('enter_mobile_number', context),
-                      labelTextStyle: textRegular.copyWith(
-                          fontSize: Dimensions.fontSizeDefault,
-                          color: Theme.of(context).textTheme.bodyLarge!.color),
-                      controller: _phoneController,
-                      focusNode: _phoneFocus,
-                      nextFocus: _passwordFocus,
-                      required: true,
-                      showCodePicker: false,
-                      countryDialCode: '+20',
-                      isAmount: true,
-                      inputFormatters: EgyptPhoneHelper.inputFormatters,
-                      validator: (value) {
-                        if ((value ?? '').trim().isEmpty) {
-                          return getTranslated(
-                              'phone_must_be_required', context);
-                        }
-                        return EgyptPhoneHelper.isValidLocal(value!)
-                            ? null
-                            : getTranslated(
-                                'enter_valid_phone_number', context);
-                      },
-                      inputAction: TextInputAction.next,
-                      inputType: TextInputType.phone)),
+              _buildEnterMobileNumberContainer(context),
 
-              Container(
-                  margin: const EdgeInsets.only(
-                      left: Dimensions.marginSizeDefault,
-                      right: Dimensions.marginSizeDefault,
-                      top: Dimensions.marginSizeSmall),
-                  child: CustomTextFieldWidget(
-                      hintText:
-                          getTranslated('minimum_password_length', context),
-                      labelText: getTranslated('password', context),
-                      labelTextStyle: textRegular.copyWith(
-                          fontSize: Dimensions.fontSizeDefault,
-                          color: Theme.of(context).textTheme.bodyLarge!.color),
-                      controller: _passwordController,
-                      focusNode: _passwordFocus,
-                      isPassword: true,
-                      required: true,
-                      nextFocus: _confirmPasswordFocus,
-                      inputAction: TextInputAction.next,
-                      validator: (value) => ValidateCheck.validatePassword(
-                          value, "password_must_be_required"),
-                      prefixIcon: Images.pass)),
+              _buildMinimumPasswordLengthContainer(context),
 
-              Hero(
-                  tag: 'user',
-                  child: Container(
-                      margin: const EdgeInsets.only(
-                          left: Dimensions.marginSizeDefault,
-                          right: Dimensions.marginSizeDefault,
-                          top: Dimensions.marginSizeSmall),
-                      child: CustomTextFieldWidget(
-                          isPassword: true,
-                          required: true,
-                          hintText: getTranslated('re_enter_password', context),
-                          labelText:
-                              getTranslated('re_enter_password', context),
-                          labelTextStyle: textRegular.copyWith(
-                              fontSize: Dimensions.fontSizeDefault,
-                              color:
-                                  Theme.of(context).textTheme.bodyLarge!.color),
-                          controller: _confirmPasswordController,
-                          focusNode: _confirmPasswordFocus,
-                          inputAction: TextInputAction.done,
-                          validator: (value) =>
-                              ValidateCheck.validateConfirmPassword(
-                                  value, _passwordController.text.trim()),
-                          prefixIcon: Images.pass))),
+              _buildReEnterPasswordHero(context),
 
               const SizedBox(height: Dimensions.paddingSizeDefault),
               const ConditionCheckBox(),
@@ -312,39 +185,194 @@ class SignUpWidgetState extends State<SignUpWidget> {
 
               authProvider.isLoading
                   ? const SizedBox()
-                  : Center(
-                      child: Padding(
-                      padding: const EdgeInsets.only(
-                          bottom: Dimensions.paddingSizeExtraLarge),
-                      child: InkWell(
-                        onTap: () {
-                          authProvider.getGuestIdUrl();
-                          Navigator.pop(context);
-                        },
-                        child: Column(children: [
-                          Text(getTranslated('already_have_account', context)!,
-                              style: titleRegular.copyWith(
-                                  fontSize: Dimensions.fontSizeDefault)),
-                          Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                Text(getTranslated('sign_in', context)!,
-                                    style: titilliumRegular.copyWith(
-                                      fontSize: Dimensions.fontSizeDefault,
-                                      color: Theme.of(context).primaryColor,
-                                    )),
-                                Icon(Icons.arrow_forward,
-                                    size: Dimensions.iconSizeExtraSmall,
-                                    color: Theme.of(context).primaryColor)
-                              ]),
-                        ]),
-                      ),
-                    )),
+                  : _buildAlreadyHaveAccountCenter(authProvider, context),
             ]),
           );
         });
       }),
     ]);
+  }
+
+  Container _buildFirstNameContainer(BuildContext context) {
+    return Container(
+    margin: const EdgeInsets.only(
+        left: Dimensions.marginSizeDefault,
+        right: Dimensions.marginSizeDefault),
+    child: CustomTextFieldWidget(
+        hintText: getTranslated('first_name', context),
+        labelText: getTranslated('first_name', context),
+        labelTextStyle: textRegular.copyWith(
+            fontSize: Dimensions.fontSizeDefault,
+            color: Theme.of(context).textTheme.bodyLarge!.color),
+        inputType: TextInputType.name,
+        required: true,
+        focusNode: _fNameFocus,
+        nextFocus: _lNameFocus,
+        prefixIcon: Images.username,
+        capitalization: TextCapitalization.words,
+        controller: _firstNameController,
+        validator: (value) => ValidateCheck.validateEmptyText(
+            value, "first_name_field_is_required")));
+  }
+
+  Container _buildLastNameContainer(BuildContext context) {
+    return Container(
+    margin: const EdgeInsets.only(
+        left: Dimensions.marginSizeDefault,
+        right: Dimensions.marginSizeDefault,
+        top: Dimensions.marginSizeSmall),
+    child: CustomTextFieldWidget(
+        hintText: getTranslated('last_name', context),
+        labelText: getTranslated('last_name', context),
+        labelTextStyle: textRegular.copyWith(
+            fontSize: Dimensions.fontSizeDefault,
+            color: Theme.of(context).textTheme.bodyLarge!.color),
+        focusNode: _lNameFocus,
+        prefixIcon: Images.username,
+        nextFocus: _emailFocus,
+        required: true,
+        capitalization: TextCapitalization.words,
+        controller: _lastNameController,
+        validator: (value) => ValidateCheck.validateEmptyText(
+            value, "last_name_field_is_required")));
+  }
+
+  Container _buildEnterYourEmailContainer(BuildContext context) {
+    return Container(
+    margin: const EdgeInsets.only(
+        left: Dimensions.marginSizeDefault,
+        right: Dimensions.marginSizeDefault,
+        top: Dimensions.marginSizeSmall),
+    child: CustomTextFieldWidget(
+        hintText: getTranslated('enter_your_email', context),
+        labelText: getTranslated('enter_your_email', context),
+        labelTextStyle: textRegular.copyWith(
+            fontSize: Dimensions.fontSizeDefault,
+            color: Theme.of(context).textTheme.bodyLarge!.color),
+        focusNode: _emailFocus,
+        nextFocus: _phoneFocus,
+        required: true,
+        inputType: TextInputType.emailAddress,
+        controller: _emailController,
+        prefixIcon: Images.email,
+        validator: (value) =>
+            ValidateCheck.validateEmail(value)));
+  }
+
+  Container _buildEnterMobileNumberContainer(BuildContext context) {
+    return Container(
+    margin: const EdgeInsets.only(
+        left: Dimensions.marginSizeDefault,
+        right: Dimensions.marginSizeDefault,
+        top: Dimensions.marginSizeSmall),
+    child: CustomTextFieldWidget(
+        hintText: getTranslated('enter_mobile_number', context),
+        labelText: getTranslated('enter_mobile_number', context),
+        labelTextStyle: textRegular.copyWith(
+            fontSize: Dimensions.fontSizeDefault,
+            color: Theme.of(context).textTheme.bodyLarge!.color),
+        controller: _phoneController,
+        focusNode: _phoneFocus,
+        nextFocus: _passwordFocus,
+        required: true,
+        showCodePicker: false,
+        countryDialCode: '+20',
+        isAmount: true,
+        inputFormatters: EgyptPhoneHelper.inputFormatters,
+        validator: (value) {
+          if ((value ?? '').trim().isEmpty) {
+            return getTranslated(
+                'phone_must_be_required', context);
+          }
+          return EgyptPhoneHelper.isValidLocal(value!)
+              ? null
+              : getTranslated(
+                  'enter_valid_phone_number', context);
+        },
+        inputAction: TextInputAction.next,
+        inputType: TextInputType.phone));
+  }
+
+  Container _buildMinimumPasswordLengthContainer(BuildContext context) {
+    return Container(
+    margin: const EdgeInsets.only(
+        left: Dimensions.marginSizeDefault,
+        right: Dimensions.marginSizeDefault,
+        top: Dimensions.marginSizeSmall),
+    child: CustomTextFieldWidget(
+        hintText:
+            getTranslated('minimum_password_length', context),
+        labelText: getTranslated('password', context),
+        labelTextStyle: textRegular.copyWith(
+            fontSize: Dimensions.fontSizeDefault,
+            color: Theme.of(context).textTheme.bodyLarge!.color),
+        controller: _passwordController,
+        focusNode: _passwordFocus,
+        isPassword: true,
+        required: true,
+        nextFocus: _confirmPasswordFocus,
+        inputAction: TextInputAction.next,
+        validator: (value) => ValidateCheck.validatePassword(
+            value, "password_must_be_required"),
+        prefixIcon: Images.pass));
+  }
+
+  Hero _buildReEnterPasswordHero(BuildContext context) {
+    return Hero(
+    tag: 'user',
+    child: Container(
+        margin: const EdgeInsets.only(
+            left: Dimensions.marginSizeDefault,
+            right: Dimensions.marginSizeDefault,
+            top: Dimensions.marginSizeSmall),
+        child: CustomTextFieldWidget(
+            isPassword: true,
+            required: true,
+            hintText: getTranslated('re_enter_password', context),
+            labelText:
+                getTranslated('re_enter_password', context),
+            labelTextStyle: textRegular.copyWith(
+                fontSize: Dimensions.fontSizeDefault,
+                color:
+                    Theme.of(context).textTheme.bodyLarge!.color),
+            controller: _confirmPasswordController,
+            focusNode: _confirmPasswordFocus,
+            inputAction: TextInputAction.done,
+            validator: (value) =>
+                ValidateCheck.validateConfirmPassword(
+                    value, _passwordController.text.trim()),
+            prefixIcon: Images.pass)));
+  }
+
+  Center _buildAlreadyHaveAccountCenter(AuthController authProvider, BuildContext context) {
+    return Center(
+      child: Padding(
+      padding: const EdgeInsets.only(
+          bottom: Dimensions.paddingSizeExtraLarge),
+      child: InkWell(
+        onTap: () {
+          authProvider.getGuestIdUrl();
+          Navigator.pop(context);
+        },
+        child: Column(children: [
+          Text(getTranslated('already_have_account', context)!,
+              style: titleRegular.copyWith(
+                  fontSize: Dimensions.fontSizeDefault)),
+          Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Text(getTranslated('sign_in', context)!,
+                    style: titilliumRegular.copyWith(
+                      fontSize: Dimensions.fontSizeDefault,
+                      color: Theme.of(context).primaryColor,
+                    )),
+                Icon(Icons.arrow_forward,
+                    size: Dimensions.iconSizeExtraSmall,
+                    color: Theme.of(context).primaryColor)
+              ]),
+        ]),
+      ),
+    ));
   }
 }

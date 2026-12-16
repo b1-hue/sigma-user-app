@@ -52,40 +52,44 @@ class _NotificationScreenState extends State<NotificationScreen> {
         }
       }),
 
-      body: Provider.of<AuthController>(context, listen: false).isLoggedIn() ? Consumer<NotificationController>(
-        builder: (context, notificationController, child) {
-          return notificationController.notificationModel != null ?
-          (notificationController.notificationModel!.notification != null &&
-              notificationController.notificationModel!.notification!.isNotEmpty) ?
-          RefreshIndicator(
-            onRefresh: () async => await notificationController.getNotificationList(1),
-            child: PaginatedListView(
-              scrollController: scrollController,
-              onPaginate: (int? offset) => notificationController.getNotificationList(offset ?? 1),
-              totalSize: notificationController.notificationModel?.totalSize,
-              offset:  notificationController.notificationModel?.offset,
-              itemView: Flexible(child: ListView.separated(
-                controller: scrollController,
-                itemCount: notificationController.notificationModel!.notification!.length,
-                itemBuilder: (context, index) =>
-                    NotificationItemWidget(
-                      notificationItem: notificationController.notificationModel!.notification![index],
-                      index: index,
-                    ),
-                separatorBuilder: (BuildContext context, int index) => const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-              )),
-            ),
-          ) : const NoInternetOrDataScreenWidget(
-            isNoInternet: false,
-            message: 'no_notification', icon: Images.noNotification
-          ) : const NotificationShimmerWidget();
-        }
-      ) : NotLoggedInWidget(
+      body: Provider.of<AuthController>(context, listen: false).isLoggedIn() ? _buildNoNotificationConsumer() : NotLoggedInWidget(
         fromPage: RouterHelper.notificationScreen,
           onLoginSuccess: (){
             RouterHelper.getNotificationRoute(action: RouteAction.pushReplacement);
           }
       ),
+    );
+  }
+
+  Consumer<NotificationController> _buildNoNotificationConsumer() {
+    return Consumer<NotificationController>(
+      builder: (context, notificationController, child) {
+        return notificationController.notificationModel != null ?
+        (notificationController.notificationModel!.notification != null &&
+            notificationController.notificationModel!.notification!.isNotEmpty) ?
+        RefreshIndicator(
+          onRefresh: () async => await notificationController.getNotificationList(1),
+          child: PaginatedListView(
+            scrollController: scrollController,
+            onPaginate: (int? offset) => notificationController.getNotificationList(offset ?? 1),
+            totalSize: notificationController.notificationModel?.totalSize,
+            offset:  notificationController.notificationModel?.offset,
+            itemView: Flexible(child: ListView.separated(
+              controller: scrollController,
+              itemCount: notificationController.notificationModel!.notification!.length,
+              itemBuilder: (context, index) =>
+                  NotificationItemWidget(
+                    notificationItem: notificationController.notificationModel!.notification![index],
+                    index: index,
+                  ),
+              separatorBuilder: (BuildContext context, int index) => const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+            )),
+          ),
+        ) : const NoInternetOrDataScreenWidget(
+          isNoInternet: false,
+          message: 'no_notification', icon: Images.noNotification
+        ) : const NotificationShimmerWidget();
+      }
     );
   }
 }

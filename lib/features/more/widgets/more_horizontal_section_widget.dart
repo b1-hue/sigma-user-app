@@ -44,17 +44,21 @@ class MoreHorizontalSection extends StatelessWidget {
     ];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Row(
-        children: items
-            .take(4)
-            .map((item) => Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: _QuickCard(item: item),
-                  ),
-                ))
-            .toList(),
-      ),
+      child: _buildItemsRow(items),
+    );
+  }
+
+  Row _buildItemsRow(List<_QuickItem> items) {
+    return Row(
+      children: items
+          .take(4)
+          .map((item) => Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: _QuickCard(item: item),
+                ),
+              ))
+          .toList(),
     );
   }
 }
@@ -88,44 +92,48 @@ class _QuickCard extends StatelessWidget {
               ),
             ),
             child:
-                Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Stack(clipBehavior: Clip.none, children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color:
-                        Theme.of(context).primaryColor.withValues(alpha: .10),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(item.icon,
-                      color: Theme.of(context).primaryColor, size: 21),
-                ),
-                if (item.badge > 0)
-                  Positioned(
-                    top: -6,
-                    right: -7,
-                    child: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: const BoxDecoration(
-                          color: Color(0xFFFF4D5E), shape: BoxShape.circle),
-                      child: Text('${item.badge}',
-                          style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 9,
-                              fontWeight: FontWeight.w800)),
-                    ),
-                  ),
-              ]),
-              const SizedBox(height: 7),
-              Text(item.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                      fontSize: 11, fontWeight: FontWeight.w700)),
-            ]),
+                _buildIconColumn(context),
           ),
         ),
       );
+
+  Column _buildIconColumn(BuildContext context) {
+    return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+      Stack(clipBehavior: Clip.none, children: [
+        Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color:
+                Theme.of(context).primaryColor.withValues(alpha: .10),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(item.icon,
+              color: Theme.of(context).primaryColor, size: 21),
+        ),
+        if (item.badge > 0)
+          Positioned(
+            top: -6,
+            right: -7,
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: const BoxDecoration(
+                  color: Color(0xFFFF4D5E), shape: BoxShape.circle),
+              child: Text('${item.badge}',
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w800)),
+            ),
+          ),
+      ]),
+      const SizedBox(height: 7),
+      Text(item.label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+              fontSize: 11, fontWeight: FontWeight.w700)),
+    ]);
+  }
 }

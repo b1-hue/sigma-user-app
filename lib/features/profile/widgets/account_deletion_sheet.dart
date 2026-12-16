@@ -153,93 +153,109 @@ class _DeleteAccountBottomSheetState extends State<DeleteAccountBottomSheet> {
         child: SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
           24, 24, 24, 24 + MediaQuery.viewInsetsOf(context).bottom),
-      child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(ar ? 'حذف الحساب' : 'Delete account',
-                style: Theme.of(context).textTheme.headlineSmall),
-            const SizedBox(height: 6),
-            Text(ar ? 'الخطوة $_stage من 3' : 'Step $_stage of 3',
-                style: Theme.of(context).textTheme.bodySmall),
-            const SizedBox(height: 16),
-            if (_stage == 2) ...[
-              TextField(
-                controller: _reason,
-                minLines: 4,
-                maxLines: 8,
-                maxLength: 5000,
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                  labelText: ar
-                      ? 'سبب حذف الحساب (150 حرفًا على الأقل)'
-                      : 'Why are you deleting the account? (150 characters at least)',
-                  alignLabelWithHint: true,
-                  helperText: reasonLength < _minReason
-                      ? (ar
-                          ? 'باقي ${_minReason - reasonLength} حرف'
-                          : '${_minReason - reasonLength} more characters')
-                      : null,
-                ),
-              ),
-            ] else ...[
-              TextField(
-                controller: _password,
-                obscureText: _hidden,
-                maxLength: 128,
-                autofillHints: const [AutofillHints.password],
-                onChanged: (_) => setState(() {}),
-                onSubmitted: (_) => _submit(),
-                decoration: InputDecoration(
-                  labelText: ar ? 'كلمة المرور الحالية' : 'Current password',
-                  counterText: '',
-                  suffixIcon: IconButton(
-                    tooltip: ar ? 'إظهار كلمة المرور' : 'Show password',
-                    icon: Icon(_hidden
-                        ? Icons.visibility_outlined
-                        : Icons.visibility_off_outlined),
-                    onPressed: () => setState(() => _hidden = !_hidden),
-                  ),
-                ),
-              ),
-              if (_stage == 3)
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  value: _confirmed,
-                  onChanged: (v) => setState(() => _confirmed = v ?? false),
-                  title: Text(ar
-                      ? 'أؤكد إغلاق حسابي وتسجيل الخروج.'
-                      : 'I confirm closing my account and signing out.'),
-                ),
-            ],
-            if (_error != null)
-              Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Semantics(
-                      liveRegion: true,
-                      child: Text(_error!, style: TextStyle(color: error)))),
-            const SizedBox(height: 20),
-            FilledButton(
-                onPressed: _canContinue ? _submit : null,
-                style: _stage == 3
-                    ? FilledButton.styleFrom(
-                        backgroundColor: error,
-                        foregroundColor: Theme.of(context).colorScheme.onError)
-                    : null,
-                child: _busy
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white))
-                    : Text(_stage == 3
-                        ? (ar ? 'حذف الحساب' : 'Delete account')
-                        : (ar ? 'متابعة' : 'Continue'))),
-            TextButton(
-                onPressed: _busy ? null : () => Navigator.pop(context),
-                child: Text(ar ? 'إلغاء' : 'Cancel')),
-          ]),
+      child: _buildBusyColumn(ar, context, reasonLength, error),
     )));
+  }
+
+  Column _buildBusyColumn(bool ar, BuildContext context, int reasonLength, Color error) {
+    return Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(ar ? 'حذف الحساب' : 'Delete account',
+          style: Theme.of(context).textTheme.headlineSmall),
+      const SizedBox(height: 6),
+      Text(ar ? 'الخطوة $_stage من 3' : 'Step $_stage of 3',
+          style: Theme.of(context).textTheme.bodySmall),
+      const SizedBox(height: 16),
+      if (_stage == 2) ...[
+        _buildReasonLengthTextField(ar, reasonLength),
+      ] else ...[
+        _buildVisibilityOutlinedTextField(ar),
+        if (_stage == 3)
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            value: _confirmed,
+            onChanged: (v) => setState(() => _confirmed = v ?? false),
+            title: Text(ar
+                ? 'أؤكد إغلاق حسابي وتسجيل الخروج.'
+                : 'I confirm closing my account and signing out.'),
+          ),
+      ],
+      if (_error != null)
+        Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Semantics(
+                liveRegion: true,
+                child: Text(_error!, style: TextStyle(color: error)))),
+      const SizedBox(height: 20),
+      _buildCanContinueFilledButton(error, context, ar),
+      TextButton(
+          onPressed: _busy ? null : () => Navigator.pop(context),
+          child: Text(ar ? 'إلغاء' : 'Cancel')),
+    ]);
+  }
+
+  TextField _buildReasonLengthTextField(bool ar, int reasonLength) {
+    return TextField(
+      controller: _reason,
+      minLines: 4,
+      maxLines: 8,
+      maxLength: 5000,
+      onChanged: (_) => setState(() {}),
+      decoration: InputDecoration(
+        labelText: ar
+            ? 'سبب حذف الحساب (150 حرفًا على الأقل)'
+            : 'Why are you deleting the account? (150 characters at least)',
+        alignLabelWithHint: true,
+        helperText: reasonLength < _minReason
+            ? (ar
+                ? 'باقي ${_minReason - reasonLength} حرف'
+                : '${_minReason - reasonLength} more characters')
+            : null,
+      ),
+    );
+  }
+
+  TextField _buildVisibilityOutlinedTextField(bool ar) {
+    return TextField(
+      controller: _password,
+      obscureText: _hidden,
+      maxLength: 128,
+      autofillHints: const [AutofillHints.password],
+      onChanged: (_) => setState(() {}),
+      onSubmitted: (_) => _submit(),
+      decoration: InputDecoration(
+        labelText: ar ? 'كلمة المرور الحالية' : 'Current password',
+        counterText: '',
+        suffixIcon: IconButton(
+          tooltip: ar ? 'إظهار كلمة المرور' : 'Show password',
+          icon: Icon(_hidden
+              ? Icons.visibility_outlined
+              : Icons.visibility_off_outlined),
+          onPressed: () => setState(() => _hidden = !_hidden),
+        ),
+      ),
+    );
+  }
+
+  FilledButton _buildCanContinueFilledButton(Color error, BuildContext context, bool ar) {
+    return FilledButton(
+    onPressed: _canContinue ? _submit : null,
+    style: _stage == 3
+        ? FilledButton.styleFrom(
+            backgroundColor: error,
+            foregroundColor: Theme.of(context).colorScheme.onError)
+        : null,
+    child: _busy
+        ? const SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(
+                strokeWidth: 2, color: Colors.white))
+        : Text(_stage == 3
+            ? (ar ? 'حذف الحساب' : 'Delete account')
+            : (ar ? 'متابعة' : 'Continue')));
   }
 }

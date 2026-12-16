@@ -54,115 +54,11 @@ class SocialLoginWidgetState extends State<SocialLoginWidget> {
 
     return Consumer<AuthController>(builder: (context, authProvider, _) {
       if (socialLoginList.length == 1) {
-        return Row(children: [
-          if (socialLoginConfig?.google == 1)
-            Expanded(
-                child: InkWell(
-                  onTap: () => googleLogin(context, widget.fromPage, widget.onLoginSuccess),
-                  child: SocialLoginButtonWidget(
-                    text: getTranslated('continue_with_google', context)!,
-                    image: Images.google,
-                  ),
-                )),
-           if (socialLoginConfig?.facebook == 1)
-            Expanded(
-              child: InkWell(
-                onTap: () => facebookLogin(context, widget.fromPage, widget.onLoginSuccess),
-                child: SocialLoginButtonWidget(
-                  text: getTranslated('continue_with_facebook', context)!,
-                  image: Images.facebook,
-                ),
-              ),),
-
-            if(socialLoginConfig?.apple == 1 && defaultTargetPlatform == TargetPlatform.iOS)
-              Expanded(
-                child: InkWell(
-                  onTap: () => appleLogin(context, widget.fromPage, widget.onLoginSuccess),
-                  child: SocialLoginButtonWidget(
-                    text: getTranslated('continue_with_apple', context)!,
-                    image: Images.appleLogo,
-                    color: Theme.of(context).textTheme.bodyMedium?.color,
-                  ),
-                ),
-              ),
-          ]);
+        return _buildContinueWithGoogleRow(socialLoginConfig, context);
         } else if(socialLoginList.length == 2){
-          return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-
-            if(socialLoginConfig?.google == 1)...[
-              Expanded(child: InkWell(
-                onTap: () => googleLogin(context, widget.fromPage, widget.onLoginSuccess),
-                child: SocialLoginButtonWidget(
-                  text: getTranslated('google', context)!,
-                  image: Images.google,
-                ),
-
-              )),
-              const SizedBox(width: Dimensions.paddingSizeDefault),
-            ],
-
-
-            if(socialLoginConfig?.facebook == 1)...[
-
-              Expanded(child: InkWell(
-                onTap: () => facebookLogin(context, widget.fromPage, widget.onLoginSuccess),
-                child: SocialLoginButtonWidget(
-                  text: getTranslated('facebook', context)!,
-                  image: Images.facebook,
-                ),
-              )),
-              socialLoginConfig?.apple == 1 ? const SizedBox(width: Dimensions.paddingSizeDefault)
-                  : const SizedBox.shrink(),
-            ],
-
-            if(socialLoginConfig?.apple == 1 && defaultTargetPlatform == TargetPlatform.iOS)...[
-              Expanded(
-                child: InkWell(
-                  onTap: () => appleLogin(context, widget.fromPage, widget.onLoginSuccess),
-                  child: SocialLoginButtonWidget(
-                    text: getTranslated('continue_with_apple', context)!,
-                    image: Images.appleLogo,
-                    color: Theme.of(context).textTheme.bodyMedium?.color,
-                  ),
-                ),
-              ),
-            ],
-
-          ]);
+          return _buildGoogleRow(socialLoginConfig, context);
         }   else if(socialLoginList.length == 3){
-        return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          if (socialLoginConfig?.google == 1) ...[
-            InkWell(
-              onTap: () => googleLogin(context, widget.fromPage, widget.onLoginSuccess),
-              child: const SocialLoginButtonWidget(
-                image: Images.google,
-                padding: EdgeInsets.all(Dimensions.paddingSizeSmall),
-              ),
-            ),
-            const SizedBox(width: Dimensions.paddingSizeLarge),
-          ],
-          if (socialLoginConfig?.facebook == 1) ...[
-            InkWell(
-              onTap: () => facebookLogin(context, widget.fromPage, widget.onLoginSuccess),
-              child: const SocialLoginButtonWidget(
-                image: Images.facebook,
-                padding: EdgeInsets.all(Dimensions.paddingSizeSmall),
-              ),
-            ),
-            const SizedBox(width: Dimensions.paddingSizeLarge),
-          ],
-          if (socialLoginConfig?.apple == 1 &&
-              defaultTargetPlatform == TargetPlatform.iOS) ...[
-            InkWell(
-              onTap: () => appleLogin(context, widget.fromPage, widget.onLoginSuccess),
-              child: SocialLoginButtonWidget(
-                image: Images.appleLogo,
-                color: Theme.of(context).textTheme.bodyMedium?.color,
-                padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-              ),
-            ),
-          ],
-        ]);
+        return _buildFromPageRow(socialLoginConfig, context);
       } else {
         return Container(
           height: 50,
@@ -172,6 +68,126 @@ class SocialLoginWidgetState extends State<SocialLoginWidget> {
       }
     });
 
+  }
+
+  Row _buildContinueWithGoogleRow(SocialMediaLoginOptions? socialLoginConfig, BuildContext context) {
+    return Row(children: [
+    if (socialLoginConfig?.google == 1)
+      Expanded(
+          child: InkWell(
+            onTap: () => googleLogin(context, widget.fromPage, widget.onLoginSuccess),
+            child: SocialLoginButtonWidget(
+              text: getTranslated('continue_with_google', context)!,
+              image: Images.google,
+            ),
+          )),
+     if (socialLoginConfig?.facebook == 1)
+      Expanded(
+        child: InkWell(
+          onTap: () => facebookLogin(context, widget.fromPage, widget.onLoginSuccess),
+          child: SocialLoginButtonWidget(
+            text: getTranslated('continue_with_facebook', context)!,
+            image: Images.facebook,
+          ),
+        ),),
+
+      if(socialLoginConfig?.apple == 1 && defaultTargetPlatform == TargetPlatform.iOS)
+        Expanded(
+          child: InkWell(
+            onTap: () => appleLogin(context, widget.fromPage, widget.onLoginSuccess),
+            child: SocialLoginButtonWidget(
+              text: getTranslated('continue_with_apple', context)!,
+              image: Images.appleLogo,
+              color: Theme.of(context).textTheme.bodyMedium?.color,
+            ),
+          ),
+        ),
+    ]);
+  }
+
+  Row _buildGoogleRow(SocialMediaLoginOptions? socialLoginConfig, BuildContext context) {
+    return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+
+      if(socialLoginConfig?.google == 1)...[
+        Expanded(child: InkWell(
+          onTap: () => googleLogin(context, widget.fromPage, widget.onLoginSuccess),
+          child: SocialLoginButtonWidget(
+            text: getTranslated('google', context)!,
+            image: Images.google,
+          ),
+
+        )),
+        const SizedBox(width: Dimensions.paddingSizeDefault),
+      ],
+
+
+      if(socialLoginConfig?.facebook == 1)...[
+
+        Expanded(child: InkWell(
+          onTap: () => facebookLogin(context, widget.fromPage, widget.onLoginSuccess),
+          child: SocialLoginButtonWidget(
+            text: getTranslated('facebook', context)!,
+            image: Images.facebook,
+          ),
+        )),
+        socialLoginConfig?.apple == 1 ? const SizedBox(width: Dimensions.paddingSizeDefault)
+            : const SizedBox.shrink(),
+      ],
+
+      if(socialLoginConfig?.apple == 1 && defaultTargetPlatform == TargetPlatform.iOS)...[
+        _buildContinueWithAppleExpanded(context),
+      ],
+
+    ]);
+  }
+
+  Expanded _buildContinueWithAppleExpanded(BuildContext context) {
+    return Expanded(
+      child: InkWell(
+        onTap: () => appleLogin(context, widget.fromPage, widget.onLoginSuccess),
+        child: SocialLoginButtonWidget(
+          text: getTranslated('continue_with_apple', context)!,
+          image: Images.appleLogo,
+          color: Theme.of(context).textTheme.bodyMedium?.color,
+        ),
+      ),
+    );
+  }
+
+  Row _buildFromPageRow(SocialMediaLoginOptions? socialLoginConfig, BuildContext context) {
+    return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+      if (socialLoginConfig?.google == 1) ...[
+        InkWell(
+          onTap: () => googleLogin(context, widget.fromPage, widget.onLoginSuccess),
+          child: const SocialLoginButtonWidget(
+            image: Images.google,
+            padding: EdgeInsets.all(Dimensions.paddingSizeSmall),
+          ),
+        ),
+        const SizedBox(width: Dimensions.paddingSizeLarge),
+      ],
+      if (socialLoginConfig?.facebook == 1) ...[
+        InkWell(
+          onTap: () => facebookLogin(context, widget.fromPage, widget.onLoginSuccess),
+          child: const SocialLoginButtonWidget(
+            image: Images.facebook,
+            padding: EdgeInsets.all(Dimensions.paddingSizeSmall),
+          ),
+        ),
+        const SizedBox(width: Dimensions.paddingSizeLarge),
+      ],
+      if (socialLoginConfig?.apple == 1 &&
+          defaultTargetPlatform == TargetPlatform.iOS) ...[
+        InkWell(
+          onTap: () => appleLogin(context, widget.fromPage, widget.onLoginSuccess),
+          child: SocialLoginButtonWidget(
+            image: Images.appleLogo,
+            color: Theme.of(context).textTheme.bodyMedium?.color,
+            padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+          ),
+        ),
+      ],
+    ]);
   }
 
 }

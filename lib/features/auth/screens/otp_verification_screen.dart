@@ -105,79 +105,18 @@ class _VerificationScreenState extends State<VerificationScreen> {
 
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
-                        child: RichText(
-                          textAlign: TextAlign.center,
-                          text: TextSpan(children: [
-
-                            TextSpan(
-                              text: getTranslated('we\'ve_sent_verification_code', context),
-                              style: titilliumRegular.copyWith(
-                                color: Theme.of(context).hintColor,
-                                fontSize: Dimensions.fontSizeDefault,
-                              ),
-                            ),
-
-                            TextSpan(
-                              text: " ${widget.userInput} ",
-                              style: titilliumRegular.copyWith(
-                                color: Theme.of(context).textTheme.bodyMedium?.color,
-                                fontSize: Dimensions.fontSizeDefault,
-                              ),
-                            ),
-
-                          ]),
-                        ),
+                        child: _buildUserInputRichText(context),
                       ),
 
 
                       Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: 35),
-                        child: PinCodeTextField(
-                          length: 6,
-                          appContext: context,
-                          obscureText: false,
-                          showCursor: true,
-                          keyboardType: TextInputType.number,
-                          animationType: AnimationType.fade,
-                          pinTheme: PinTheme(
-                            shape: PinCodeFieldShape.box,
-                            fieldHeight: 45,
-                            fieldWidth: 45,
-                            borderWidth: 1,
-                            borderRadius: BorderRadius.circular(10),
-                            selectedColor: ColorHelper.darken(Theme.of(context).colorScheme.secondary, 0.2),
-                            selectedFillColor: Theme.of(context).cardColor,
-                            inactiveFillColor: Theme.of(context).cardColor,
-                            inactiveColor: ColorHelper.darken(Theme.of(context).colorScheme.secondary, 0.2),
-                            activeColor: ColorHelper.darken(Theme.of(context).colorScheme.secondary, 0.1),
-                            activeFillColor: Theme.of(context).cardColor,
-                          ),
-                          textStyle: titilliumBold.copyWith(fontSize: Dimensions.fontSizeExtraLarge, color: Theme.of(context).textTheme.bodyLarge?.color),
-                          animationDuration: const Duration(milliseconds: 300),
-                          backgroundColor: Colors.transparent,
-                          enableActiveFill: true,
-                          onChanged: authProvider.updateVerificationCode,
-                          beforeTextPaste: (text) {
-                            return true;
-                          },
-                        ),
+                        child: _buildAuthProviderPinCodeTextField(context, authProvider),
                       ),
 
 
                       if(widget.fromDigitalProduct)
                         Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
-                          child:  CustomButton(buttonText: getTranslated('verify', context),
-                              onTap: (){
-                                Provider.of<OrderDetailsController>(context, listen: false).verifyDigitalProductOtp(orderId: widget.orderId!,
-                                    otp: authProvider.verificationCode).then((value) {
-                                  if(value.response?.statusCode == 200) {
-                                    if(context.mounted) {
-                                      Navigator.of(context).pop();
-                                    }
-                                  }else {
-                                    if(context.mounted) {
-                                      showCustomSnackBarWidget(getTranslated('input_valid_otp', context), context, snackBarType: SnackBarType.warning);
-                                    }
-                                  }});})),
+                          child:  _buildVerifyCustomButton(context, authProvider)),
 
                       if(!widget.fromDigitalProduct)
                         Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
@@ -291,51 +230,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
 
 
                       if(_seconds! <= 0)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
-                        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                          Text(getTranslated('i_didnt_receive_the_code', context)!),
-
-                          authProvider.resendButtonLoading ? const SizedBox(height: 15, width: 15, child: CircularProgressIndicator(strokeWidth: 02,)) : InkWell(
-                            onTap: () async {
-                              if (widget.fromPage != FromPage.forgetPassword) {
-                                await authProvider.sendVerificationCode(
-                                  config,
-                                  SignUpModel(
-                                    phone: widget.userInput,
-                                    email: widget.userInput,
-                                  ),
-                                  type: isPhone ? 'phone' : 'email',
-                                  fromPage: FromPage.verification,
-                                  isResend: true
-                                );
-                                _startTimer();
-                              } else {
-                                _startTimer();
-                                await authProvider.forgetPassword(
-                                  config: config,
-                                  phoneOrEmail: widget.userInput ?? '',
-                                  type: isPhone ? 'phone' : 'email',
-                                  isResend: true
-                                ).then((value) {
-                                  if (value!.isSuccess && context.mounted) {
-                                    showCustomSnackBarWidget(getTranslated('resend_code_successful', context), context, snackBarType: SnackBarType.warning);
-                                  } else {
-                                    if(context.mounted){
-                                      showCustomSnackBarWidget(value.message!, context, snackBarType: SnackBarType.warning);
-                                    }
-                                  }
-                                });
-                              }
-                            },
-                            child: Padding(padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-                              child: Text(getTranslated('resend_code', context)??"",
-                              style: robotoBold.copyWith(color: Theme.of(context).primaryColor))
-                            )
-                          )
-                        ],
-                        ),
-                      ),
+                      _buildIDidntReceiveTheCodePadding(context, authProvider, config, isPhone),
 
                       if(_seconds! > 0)
                         Text('${getTranslated('resend_code', context)} ${getTranslated('after', context)} ${_seconds! > 0 ? '$minutesStr:${_seconds! % 60}' : ''} ${'Sec'}'),
@@ -353,6 +248,131 @@ class _VerificationScreenState extends State<VerificationScreen> {
             );
           }
       ),
+    );
+  }
+
+  RichText _buildUserInputRichText(BuildContext context) {
+    return RichText(
+      textAlign: TextAlign.center,
+      text: TextSpan(children: [
+
+        TextSpan(
+          text: getTranslated('we\'ve_sent_verification_code', context),
+          style: titilliumRegular.copyWith(
+            color: Theme.of(context).hintColor,
+            fontSize: Dimensions.fontSizeDefault,
+          ),
+        ),
+
+        TextSpan(
+          text: " ${widget.userInput} ",
+          style: titilliumRegular.copyWith(
+            color: Theme.of(context).textTheme.bodyMedium?.color,
+            fontSize: Dimensions.fontSizeDefault,
+          ),
+        ),
+
+      ]),
+    );
+  }
+
+  PinCodeTextField _buildAuthProviderPinCodeTextField(BuildContext context, AuthController authProvider) {
+    return PinCodeTextField(
+      length: 6,
+      appContext: context,
+      obscureText: false,
+      showCursor: true,
+      keyboardType: TextInputType.number,
+      animationType: AnimationType.fade,
+      pinTheme: PinTheme(
+        shape: PinCodeFieldShape.box,
+        fieldHeight: 45,
+        fieldWidth: 45,
+        borderWidth: 1,
+        borderRadius: BorderRadius.circular(10),
+        selectedColor: ColorHelper.darken(Theme.of(context).colorScheme.secondary, 0.2),
+        selectedFillColor: Theme.of(context).cardColor,
+        inactiveFillColor: Theme.of(context).cardColor,
+        inactiveColor: ColorHelper.darken(Theme.of(context).colorScheme.secondary, 0.2),
+        activeColor: ColorHelper.darken(Theme.of(context).colorScheme.secondary, 0.1),
+        activeFillColor: Theme.of(context).cardColor,
+      ),
+      textStyle: titilliumBold.copyWith(fontSize: Dimensions.fontSizeExtraLarge, color: Theme.of(context).textTheme.bodyLarge?.color),
+      animationDuration: const Duration(milliseconds: 300),
+      backgroundColor: Colors.transparent,
+      enableActiveFill: true,
+      onChanged: authProvider.updateVerificationCode,
+      beforeTextPaste: (text) {
+        return true;
+      },
+    );
+  }
+
+  CustomButton _buildVerifyCustomButton(BuildContext context, AuthController authProvider) {
+    return CustomButton(buttonText: getTranslated('verify', context),
+    onTap: (){
+      Provider.of<OrderDetailsController>(context, listen: false).verifyDigitalProductOtp(orderId: widget.orderId!,
+          otp: authProvider.verificationCode).then((value) {
+        if(value.response?.statusCode == 200) {
+          if(context.mounted) {
+            Navigator.of(context).pop();
+          }
+        }else {
+          if(context.mounted) {
+            showCustomSnackBarWidget(getTranslated('input_valid_otp', context), context, snackBarType: SnackBarType.warning);
+          }
+        }});});
+  }
+
+  Padding _buildIDidntReceiveTheCodePadding(BuildContext context, AuthController authProvider, ConfigModel config, bool isPhone) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
+      child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        Text(getTranslated('i_didnt_receive_the_code', context)!),
+
+        authProvider.resendButtonLoading ? const SizedBox(height: 15, width: 15, child: CircularProgressIndicator(strokeWidth: 02,)) : _buildResendCodeSuccessfulInkWell(authProvider, config, isPhone, context)
+      ],
+      ),
+    );
+  }
+
+  InkWell _buildResendCodeSuccessfulInkWell(AuthController authProvider, ConfigModel config, bool isPhone, BuildContext context) {
+    return InkWell(
+      onTap: () async {
+        if (widget.fromPage != FromPage.forgetPassword) {
+          await authProvider.sendVerificationCode(
+            config,
+            SignUpModel(
+              phone: widget.userInput,
+              email: widget.userInput,
+            ),
+            type: isPhone ? 'phone' : 'email',
+            fromPage: FromPage.verification,
+            isResend: true
+          );
+          _startTimer();
+        } else {
+          _startTimer();
+          await authProvider.forgetPassword(
+            config: config,
+            phoneOrEmail: widget.userInput ?? '',
+            type: isPhone ? 'phone' : 'email',
+            isResend: true
+          ).then((value) {
+            if (value!.isSuccess && context.mounted) {
+              showCustomSnackBarWidget(getTranslated('resend_code_successful', context), context, snackBarType: SnackBarType.warning);
+            } else {
+              if(context.mounted){
+                showCustomSnackBarWidget(value.message!, context, snackBarType: SnackBarType.warning);
+              }
+            }
+          });
+        }
+      },
+      child: Padding(padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
+        child: Text(getTranslated('resend_code', context)??"",
+        style: robotoBold.copyWith(color: Theme.of(context).primaryColor))
+      )
     );
   }
 }

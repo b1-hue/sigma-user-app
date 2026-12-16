@@ -141,28 +141,7 @@ class _CheckoutRegistrationFormState extends State<CheckoutRegistrationForm> {
             style: const TextStyle(fontSize: 14, height: 1.6, color: SigmaCare.muted)),
         const SizedBox(height: 24),
         if (widget.error != null)
-          Container(
-            margin: const EdgeInsets.only(bottom: 16),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-                color: const Color(0xFFFFF6F5),
-                borderRadius: BorderRadius.circular(SigmaCare.radiusControl),
-                border: Border.all(color: const Color(0xFFF1D5D2))),
-            child: Semantics(
-              liveRegion: true,
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Padding(
-                  padding: EdgeInsets.only(top: 1),
-                  child: Icon(SigmaIcons.exclamationCircle, size: 18, color: SigmaCare.danger),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(widget.error!,
-                      style: const TextStyle(color: SigmaCare.danger, fontSize: 13, height: 1.55, fontWeight: FontWeight.w600)),
-                ),
-              ]),
-            ),
-          ),
+          _buildErrorContainer(),
         TextFormField(
           controller: _name,
           autofillHints: const [AutofillHints.name],
@@ -206,17 +185,7 @@ class _CheckoutRegistrationFormState extends State<CheckoutRegistrationForm> {
         ),
         const SizedBox(height: 14),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(
-            width: 28,
-            height: 28,
-            child: Checkbox(
-              value: _consent,
-              visualDensity: VisualDensity.compact,
-              activeColor: SigmaCare.primary,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
-              onChanged: widget.busy ? null : (value) => setState(() => _consent = value ?? false),
-            ),
-          ),
+          _buildBusySizedBox(),
           const SizedBox(width: 8),
           Expanded(
             child: Padding(
@@ -267,6 +236,45 @@ class _CheckoutRegistrationFormState extends State<CheckoutRegistrationForm> {
           ),
         ),
       ]),
+    );
+  }
+
+  Container _buildErrorContainer() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+          color: const Color(0xFFFFF6F5),
+          borderRadius: BorderRadius.circular(SigmaCare.radiusControl),
+          border: Border.all(color: const Color(0xFFF1D5D2))),
+      child: Semantics(
+        liveRegion: true,
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 1),
+            child: Icon(SigmaIcons.exclamationCircle, size: 18, color: SigmaCare.danger),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(widget.error!,
+                style: const TextStyle(color: SigmaCare.danger, fontSize: 13, height: 1.55, fontWeight: FontWeight.w600)),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  SizedBox _buildBusySizedBox() {
+    return SizedBox(
+      width: 28,
+      height: 28,
+      child: Checkbox(
+        value: _consent,
+        visualDensity: VisualDensity.compact,
+        activeColor: SigmaCare.primary,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+        onChanged: widget.busy ? null : (value) => setState(() => _consent = value ?? false),
+      ),
     );
   }
 }

@@ -80,63 +80,71 @@ class _AccountOverviewSection extends StatelessWidget {
                         label: Text(error!),
                       ),
               )
-            : Column(children: [
-                // IntrinsicHeight + stretch keeps both blocks the same height
-                // even when the package text runs to two lines.
-                IntrinsicHeight(
-                  child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          child: _BalanceCard(
-                            title: getTranslated('wallet_balance', context) ??
-                                'Wallet Balance',
-                            value:
-                                '${_compact(data!.purchaseBalance)} ${getTranslated('egp_short', context) ?? 'EGP'}',
-                            action: getTranslated('wallet_make_deposit', context) ??
-                                'Deposit',
-                            icon: SigmaIcons.wallet2,
-                            color: SigmaCare.primary,
-                            surface: SigmaCare.primaryLight,
-                            onTap: () async {
-                              await Navigator.of(context).push(MaterialPageRoute(
-                                builder: (_) => const CustomerWalletScreen(
-                                    initialWallet: 'purchase'),
-                              ));
-                              await onChanged();
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: SigmaCare.space12),
-                        Expanded(
-                          child: _BalanceCard(
-                            title: getTranslated('monthly_package', context)!,
-                            value: data!.subscriptionActive
-                                ? (data!.subscriptionPackageName ?? '')
-                                : getTranslated('subscribe_or_renew', context)!,
-                            detail: data!.subscriptionActive
-                                ? getTranslated('package_days_left', context)!
-                                    .replaceAll('{days}',
-                                        '${data!.subscriptionRemainingDays}')
-                                : null,
-                            action: getTranslated('package_details', context)!,
-                            icon: SigmaIcons.calendarCheck,
-                            color: SigmaCare.success,
-                            surface: _successSurface,
-                            onTap: () async {
-                              await Navigator.of(context).push(MaterialPageRoute(
-                                builder: (_) => const MonthlySubscriptionScreen(),
-                              ));
-                              await onChanged();
-                            },
-                          ),
-                        ),
-                      ]),
-                ),
-                const SizedBox(height: SigmaCare.space4),
-                const CreditLimitStrip(profile: true),
-              ]),
+            : _buildWalletBalanceColumn(context),
       ),
+    );
+  }
+
+  Column _buildWalletBalanceColumn(BuildContext context) {
+    return Column(children: [
+      // IntrinsicHeight + stretch keeps both blocks the same height
+      // even when the package text runs to two lines.
+      IntrinsicHeight(
+        child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _BalanceCard(
+                  title: getTranslated('wallet_balance', context) ??
+                      'Wallet Balance',
+                  value:
+                      '${_compact(data!.purchaseBalance)} ${getTranslated('egp_short', context) ?? 'EGP'}',
+                  action: getTranslated('wallet_make_deposit', context) ??
+                      'Deposit',
+                  icon: SigmaIcons.wallet2,
+                  color: SigmaCare.primary,
+                  surface: SigmaCare.primaryLight,
+                  onTap: () async {
+                    await Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => const CustomerWalletScreen(
+                          initialWallet: 'purchase'),
+                    ));
+                    await onChanged();
+                  },
+                ),
+              ),
+              const SizedBox(width: SigmaCare.space12),
+              Expanded(
+                child: _buildMonthlyPackageBalanceCard(context),
+              ),
+            ]),
+      ),
+      const SizedBox(height: SigmaCare.space4),
+      const CreditLimitStrip(profile: true),
+    ]);
+  }
+
+  _BalanceCard _buildMonthlyPackageBalanceCard(BuildContext context) {
+    return _BalanceCard(
+      title: getTranslated('monthly_package', context)!,
+      value: data!.subscriptionActive
+          ? (data!.subscriptionPackageName ?? '')
+          : getTranslated('subscribe_or_renew', context)!,
+      detail: data!.subscriptionActive
+          ? getTranslated('package_days_left', context)!
+              .replaceAll('{days}',
+                  '${data!.subscriptionRemainingDays}')
+          : null,
+      action: getTranslated('package_details', context)!,
+      icon: SigmaIcons.calendarCheck,
+      color: SigmaCare.success,
+      surface: _successSurface,
+      onTap: () async {
+        await Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => const MonthlySubscriptionScreen(),
+        ));
+        await onChanged();
+      },
     );
   }
 
@@ -171,63 +179,71 @@ class _BalanceCard extends StatelessWidget {
           side: BorderSide(color: color.withValues(alpha: .18)),
         ),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => onTap(),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(children: [
-                  Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: .12),
-                      borderRadius: BorderRadius.circular(SigmaCare.radiusField),
-                    ),
-                    child: Icon(icon, color: color, size: 18),
-                  ),
-                  const SizedBox(width: SigmaCare.space8),
-                  Expanded(
-                    child: Text(title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            color: color.withValues(alpha: .85),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600)),
-                  ),
-                ]),
-                const SizedBox(height: 12),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(value,
-                      style: TextStyle(
-                          color: color,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800)),
-                ),
-                if (detail != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(detail!,
-                        style: TextStyle(
-                            color: color.withValues(alpha: .8), fontSize: 12)),
-                  ),
-                const Spacer(),
-                const SizedBox(height: 10),
-                Text(action,
-                    style: TextStyle(
-                        color: color,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700)),
-              ],
-            ),
-          ),
-        ),
+        child: _buildInkWell(),
       );
+
+  InkWell _buildInkWell() {
+    return InkWell(
+      onTap: () => onTap(),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildRow(),
+            const SizedBox(height: 12),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(value,
+                  style: TextStyle(
+                      color: color,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800)),
+            ),
+            if (detail != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(detail!,
+                    style: TextStyle(
+                        color: color.withValues(alpha: .8), fontSize: 12)),
+              ),
+            const Spacer(),
+            const SizedBox(height: 10),
+            Text(action,
+                style: TextStyle(
+                    color: color,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Row _buildRow() {
+    return Row(children: [
+      Container(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: .12),
+          borderRadius: BorderRadius.circular(SigmaCare.radiusField),
+        ),
+        child: Icon(icon, color: color, size: 18),
+      ),
+      const SizedBox(width: SigmaCare.space8),
+      Expanded(
+        child: Text(title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+                color: color.withValues(alpha: .85),
+                fontSize: 12,
+                fontWeight: FontWeight.w600)),
+      ),
+    ]);
+  }
 }
 
 /// Notifications, messages and orders as three equal blocks with unread badges.
@@ -338,45 +354,49 @@ class _QuickBlock extends StatelessWidget {
         button: true,
         label: badge > 0 ? '$label ($badge)' : label,
         excludeSemantics: true,
-        child: Material(
-          color: Theme.of(context).cardColor,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(SigmaCare.radiusCard),
-            side: const BorderSide(color: SigmaCare.subtleBorder),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => onTap(),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
-              child: Column(children: [
-                Badge(
-                  isLabelVisible: badge > 0,
-                  backgroundColor: SigmaCare.danger,
-                  label: Text(badge > 99 ? '99+' : '$badge'),
-                  child: Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: SigmaCare.primaryLight,
-                      borderRadius: BorderRadius.circular(SigmaCare.radiusControl),
-                    ),
-                    child: Icon(icon, color: SigmaCare.primary, size: 20),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: SigmaCare.ink)),
-              ]),
-            ),
-          ),
-        ),
+        child: _buildMaterial(context),
       );
+
+  Material _buildMaterial(BuildContext context) {
+    return Material(
+      color: Theme.of(context).cardColor,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(SigmaCare.radiusCard),
+        side: const BorderSide(color: SigmaCare.subtleBorder),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => onTap(),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+          child: Column(children: [
+            Badge(
+              isLabelVisible: badge > 0,
+              backgroundColor: SigmaCare.danger,
+              label: Text(badge > 99 ? '99+' : '$badge'),
+              child: Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: SigmaCare.primaryLight,
+                  borderRadius: BorderRadius.circular(SigmaCare.radiusControl),
+                ),
+                child: Icon(icon, color: SigmaCare.primary, size: 20),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: SigmaCare.ink)),
+          ]),
+        ),
+      ),
+    );
+  }
 }
 
 class _MoreScreenState extends State<MoreScreen> {
@@ -505,19 +525,7 @@ class _MoreScreenState extends State<MoreScreen> {
                   ] else ...[
                     const MoreHorizontalSection(),
                     const SizedBox(height: SigmaCare.space16),
-                    SigmaSection(children: [
-                      SigmaMenuTile(
-                          icon: SigmaIcons.boxArrowInRight,
-                          title: arabic ? 'تسجيل الدخول' : 'Sign in',
-                          onTap: () => RouterHelper.getLoginRoute(
-                              action: RouteAction.push)),
-                      SigmaMenuTile(
-                          icon: SigmaIcons.lock,
-                          title:
-                              arabic ? 'نسيت كلمة المرور؟' : 'Forgot password?',
-                          onTap: () => RouterHelper.getForgetPasswordScreenRoute(
-                              action: RouteAction.push)),
-                    ]),
+                    _buildArabicSigmaSection(arabic),
                     SigmaSection(children: [
                       SigmaMenuTile(
                           icon: SigmaIcons.truck,
@@ -543,5 +551,21 @@ class _MoreScreenState extends State<MoreScreen> {
                   ],
                   const SizedBox(height: SigmaCare.space8),
                 ]))));
+  }
+
+  SigmaSection _buildArabicSigmaSection(bool arabic) {
+    return SigmaSection(children: [
+      SigmaMenuTile(
+          icon: SigmaIcons.boxArrowInRight,
+          title: arabic ? 'تسجيل الدخول' : 'Sign in',
+          onTap: () => RouterHelper.getLoginRoute(
+              action: RouteAction.push)),
+      SigmaMenuTile(
+          icon: SigmaIcons.lock,
+          title:
+              arabic ? 'نسيت كلمة المرور؟' : 'Forgot password?',
+          onTap: () => RouterHelper.getForgetPasswordScreenRoute(
+              action: RouteAction.push)),
+    ]);
   }
 }

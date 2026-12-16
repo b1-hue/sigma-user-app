@@ -52,27 +52,7 @@ class _SupportTicketScreenState extends State<SupportTicketScreen> {
     final text = TextEditingController();
     final message = await showDialog<String>(
         context: context,
-        builder: (ctx) => AlertDialog(
-                title: const Text('الإبلاغ عن مشكلة'),
-                content: TextField(
-                    controller: text,
-                    minLines: 4,
-                    maxLines: 8,
-                    maxLength: 5000,
-                    decoration: const InputDecoration(
-                        labelText: 'اكتب ما حدث وكيف يمكننا مساعدتك')),
-                actions: [
-                  TextButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      child: const Text('إلغاء')),
-                  FilledButton(
-                      onPressed: () {
-                        if (text.text.trim().length >= 3) {
-                          Navigator.pop(ctx, text.text.trim());
-                        }
-                      },
-                      child: const Text('إرسال إلى الدعم'))
-                ]));
+        builder: (ctx) => _buildTextAlertDialog(text, ctx));
     text.dispose();
     if (!mounted || message == null) return;
     setState(() => busy = true);
@@ -95,6 +75,30 @@ class _SupportTicketScreenState extends State<SupportTicketScreen> {
     } finally {
       if (mounted) setState(() => busy = false);
     }
+  }
+
+  AlertDialog _buildTextAlertDialog(TextEditingController text, BuildContext ctx) {
+    return AlertDialog(
+    title: const Text('الإبلاغ عن مشكلة'),
+    content: TextField(
+        controller: text,
+        minLines: 4,
+        maxLines: 8,
+        maxLength: 5000,
+        decoration: const InputDecoration(
+            labelText: 'اكتب ما حدث وكيف يمكننا مساعدتك')),
+    actions: [
+      TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('إلغاء')),
+      FilledButton(
+          onPressed: () {
+            if (text.text.trim().length >= 3) {
+              Navigator.pop(ctx, text.text.trim());
+            }
+          },
+          child: const Text('إرسال إلى الدعم'))
+    ]);
   }
 
   @override

@@ -88,25 +88,29 @@ class _MediaViewerScreenState extends State<MediaViewerScreen> {
               placeholder: const Center(child: CircularProgressIndicator()),
               errorBuilder: (context, error) =>  Center(child: Padding(
                 padding: const EdgeInsets.all(8.0),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Icon(Icons.error, color: Theme.of(context).hintColor, size: 40),
-
-                    Text(getTranslated('this_video_is_not_supported_please_download_and_pay', context)!, style: textRegular.copyWith(
-                      color: Theme.of(context).hintColor,
-                      fontSize: Dimensions.fontSizeExtraSmall,
-                    )),
-                  ],
-                ),
+                child: _buildThisVideoIsNotSupportedPleaseDownloadAndPaColumn(context),
               )),
             );
           });
         }
       });
     }
+  }
+
+  Column _buildThisVideoIsNotSupportedPleaseDownloadAndPaColumn(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Icon(Icons.error, color: Theme.of(context).hintColor, size: 40),
+
+        Text(getTranslated('this_video_is_not_supported_please_download_and_pay', context)!, style: textRegular.copyWith(
+          color: Theme.of(context).hintColor,
+          fontSize: Dimensions.fontSizeExtraSmall,
+        )),
+      ],
+    );
   }
 
   @override
@@ -125,80 +129,7 @@ class _MediaViewerScreenState extends State<MediaViewerScreen> {
       backgroundColor: Colors.black,
       body: Stack(
         children: [
-          PageView.builder(
-            controller: pageController,
-            itemBuilder: (context, index)=> Column(children: [
-
-              Padding(
-                padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                child: Row( children: [
-                  Expanded(child: Text(
-                    _extractFileName(
-                      _fromNetwork ?
-                      widget.serverMedia![currentIndex].path :
-                      widget.localMedia![currentIndex].path,
-                    ),
-                    style: textRegular.copyWith(
-                      color: Colors.white,
-                      fontSize: Dimensions.fontSizeSmall,
-                    ),
-                  )),
-                  const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                  InkWell(
-                    onTap: ()=> Navigator.pop(context),
-                    child:  const Padding(
-                      padding: EdgeInsets.all(8.0),
-                      child: RotationTransition(turns: AlwaysStoppedAnimation(45 / 360),
-                      child: Icon(Icons.add, size: Dimensions.paddingSizeLarge, color: Colors.white)),
-                    ),
-                  )
-                ]),
-              ),
-              // SizedBox(height: Get.height * 0.01),
-
-              _fromNetwork ? chatController.isVideoExtension(widget.serverMedia![currentIndex].path ?? '') && chewController != null ? Flexible(
-                child: Center(child: Chewie(controller: chewController!)),
-              ) : Expanded(child: CustomImageWidget(
-                fit: BoxFit.contain,
-                image: widget.serverMedia?[currentIndex].path ?? '',
-              )) : chatController.isVideoExtension(widget.localMedia![currentIndex].path) && chewController != null ? Flexible(
-                child: Center(child: Chewie(controller: chewController!)),
-              ) : Expanded(
-                child: Image.file(File(widget.localMedia![currentIndex].path)),
-              ),
-
-              Padding(
-                padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                  InkWell(
-                    onTap: ()=> _download(_fromNetwork ?
-                    widget.serverMedia![currentIndex].path :
-                    widget.localMedia![currentIndex].path,),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).cardColor,
-                        borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-                        child: Icon(Icons.file_download_outlined, color: Theme.of(context).primaryColor),
-                      ),
-                    ),
-                  ),
-
-                ]),
-              ),
-
-            ]),
-            itemCount: _fromNetwork ? widget.serverMedia?.length : widget.localMedia?.length,
-            onPageChanged: (index) async{
-              currentIndex = index;
-
-              await _loadVideo();
-              setState(() {});
-            },
-          ),
+          _buildServerMediaPageView(chatController),
 
           if(_isButtonAvailable() )...[
             // Left Button
@@ -224,6 +155,91 @@ class _MediaViewerScreenState extends State<MediaViewerScreen> {
         ],
       ),
     ));
+  }
+
+  PageView _buildServerMediaPageView(ChatController chatController) {
+    return PageView.builder(
+      controller: pageController,
+      itemBuilder: (context, index)=> Column(children: [
+
+        Padding(
+          padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+          child: _buildServerMediaRow(context),
+        ),
+        // SizedBox(height: Get.height * 0.01),
+
+        _fromNetwork ? chatController.isVideoExtension(widget.serverMedia![currentIndex].path ?? '') && chewController != null ? Flexible(
+          child: Center(child: Chewie(controller: chewController!)),
+        ) : Expanded(child: CustomImageWidget(
+          fit: BoxFit.contain,
+          image: widget.serverMedia?[currentIndex].path ?? '',
+        )) : chatController.isVideoExtension(widget.localMedia![currentIndex].path) && chewController != null ? Flexible(
+          child: Center(child: Chewie(controller: chewController!)),
+        ) : Expanded(
+          child: Image.file(File(widget.localMedia![currentIndex].path)),
+        ),
+
+        Padding(
+          padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+          child: _buildServerMediaRow2(context),
+        ),
+
+      ]),
+      itemCount: _fromNetwork ? widget.serverMedia?.length : widget.localMedia?.length,
+      onPageChanged: (index) async{
+        currentIndex = index;
+
+        await _loadVideo();
+        setState(() {});
+      },
+    );
+  }
+
+  Row _buildServerMediaRow(BuildContext context) {
+    return Row( children: [
+      Expanded(child: Text(
+        _extractFileName(
+          _fromNetwork ?
+          widget.serverMedia![currentIndex].path :
+          widget.localMedia![currentIndex].path,
+        ),
+        style: textRegular.copyWith(
+          color: Colors.white,
+          fontSize: Dimensions.fontSizeSmall,
+        ),
+      )),
+      const SizedBox(width: Dimensions.paddingSizeSmall),
+
+      InkWell(
+        onTap: ()=> Navigator.pop(context),
+        child:  const Padding(
+          padding: EdgeInsets.all(8.0),
+          child: RotationTransition(turns: AlwaysStoppedAnimation(45 / 360),
+          child: Icon(Icons.add, size: Dimensions.paddingSizeLarge, color: Colors.white)),
+        ),
+      )
+    ]);
+  }
+
+  Row _buildServerMediaRow2(BuildContext context) {
+    return Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+      InkWell(
+        onTap: ()=> _download(_fromNetwork ?
+        widget.serverMedia![currentIndex].path :
+        widget.localMedia![currentIndex].path,),
+        child: Container(
+          decoration: BoxDecoration(
+            color: Theme.of(context).cardColor,
+            borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
+            child: Icon(Icons.file_download_outlined, color: Theme.of(context).primaryColor),
+          ),
+        ),
+      ),
+
+    ]);
   }
 
   String _extractFileName(String? url) {

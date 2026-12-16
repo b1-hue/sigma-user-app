@@ -131,70 +131,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Stack(
                     children: [
                       if (widget.showBackButton)
-                        Positioned(
-                            top: Dimensions.paddingSizeThirtyFive,
-                            left: Provider.of<LocalizationController>(context,
-                                        listen: false)
-                                    .isLtr
-                                ? Dimensions.paddingSizeLarge
-                                : null,
-                            right: Provider.of<LocalizationController>(context,
-                                        listen: false)
-                                    .isLtr
-                                ? null
-                                : Dimensions.paddingSizeLarge,
-                            child: IconButton(
-                              icon: Icon(Icons.arrow_back_ios,
-                                  size: 20,
-                                  color: Theme.of(context).primaryColor),
-                              onPressed: () {
-                                if (widget.fromLogout) {
-                                  RouterHelper.getDashboardRoute(
-                                      action:
-                                          RouteAction.pushNamedAndRemoveUntil);
-                                } else {
-                                  Navigator.of(context).pop();
-                                }
-                              },
-                            )),
+                        _buildFromLogoutPositioned(context),
                       if (!widget.showBackButton)
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const SizedBox(width: 50),
-                            Container(
-                              height: 5,
-                              width: 50,
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(
-                                    Dimensions.radiusExtraLarge),
-                                color: Theme.of(context)
-                                    .disabledColor
-                                    .withValues(alpha: 0.15),
-                              ),
-                            ),
-                            IconButton(
-                              icon: Container(
-                                  decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: Theme.of(context)
-                                          .disabledColor
-                                          .withValues(alpha: 0.15)),
-                                  child: Icon(Icons.close_rounded,
-                                      size: 20,
-                                      color: Theme.of(context).cardColor)),
-                              onPressed: () {
-                                if (widget.fromLogout) {
-                                  RouterHelper.getDashboardRoute(
-                                      action:
-                                          RouteAction.pushNamedAndRemoveUntil);
-                                } else {
-                                  Navigator.of(context).pop();
-                                }
-                              },
-                            )
-                          ],
-                        ),
+                        _buildFromLogoutRow(context),
                       Column(children: [
                         Padding(
                           padding:
@@ -229,32 +168,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                                 ? size.height * 0.1
                                                 : size.height * 0.05),
 
-                                        Center(
-                                          child: Padding(
-                                            padding: const EdgeInsets.all(
-                                                Dimensions.paddingSizeDefault),
-                                            child: Directionality(
-                                                textDirection:
-                                                    TextDirection.ltr,
-                                                child: Image.asset(
-                                                  Images.sigmaPrimaryLogo,
-                                                  width: 220,
-                                                  height: 76,
-                                                  fit: BoxFit.contain,
-                                                  color: Theme.of(context)
-                                                              .brightness ==
-                                                          Brightness.dark
-                                                      ? Colors.white
-                                                      : null,
-                                                  colorBlendMode:
-                                                      Theme.of(context)
-                                                                  .brightness ==
-                                                              Brightness.dark
-                                                          ? BlendMode.srcIn
-                                                          : null,
-                                                )),
-                                          ),
-                                        ),
+                                        _buildSigmaPrimaryLogoCenter(context),
 
                                         const SizedBox(height: 35),
 
@@ -308,136 +222,14 @@ class _LoginScreenState extends State<LoginScreen> {
                                             height:
                                                 Dimensions.paddingSizeLarge),
 
-                                        CustomTextFieldWidget(
-                                          hintText: getTranslated(
-                                              'password_hint', context),
-                                          labelText: getTranslated(
-                                              'password', context),
-                                          isShowBorder: true,
-                                          required: true,
-                                          isPassword: true,
-                                          showLabelText: false,
-                                          focusNode: _passwordFocus,
-                                          controller: _passwordController,
-                                          inputAction: TextInputAction.done,
-                                          prefixIcon: Images.lockSvg,
-                                          prefixColor:
-                                              Theme.of(context).primaryColor,
-                                        ),
+                                        _buildPasswordHintCustomTextFieldWidget(context),
                                         const SizedBox(height: 22),
 
                                         // for remember me section
-                                        Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.spaceBetween,
-                                            children: [
-                                              InkWell(
-                                                onTap: () => authProvider
-                                                    .toggleRememberMe(),
-                                                child: Row(children: [
-                                                  Container(
-                                                    width: 18,
-                                                    height: 18,
-                                                    decoration: BoxDecoration(
-                                                      color: Colors.white,
-                                                      border: Border.all(
-                                                          color: Theme.of(
-                                                                  context)
-                                                              .primaryColor),
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              3),
-                                                    ),
-                                                    child: authProvider
-                                                            .isActiveRememberMe
-                                                        ? Icon(Icons.done,
-                                                            color: Theme.of(
-                                                                    context)
-                                                                .primaryColor,
-                                                            size: 14)
-                                                        : const SizedBox
-                                                            .shrink(),
-                                                  ),
-                                                  const SizedBox(
-                                                      width: Dimensions
-                                                          .paddingSizeSmall),
-                                                  Text(
-                                                    getTranslated(
-                                                        'remember', context)!,
-                                                    style: Theme.of(context)
-                                                        .textTheme
-                                                        .displayMedium!
-                                                        .copyWith(
-                                                          fontSize: Dimensions
-                                                              .fontSizeSmall,
-                                                          color:
-                                                              Theme.of(context)
-                                                                  .primaryColor,
-                                                        ),
-                                                  ),
-                                                ]),
-                                              ),
-                                              InkWell(
-                                                onTap: () {
-                                                  Navigator.of(context)
-                                                      .push(MaterialPageRoute(
-                                                    builder: (_) =>
-                                                        const ContactUsScreen(
-                                                            isPasswordReset:
-                                                                true),
-                                                  ));
-                                                },
-                                                child: Padding(
-                                                  padding:
-                                                      const EdgeInsets.all(8.0),
-                                                  child: Text(
-                                                    getTranslated('forget_password', context)!,
-                                                    style: Theme.of(context)
-                                                        .textTheme
-                                                        .displayMedium!
-                                                        .copyWith(
-                                                          fontSize: Dimensions
-                                                              .fontSizeSmall,
-                                                          color:
-                                                              Theme.of(context)
-                                                                  .primaryColor,
-                                                        ),
-                                                  ),
-                                                ),
-                                              ),
-                                            ]),
+                                        _buildRememberRow(authProvider, context),
 
                                         // const SizedBox(height: 22),
-                                        Row(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              authProvider.loginErrorMessage!
-                                                      .isNotEmpty
-                                                  ? CircleAvatar(
-                                                      backgroundColor:
-                                                          Theme.of(context)
-                                                              .primaryColor,
-                                                      radius: 5)
-                                                  : const SizedBox.shrink(),
-                                              const SizedBox(width: 8),
-                                              Expanded(
-                                                child: Text(
-                                                  authProvider
-                                                          .loginErrorMessage ??
-                                                      "",
-                                                  style: Theme.of(context)
-                                                      .textTheme
-                                                      .displayMedium!
-                                                      .copyWith(
-                                                        fontSize: Dimensions
-                                                            .fontSizeSmall,
-                                                        color: Theme.of(context)
-                                                            .primaryColor,
-                                                      ),
-                                                ),
-                                              ),
-                                            ]),
+                                        _buildAuthProviderRow(authProvider, context),
                                         const SizedBox(height: 10),
 
                                         !authProvider.isLoading
@@ -552,16 +344,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                                   }
                                                 },
                                               )
-                                            : Center(
-                                                child:
-                                                    CircularProgressIndicator(
-                                                  valueColor:
-                                                      AlwaysStoppedAnimation<
-                                                              Color>(
-                                                          Theme.of(context)
-                                                              .primaryColor),
-                                                ),
-                                              ),
+                                            : _buildCircularProgressIndicatorCenter(context),
                                         const SizedBox(
                                             height:
                                                 Dimensions.paddingSizeLarge),
@@ -569,37 +352,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                         if (configModel.customerLogin
                                                 ?.loginOption?.otpLogin ==
                                             null)
-                                          Row(
-                                            children: [
-                                              Expanded(
-                                                  child: Divider(
-                                                      color: Theme.of(context)
-                                                          .hintColor)),
-                                              const SizedBox(
-                                                  width: Dimensions
-                                                      .paddingSizeSmall),
-                                              Text(
-                                                getTranslated('OR', context)!,
-                                                style: Theme.of(context)
-                                                    .textTheme
-                                                    .displayMedium!
-                                                    .copyWith(
-                                                        fontSize: Dimensions
-                                                            .fontSizeDefault,
-                                                        color: Theme.of(context)
-                                                            .hintColor,
-                                                        fontWeight:
-                                                            FontWeight.w400),
-                                              ),
-                                              const SizedBox(
-                                                  width: Dimensions
-                                                      .paddingSizeSmall),
-                                              Expanded(
-                                                  child: Divider(
-                                                      color: Theme.of(context)
-                                                          .hintColor)),
-                                            ],
-                                          ),
+                                          _buildRow(context),
 
                                         if (configModel.customerLogin
                                                 ?.loginOption?.otpLogin ==
@@ -607,59 +360,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                           const SizedBox(
                                               height: Dimensions
                                                   .paddingSizeDefault),
-                                          InkWell(
-                                            onTap: () =>
-                                                RouterHelper.getOtpLoginRoute(
-                                                    toNavigateScreen:
-                                                        widget.fromPage,
-                                                    onLoginSuccess:
-                                                        widget.onLoginSuccess),
-                                            child: Row(
-                                                mainAxisAlignment:
-                                                    MainAxisAlignment.center,
-                                                children: [
-                                                  Text(
-                                                    getTranslated(
-                                                        'sign_in_with',
-                                                        context)!,
-                                                    style: Theme.of(context)
-                                                        .textTheme
-                                                        .displayMedium!
-                                                        .copyWith(
-                                                          fontSize: Dimensions
-                                                              .fontSizeDefault,
-                                                          color:
-                                                              Theme.of(context)
-                                                                  .hintColor,
-                                                        ),
-                                                  ),
-                                                  const SizedBox(
-                                                      width: Dimensions
-                                                          .paddingSizeSmall),
-                                                  Text(
-                                                    getTranslated(
-                                                        'otp', context)!,
-                                                    style: Theme.of(context)
-                                                        .textTheme
-                                                        .displaySmall!
-                                                        .copyWith(
-                                                          fontWeight:
-                                                              FontWeight.w500,
-                                                          fontSize: Dimensions
-                                                              .fontSizeDefault,
-                                                          decoration:
-                                                              TextDecoration
-                                                                  .underline,
-                                                          decorationColor:
-                                                              Theme.of(context)
-                                                                  .primaryColor,
-                                                          color:
-                                                              Theme.of(context)
-                                                                  .primaryColor,
-                                                        ),
-                                                  ),
-                                                ]),
-                                          ),
+                                          _buildSignInWithInkWell(context),
                                           const SizedBox(
                                               height:
                                                   Dimensions.paddingSizeLarge),
@@ -673,38 +374,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                             configModel.customerLogin
                                                     ?.loginOption?.otpLogin !=
                                                 1)
-                                          Row(
-                                            children: [
-                                              Expanded(
-                                                  child: Divider(
-                                                      color: Theme.of(context)
-                                                          .hintColor)),
-                                              const SizedBox(
-                                                  width: Dimensions
-                                                      .paddingSizeSmall),
-                                              Text(
-                                                getTranslated('or_sign_in_with',
-                                                    context)!,
-                                                style: Theme.of(context)
-                                                    .textTheme
-                                                    .displayMedium!
-                                                    .copyWith(
-                                                        fontSize: Dimensions
-                                                            .fontSizeDefault,
-                                                        color: Theme.of(context)
-                                                            .hintColor,
-                                                        fontWeight:
-                                                            FontWeight.w400),
-                                              ),
-                                              const SizedBox(
-                                                  width: Dimensions
-                                                      .paddingSizeSmall),
-                                              Expanded(
-                                                  child: Divider(
-                                                      color: Theme.of(context)
-                                                          .hintColor)),
-                                            ],
-                                          ),
+                                          _buildOrSignInWithRow(context),
 
                                         if (configModel
                                                 .customerLogin
@@ -729,61 +399,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                             height:
                                                 Dimensions.paddingSizeLarge),
 
-                                        Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            children: [
-                                              Text(
-                                                getTranslated(
-                                                    'create_an_account',
-                                                    context)!,
-                                                style: Theme.of(context)
-                                                    .textTheme
-                                                    .displayMedium!
-                                                    .copyWith(
-                                                      fontSize: Dimensions
-                                                          .fontSizeDefault,
-                                                      color: Theme.of(context)
-                                                          .textTheme
-                                                          .bodyLarge
-                                                          ?.color,
-                                                    ),
-                                              ),
-                                              const SizedBox(
-                                                  width: Dimensions
-                                                      .paddingSizeSmall),
-                                              InkWell(
-                                                onTap: () {
-                                                  RouterHelper
-                                                      .getAuthScreenRoute(
-                                                          fromLogout:
-                                                              widget.fromLogout,
-                                                          fromPage:
-                                                              widget.fromPage,
-                                                          onLoginSuccess: widget
-                                                              .onLoginSuccess);
-                                                },
-                                                child: Text(
-                                                  getTranslated(
-                                                      'signup_here', context)!,
-                                                  style: Theme.of(context)
-                                                      .textTheme
-                                                      .displaySmall!
-                                                      .copyWith(
-                                                        fontSize: Dimensions
-                                                            .fontSizeDefault,
-                                                        decoration:
-                                                            TextDecoration
-                                                                .underline,
-                                                        decorationColor:
-                                                            Theme.of(context)
-                                                                .primaryColor,
-                                                        color: Theme.of(context)
-                                                            .primaryColor,
-                                                      ),
-                                                ),
-                                              ),
-                                            ]),
+                                        _buildCreateAnAccountRow(context),
                                         const SizedBox(
                                             height:
                                                 Dimensions.paddingSizeLarge),
@@ -791,48 +407,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                         //Center(child: Text(getTranslated('OR', context)!, style: poppinsRegular.copyWith(fontSize: 12))),
 
                                         Center(
-                                          child: InkWell(
-                                            onTap: () async {
-                                              if (!authProvider.isLoading &&
-                                                  widget.showBackButton) {
-                                                await authProvider.getGuestIdUrl();
-                                                RouterHelper
-                                                    .getDashboardRoute(
-                                                        page: 'home',
-                                                        action: RouteAction
-                                                            .pushReplacement);
-                                              }
-                                              if (!widget.showBackButton && context.mounted) {
-                                                Navigator.of(context).pop();
-                                              }
-                                            },
-                                            child: RichText(
-                                                text: TextSpan(children: [
-                                              TextSpan(
-                                                text:
-                                                    '${getTranslated('continue_as', context)} ',
-                                                style:
-                                                    titilliumRegular.copyWith(
-                                                  fontSize: Dimensions
-                                                      .fontSizeDefault,
-                                                  color: Theme.of(context)
-                                                      .hintColor,
-                                                ),
-                                              ),
-                                              TextSpan(
-                                                text: getTranslated(
-                                                    'guest', context),
-                                                style:
-                                                    titilliumRegular.copyWith(
-                                                  fontSize: Dimensions
-                                                      .fontSizeDefault,
-                                                  color: Theme.of(context)
-                                                      .primaryColor,
-                                                  fontWeight: FontWeight.w600,
-                                                ),
-                                              ),
-                                            ])),
-                                          ),
+                                          child: _buildShowBackButtonInkWell(authProvider, context),
                                         ),
                                       ]),
                                 ),
@@ -847,5 +422,498 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       ),
     );
+  }
+
+  Positioned _buildFromLogoutPositioned(BuildContext context) {
+    return Positioned(
+    top: Dimensions.paddingSizeThirtyFive,
+    left: Provider.of<LocalizationController>(context,
+                listen: false)
+            .isLtr
+        ? Dimensions.paddingSizeLarge
+        : null,
+    right: Provider.of<LocalizationController>(context,
+                listen: false)
+            .isLtr
+        ? null
+        : Dimensions.paddingSizeLarge,
+    child: IconButton(
+      icon: Icon(Icons.arrow_back_ios,
+          size: 20,
+          color: Theme.of(context).primaryColor),
+      onPressed: () {
+        if (widget.fromLogout) {
+          RouterHelper.getDashboardRoute(
+              action:
+                  RouteAction.pushNamedAndRemoveUntil);
+        } else {
+          Navigator.of(context).pop();
+        }
+      },
+    ));
+  }
+
+  Row _buildFromLogoutRow(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        const SizedBox(width: 50),
+        Container(
+          height: 5,
+          width: 50,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(
+                Dimensions.radiusExtraLarge),
+            color: Theme.of(context)
+                .disabledColor
+                .withValues(alpha: 0.15),
+          ),
+        ),
+        IconButton(
+          icon: Container(
+              decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Theme.of(context)
+                      .disabledColor
+                      .withValues(alpha: 0.15)),
+              child: Icon(Icons.close_rounded,
+                  size: 20,
+                  color: Theme.of(context).cardColor)),
+          onPressed: () {
+            if (widget.fromLogout) {
+              RouterHelper.getDashboardRoute(
+                  action:
+                      RouteAction.pushNamedAndRemoveUntil);
+            } else {
+              Navigator.of(context).pop();
+            }
+          },
+        )
+      ],
+    );
+  }
+
+  Center _buildSigmaPrimaryLogoCenter(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(
+            Dimensions.paddingSizeDefault),
+        child: Directionality(
+            textDirection:
+                TextDirection.ltr,
+            child: Image.asset(
+              Images.sigmaPrimaryLogo,
+              width: 220,
+              height: 76,
+              fit: BoxFit.contain,
+              color: Theme.of(context)
+                          .brightness ==
+                      Brightness.dark
+                  ? Colors.white
+                  : null,
+              colorBlendMode:
+                  Theme.of(context)
+                              .brightness ==
+                          Brightness.dark
+                      ? BlendMode.srcIn
+                      : null,
+            )),
+      ),
+    );
+  }
+
+  CustomTextFieldWidget _buildPasswordHintCustomTextFieldWidget(BuildContext context) {
+    return CustomTextFieldWidget(
+      hintText: getTranslated(
+          'password_hint', context),
+      labelText: getTranslated(
+          'password', context),
+      isShowBorder: true,
+      required: true,
+      isPassword: true,
+      showLabelText: false,
+      focusNode: _passwordFocus,
+      controller: _passwordController,
+      inputAction: TextInputAction.done,
+      prefixIcon: Images.lockSvg,
+      prefixColor:
+          Theme.of(context).primaryColor,
+    );
+  }
+
+  Row _buildRememberRow(AuthController authProvider, BuildContext context) {
+    return Row(
+    mainAxisAlignment:
+        MainAxisAlignment.spaceBetween,
+    children: [
+      InkWell(
+        onTap: () => authProvider
+            .toggleRememberMe(),
+        child: Row(children: [
+          _buildDoneContainer(context, authProvider),
+          const SizedBox(
+              width: Dimensions
+                  .paddingSizeSmall),
+          Text(
+            getTranslated(
+                'remember', context)!,
+            style: Theme.of(context)
+                .textTheme
+                .displayMedium!
+                .copyWith(
+                  fontSize: Dimensions
+                      .fontSizeSmall,
+                  color:
+                      Theme.of(context)
+                          .primaryColor,
+                ),
+          ),
+        ]),
+      ),
+      _buildForgetPasswordInkWell(context),
+    ]);
+  }
+
+  Container _buildDoneContainer(BuildContext context, AuthController authProvider) {
+    return Container(
+      width: 18,
+      height: 18,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(
+            color: Theme.of(
+                    context)
+                .primaryColor),
+        borderRadius:
+            BorderRadius.circular(
+                3),
+      ),
+      child: authProvider
+              .isActiveRememberMe
+          ? Icon(Icons.done,
+              color: Theme.of(
+                      context)
+                  .primaryColor,
+              size: 14)
+          : const SizedBox
+              .shrink(),
+    );
+  }
+
+  InkWell _buildForgetPasswordInkWell(BuildContext context) {
+    return InkWell(
+      onTap: () {
+        Navigator.of(context)
+            .push(MaterialPageRoute(
+          builder: (_) =>
+              const ContactUsScreen(
+                  isPasswordReset:
+                      true),
+        ));
+      },
+      child: Padding(
+        padding:
+            const EdgeInsets.all(8.0),
+        child: Text(
+          getTranslated('forget_password', context)!,
+          style: Theme.of(context)
+              .textTheme
+              .displayMedium!
+              .copyWith(
+                fontSize: Dimensions
+                    .fontSizeSmall,
+                color:
+                    Theme.of(context)
+                        .primaryColor,
+              ),
+        ),
+      ),
+    );
+  }
+
+  Row _buildAuthProviderRow(AuthController authProvider, BuildContext context) {
+    return Row(
+    crossAxisAlignment:
+        CrossAxisAlignment.start,
+    children: [
+      authProvider.loginErrorMessage!
+              .isNotEmpty
+          ? CircleAvatar(
+              backgroundColor:
+                  Theme.of(context)
+                      .primaryColor,
+              radius: 5)
+          : const SizedBox.shrink(),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(
+          authProvider
+                  .loginErrorMessage ??
+              "",
+          style: Theme.of(context)
+              .textTheme
+              .displayMedium!
+              .copyWith(
+                fontSize: Dimensions
+                    .fontSizeSmall,
+                color: Theme.of(context)
+                    .primaryColor,
+              ),
+        ),
+      ),
+    ]);
+  }
+
+  Center _buildCircularProgressIndicatorCenter(BuildContext context) {
+    return Center(
+      child:
+          CircularProgressIndicator(
+        valueColor:
+            AlwaysStoppedAnimation<
+                    Color>(
+                Theme.of(context)
+                    .primaryColor),
+      ),
+    );
+  }
+
+  Row _buildRow(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+            child: Divider(
+                color: Theme.of(context)
+                    .hintColor)),
+        const SizedBox(
+            width: Dimensions
+                .paddingSizeSmall),
+        Text(
+          getTranslated('OR', context)!,
+          style: Theme.of(context)
+              .textTheme
+              .displayMedium!
+              .copyWith(
+                  fontSize: Dimensions
+                      .fontSizeDefault,
+                  color: Theme.of(context)
+                      .hintColor,
+                  fontWeight:
+                      FontWeight.w400),
+        ),
+        const SizedBox(
+            width: Dimensions
+                .paddingSizeSmall),
+        Expanded(
+            child: Divider(
+                color: Theme.of(context)
+                    .hintColor)),
+      ],
+    );
+  }
+
+  InkWell _buildSignInWithInkWell(BuildContext context) {
+    return InkWell(
+      onTap: () =>
+          RouterHelper.getOtpLoginRoute(
+              toNavigateScreen:
+                  widget.fromPage,
+              onLoginSuccess:
+                  widget.onLoginSuccess),
+      child: Row(
+          mainAxisAlignment:
+              MainAxisAlignment.center,
+          children: [
+            Text(
+              getTranslated(
+                  'sign_in_with',
+                  context)!,
+              style: Theme.of(context)
+                  .textTheme
+                  .displayMedium!
+                  .copyWith(
+                    fontSize: Dimensions
+                        .fontSizeDefault,
+                    color:
+                        Theme.of(context)
+                            .hintColor,
+                  ),
+            ),
+            const SizedBox(
+                width: Dimensions
+                    .paddingSizeSmall),
+            _buildOtpText(context),
+          ]),
+    );
+  }
+
+  Text _buildOtpText(BuildContext context) {
+    return Text(
+      getTranslated(
+          'otp', context)!,
+      style: Theme.of(context)
+          .textTheme
+          .displaySmall!
+          .copyWith(
+            fontWeight:
+                FontWeight.w500,
+            fontSize: Dimensions
+                .fontSizeDefault,
+            decoration:
+                TextDecoration
+                    .underline,
+            decorationColor:
+                Theme.of(context)
+                    .primaryColor,
+            color:
+                Theme.of(context)
+                    .primaryColor,
+          ),
+    );
+  }
+
+  Row _buildOrSignInWithRow(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+            child: Divider(
+                color: Theme.of(context)
+                    .hintColor)),
+        const SizedBox(
+            width: Dimensions
+                .paddingSizeSmall),
+        Text(
+          getTranslated('or_sign_in_with',
+              context)!,
+          style: Theme.of(context)
+              .textTheme
+              .displayMedium!
+              .copyWith(
+                  fontSize: Dimensions
+                      .fontSizeDefault,
+                  color: Theme.of(context)
+                      .hintColor,
+                  fontWeight:
+                      FontWeight.w400),
+        ),
+        const SizedBox(
+            width: Dimensions
+                .paddingSizeSmall),
+        Expanded(
+            child: Divider(
+                color: Theme.of(context)
+                    .hintColor)),
+      ],
+    );
+  }
+
+  Row _buildCreateAnAccountRow(BuildContext context) {
+    return Row(
+    mainAxisAlignment:
+        MainAxisAlignment.center,
+    children: [
+      Text(
+        getTranslated(
+            'create_an_account',
+            context)!,
+        style: Theme.of(context)
+            .textTheme
+            .displayMedium!
+            .copyWith(
+              fontSize: Dimensions
+                  .fontSizeDefault,
+              color: Theme.of(context)
+                  .textTheme
+                  .bodyLarge
+                  ?.color,
+            ),
+      ),
+      const SizedBox(
+          width: Dimensions
+              .paddingSizeSmall),
+      _buildSignupHereInkWell(context),
+    ]);
+  }
+
+  InkWell _buildSignupHereInkWell(BuildContext context) {
+    return InkWell(
+      onTap: () {
+        RouterHelper
+            .getAuthScreenRoute(
+                fromLogout:
+                    widget.fromLogout,
+                fromPage:
+                    widget.fromPage,
+                onLoginSuccess: widget
+                    .onLoginSuccess);
+      },
+      child: Text(
+        getTranslated(
+            'signup_here', context)!,
+        style: Theme.of(context)
+            .textTheme
+            .displaySmall!
+            .copyWith(
+              fontSize: Dimensions
+                  .fontSizeDefault,
+              decoration:
+                  TextDecoration
+                      .underline,
+              decorationColor:
+                  Theme.of(context)
+                      .primaryColor,
+              color: Theme.of(context)
+                  .primaryColor,
+            ),
+      ),
+    );
+  }
+
+  InkWell _buildShowBackButtonInkWell(AuthController authProvider, BuildContext context) {
+    return InkWell(
+      onTap: () async {
+        if (!authProvider.isLoading &&
+            widget.showBackButton) {
+          await authProvider.getGuestIdUrl();
+          RouterHelper
+              .getDashboardRoute(
+                  page: 'home',
+                  action: RouteAction
+                      .pushReplacement);
+        }
+        if (!widget.showBackButton && context.mounted) {
+          Navigator.of(context).pop();
+        }
+      },
+      child: _buildContinueAsRichText(context),
+    );
+  }
+
+  RichText _buildContinueAsRichText(BuildContext context) {
+    return RichText(
+        text: TextSpan(children: [
+      TextSpan(
+        text:
+            '${getTranslated('continue_as', context)} ',
+        style:
+            titilliumRegular.copyWith(
+          fontSize: Dimensions
+              .fontSizeDefault,
+          color: Theme.of(context)
+              .hintColor,
+        ),
+      ),
+      TextSpan(
+        text: getTranslated(
+            'guest', context),
+        style:
+            titilliumRegular.copyWith(
+          fontSize: Dimensions
+              .fontSizeDefault,
+          color: Theme.of(context)
+              .primaryColor,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    ]));
   }
 }

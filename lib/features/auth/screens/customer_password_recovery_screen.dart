@@ -190,29 +190,7 @@ class _CustomerPasswordRecoveryScreenState
                                   'اختر كلمة مرور جديدة قبل متابعة استخدام الحساب. بعد الحفظ سجّل الدخول بالكلمة الجديدة.')
                             else ...[
                               // Same page as the website: the medical supplies and laptop picture and one line.
-                              AspectRatio(
-                                aspectRatio: 16 / 10,
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                      color: Theme.of(context).primaryColor.withValues(alpha: .08),
-                                      borderRadius: BorderRadius.circular(24)),
-                                  clipBehavior: Clip.antiAlias,
-                                  child: Stack(children: [
-                                    PositionedDirectional(
-                                        top: 14,
-                                        start: 18,
-                                        child: Icon(Icons.laptop_mac_rounded,
-                                            size: 110,
-                                            color: Theme.of(context).primaryColor.withValues(alpha: .85))),
-                                    PositionedDirectional(
-                                        bottom: 0,
-                                        end: 0,
-                                        width: 280,
-                                        child: Image.asset('assets/images/sigma_medical_supplies.webp',
-                                            fit: BoxFit.contain)),
-                                  ]),
-                                ),
-                              ),
+                              _buildLaptopMacRoundedAspectRatio(context),
                               const SizedBox(height: 16),
                               Text('تحكّم في مشترياتك بذكاء ونمِّ أعمالك',
                                   textAlign: TextAlign.center,
@@ -228,15 +206,7 @@ class _CustomerPasswordRecoveryScreenState
                                   autofillHints: const [AutofillHints.name],
                                   validator: (v) => (v ?? '').trim().isEmpty ? 'اكتب اسمك' : null),
                               const SizedBox(height: 12),
-                              TextFormField(
-                                  controller: identity,
-                                  keyboardType: TextInputType.phone,
-                                  inputFormatters: EgyptPhoneHelper.inputFormatters,
-                                  decoration: const InputDecoration(labelText: 'رقم الموبايل المسجل', hintText: '01xxxxxxxxx'),
-                                  autofillHints: const [AutofillHints.telephoneNumber],
-                                  validator: (v) => EgyptPhoneHelper.isValidLocal(v ?? '')
-                                      ? null
-                                      : 'اكتب رقم موبايل مصري من 11 رقم.'),
+                              _buildTextFormField2(),
                               const SizedBox(height: 12),
                               TextFormField(
                                   controller: email,
@@ -245,27 +215,9 @@ class _CustomerPasswordRecoveryScreenState
                                   autofillHints: const [AutofillHints.email]),
                             ],
                             if (widget.changeRequired) ...[
-                              TextFormField(
-                                  controller: current,
-                                  obscureText: true,
-                                  decoration: const InputDecoration(
-                                      labelText: 'الكلمة المؤقتة'),
-                                  autofillHints: const [AutofillHints.password],
-                                  validator: (v) => (v ?? '').isEmpty
-                                      ? 'أدخل الكلمة المؤقتة'
-                                      : null),
+                              _buildTextFormField3(),
                               const SizedBox(height: 16),
-                              TextFormField(
-                                  controller: password,
-                                  obscureText: true,
-                                  decoration: const InputDecoration(
-                                      labelText: 'كلمة المرور الجديدة'),
-                                  autofillHints: const [
-                                    AutofillHints.newPassword
-                                  ],
-                                  validator: (v) => (v ?? '').length < 6
-                                      ? 'استخدم 6 أحرف على الأقل'
-                                      : null),
+                              _buildTextFormField(),
                               const SizedBox(height: 16),
                               TextFormField(
                                   controller: confirmation,
@@ -282,17 +234,7 @@ class _CustomerPasswordRecoveryScreenState
                                       const EdgeInsets.symmetric(vertical: 16),
                                   child: Text(message!)),
                             const SizedBox(height: 24),
-                            FilledButton(
-                                onPressed: busy ||
-                                        (!widget.changeRequired &&
-                                            supportToken == null)
-                                    ? null
-                                    : submit,
-                                child: Text(busy
-                                    ? 'جارٍ الحفظ…'
-                                    : widget.changeRequired
-                                        ? 'حفظ كلمة المرور الجديدة'
-                                        : 'تواصل مع الدعم')),
+                            _buildChangeRequiredFilledButton(),
                             if (!widget.changeRequired)
                               Padding(
                                 padding: const EdgeInsets.only(top: 10),
@@ -335,17 +277,99 @@ class _CustomerPasswordRecoveryScreenState
                                   child: const Text('تحديث المحادثة')),
                             ],
                             if (widget.changeRequired)
-                              TextButton(
-                                  onPressed: () {
-                                    context
-                                        .read<AuthController>()
-                                        .clearSharedData();
-                                    context
-                                        .read<AuthController>()
-                                        .setPasswordChangeRequired(false);
-                                    RouterHelper.getLoginRoute(
-                                        action: RouteAction.pushReplacement);
-                                  },
-                                  child: const Text('تسجيل الخروج'))
+                              _buildTextButton(context)
                           ]))))));
+
+  AspectRatio _buildLaptopMacRoundedAspectRatio(BuildContext context) {
+    return AspectRatio(
+      aspectRatio: 16 / 10,
+      child: Container(
+        decoration: BoxDecoration(
+            color: Theme.of(context).primaryColor.withValues(alpha: .08),
+            borderRadius: BorderRadius.circular(24)),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(children: [
+          PositionedDirectional(
+              top: 14,
+              start: 18,
+              child: Icon(Icons.laptop_mac_rounded,
+                  size: 110,
+                  color: Theme.of(context).primaryColor.withValues(alpha: .85))),
+          PositionedDirectional(
+              bottom: 0,
+              end: 0,
+              width: 280,
+              child: Image.asset('assets/images/sigma_medical_supplies.webp',
+                  fit: BoxFit.contain)),
+        ]),
+      ),
+    );
+  }
+
+  TextFormField _buildTextFormField2() {
+    return TextFormField(
+    controller: identity,
+    keyboardType: TextInputType.phone,
+    inputFormatters: EgyptPhoneHelper.inputFormatters,
+    decoration: const InputDecoration(labelText: 'رقم الموبايل المسجل', hintText: '01xxxxxxxxx'),
+    autofillHints: const [AutofillHints.telephoneNumber],
+    validator: (v) => EgyptPhoneHelper.isValidLocal(v ?? '')
+        ? null
+        : 'اكتب رقم موبايل مصري من 11 رقم.');
+  }
+
+  TextFormField _buildTextFormField3() {
+    return TextFormField(
+    controller: current,
+    obscureText: true,
+    decoration: const InputDecoration(
+        labelText: 'الكلمة المؤقتة'),
+    autofillHints: const [AutofillHints.password],
+    validator: (v) => (v ?? '').isEmpty
+        ? 'أدخل الكلمة المؤقتة'
+        : null);
+  }
+
+  TextFormField _buildTextFormField() {
+    return TextFormField(
+    controller: password,
+    obscureText: true,
+    decoration: const InputDecoration(
+        labelText: 'كلمة المرور الجديدة'),
+    autofillHints: const [
+      AutofillHints.newPassword
+    ],
+    validator: (v) => (v ?? '').length < 6
+        ? 'استخدم 6 أحرف على الأقل'
+        : null);
+  }
+
+  FilledButton _buildChangeRequiredFilledButton() {
+    return FilledButton(
+    onPressed: busy ||
+            (!widget.changeRequired &&
+                supportToken == null)
+        ? null
+        : submit,
+    child: Text(busy
+        ? 'جارٍ الحفظ…'
+        : widget.changeRequired
+            ? 'حفظ كلمة المرور الجديدة'
+            : 'تواصل مع الدعم'));
+  }
+
+  TextButton _buildTextButton(BuildContext context) {
+    return TextButton(
+    onPressed: () {
+      context
+          .read<AuthController>()
+          .clearSharedData();
+      context
+          .read<AuthController>()
+          .setPasswordChangeRequired(false);
+      RouterHelper.getLoginRoute(
+          action: RouteAction.pushReplacement);
+    },
+    child: const Text('تسجيل الخروج'));
+  }
 }

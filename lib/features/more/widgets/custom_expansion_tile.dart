@@ -710,55 +710,9 @@ class _CustomExpansionTileState extends State<CustomExpansionTile>
           Semantics(
             hint: semanticsHint,
             onTapHint: onTapHint,
-            child: InkWell(
-              highlightColor:
-                  Theme.of(context).primaryColor.withValues(alpha: 0),
-              splashColor: Theme.of(context).primaryColor.withValues(alpha: 0),
-              onTap: () {
-                _handleTap();
-              },
-              child: Padding(
-                padding: const EdgeInsets.only(
-                    left: Dimensions.iconSizeSmall,
-                    top: Dimensions.iconSizeSmall,
-                    right: Dimensions.iconSizeSmall,
-                    bottom: Dimensions.paddingSizeExtraSmall),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(child: SizedBox(child: widget.title)),
-                        if (widget.showTrailingIcon && widget.trailing != null)
-                          Transform.translate(
-                              offset: const Offset(0, -11),
-                              child: SizedBox(
-                                child: widget.trailing,
-                              ))
-                        else
-                          Icon(_isExpanded
-                              ? Icons.keyboard_arrow_up
-                              : Icons.keyboard_arrow_down),
-                      ],
-                    ),
-                    SizedBox(
-                      child: widget.subtitle,
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            child: _buildInkWell(context),
           ),
-          ClipRect(
-            child: Align(
-              alignment: widget.expandedAlignment ??
-                  customExpansionTileTheme.expandedAlignment ??
-                  Alignment.center,
-              heightFactor: _heightFactor.value,
-              child: child,
-            ),
-          ),
+          _buildExpandedAlignmentClipRect(customExpansionTileTheme, child),
         ],
       ),
     );
@@ -780,6 +734,64 @@ class _CustomExpansionTileState extends State<CustomExpansionTile>
     return DecoratedBox(
       decoration: decoration,
       child: tile,
+    );
+  }
+
+  InkWell _buildInkWell(BuildContext context) {
+    return InkWell(
+      highlightColor:
+          Theme.of(context).primaryColor.withValues(alpha: 0),
+      splashColor: Theme.of(context).primaryColor.withValues(alpha: 0),
+      onTap: () {
+        _handleTap();
+      },
+      child: _buildTitlePadding(),
+    );
+  }
+
+  Padding _buildTitlePadding() {
+    return Padding(
+      padding: const EdgeInsets.only(
+          left: Dimensions.iconSizeSmall,
+          top: Dimensions.iconSizeSmall,
+          right: Dimensions.iconSizeSmall,
+          bottom: Dimensions.paddingSizeExtraSmall),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Expanded(child: SizedBox(child: widget.title)),
+              if (widget.showTrailingIcon && widget.trailing != null)
+                Transform.translate(
+                    offset: const Offset(0, -11),
+                    child: SizedBox(
+                      child: widget.trailing,
+                    ))
+              else
+                Icon(_isExpanded
+                    ? Icons.keyboard_arrow_up
+                    : Icons.keyboard_arrow_down),
+            ],
+          ),
+          SizedBox(
+            child: widget.subtitle,
+          ),
+        ],
+      ),
+    );
+  }
+
+  ClipRect _buildExpandedAlignmentClipRect(ExpansionTileThemeData customExpansionTileTheme, Widget? child) {
+    return ClipRect(
+      child: Align(
+        alignment: widget.expandedAlignment ??
+            customExpansionTileTheme.expandedAlignment ??
+            Alignment.center,
+        heightFactor: _heightFactor.value,
+        child: child,
+      ),
     );
   }
 

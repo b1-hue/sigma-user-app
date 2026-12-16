@@ -41,16 +41,7 @@ class _ExistingAccountBottomSheetState extends State<ExistingAccountBottomSheet>
 
         SizedBox(height: size.height * 0.015),
 
-        CircleAvatar(
-          radius: size.height * 0.05,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(40),
-            child: CustomImageWidget(
-              image: widget.profileModel.image != null ? "${widget.profileModel.imageFullUrl?.path}" : '',
-              fit: BoxFit.fill,
-            ),
-          ),
-        ),
+        _buildProfileModelCircleAvatar(size),
         const SizedBox(height: Dimensions.paddingSizeSmall),
 
         Text("${widget.profileModel.fName} ${widget.profileModel.lName}",
@@ -73,35 +64,7 @@ class _ExistingAccountBottomSheetState extends State<ExistingAccountBottomSheet>
           padding: EdgeInsets.symmetric(
             horizontal: size.height * 0.02,
           ),
-          child: RichText(
-            textAlign: TextAlign.center,
-            text: TextSpan(children:[
-
-              TextSpan(
-                text: getTranslated('it_looks_like_the_email', context)!,
-                style: titilliumRegular.copyWith(
-                  fontSize: Dimensions.fontSizeDefault,
-                  color: Theme.of(context).hintColor.withValues(alpha:0.5),
-                ),
-              ),
-
-              TextSpan(
-                text: ' ${widget.profileModel.email} ',
-                style: robotoBold.copyWith(
-                  fontSize: Dimensions.fontSizeDefault,
-                  color: Theme.of(context).hintColor,
-                ),
-              ),
-
-              TextSpan(
-                text: getTranslated('already_used_existing_account', context)!,
-                style: titilliumRegular.copyWith(
-                  fontSize: Dimensions.fontSizeDefault,
-                  color: Theme.of(context).hintColor.withValues(alpha:0.5),
-                ),
-              ),
-
-            ])),
+          child: _buildItLooksLikeTheEmailRichText(context),
         ),
         SizedBox(height: size.height * 0.02),
 
@@ -211,5 +174,50 @@ class _ExistingAccountBottomSheetState extends State<ExistingAccountBottomSheet>
 
       ]),
     );
+  }
+
+  CircleAvatar _buildProfileModelCircleAvatar(Size size) {
+    return CircleAvatar(
+      radius: size.height * 0.05,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(40),
+        child: CustomImageWidget(
+          image: widget.profileModel.image != null ? "${widget.profileModel.imageFullUrl?.path}" : '',
+          fit: BoxFit.fill,
+        ),
+      ),
+    );
+  }
+
+  RichText _buildItLooksLikeTheEmailRichText(BuildContext context) {
+    return RichText(
+    textAlign: TextAlign.center,
+    text: TextSpan(children:[
+
+      TextSpan(
+        text: getTranslated('it_looks_like_the_email', context)!,
+        style: titilliumRegular.copyWith(
+          fontSize: Dimensions.fontSizeDefault,
+          color: Theme.of(context).hintColor.withValues(alpha:0.5),
+        ),
+      ),
+
+      TextSpan(
+        text: ' ${widget.profileModel.email} ',
+        style: robotoBold.copyWith(
+          fontSize: Dimensions.fontSizeDefault,
+          color: Theme.of(context).hintColor,
+        ),
+      ),
+
+      TextSpan(
+        text: getTranslated('already_used_existing_account', context)!,
+        style: titilliumRegular.copyWith(
+          fontSize: Dimensions.fontSizeDefault,
+          color: Theme.of(context).hintColor.withValues(alpha:0.5),
+        ),
+      ),
+
+    ]));
   }
 }

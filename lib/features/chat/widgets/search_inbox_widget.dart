@@ -71,15 +71,7 @@ class _SearchInboxWidgetState extends State<SearchInboxWidget> {
                   filled: true,
 
                   suffixIcon: searchController.text.trim().isNotEmpty
-                      ? IconButton(
-                          color: Theme.of(context).hintColor,
-                          onPressed: () {
-                            searchController.clear();
-                            chat.showSuffixIcon(context, '');
-                            FocusScope.of(context).unfocus();
-                          },
-                          icon: Icon(Icons.cancel_outlined, size: 18, color: Theme.of(context).hintColor),
-                        )
+                      ? _buildCancelOutlinedIconButton(context, chat)
                       : Padding(
                           padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
                           child: Icon(Icons.search_outlined, color: Theme.of(context).hintColor, size: 22),
@@ -117,6 +109,18 @@ class _SearchInboxWidgetState extends State<SearchInboxWidget> {
         ],
       );
       }
+    );
+  }
+
+  IconButton _buildCancelOutlinedIconButton(BuildContext context, ChatController chat) {
+    return IconButton(
+      color: Theme.of(context).hintColor,
+      onPressed: () {
+        searchController.clear();
+        chat.showSuffixIcon(context, '');
+        FocusScope.of(context).unfocus();
+      },
+      icon: Icon(Icons.cancel_outlined, size: 18, color: Theme.of(context).hintColor),
     );
   }
 }

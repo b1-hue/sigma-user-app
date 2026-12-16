@@ -1,3 +1,4 @@
+import 'package:flutter_sixvalley_ecommerce/features/splash/domain/models/config_model.dart' show ConfigModel;
 import 'package:dio/dio.dart';
 import 'package:flutter_sixvalley_ecommerce/di_container.dart' as di;
 import 'package:flutter_sixvalley_ecommerce/data/datasource/remote/dio/dio_client.dart';
@@ -185,16 +186,7 @@ class _ProfileScreen1State extends State<ProfileScreen1> {
         }
       },
       child: Scaffold(
-        appBar: CustomAppBar(
-          title: getTranslated('profile', context),
-          onBackPressed: () {
-            if(Navigator.of(context).canPop()){
-              Navigator.of(context).pop();
-            }else{
-              RouterHelper.getDashboardRoute(action: RouteAction.pushNamedAndRemoveUntil);
-            }
-          },
-        ),
+        appBar: _buildProfileCustomAppBar(context),
         body: Consumer<AuthController>(
           builder: (context,authController,_) {
             return Consumer<ProfileController>(
@@ -228,44 +220,7 @@ class _ProfileScreen1State extends State<ProfileScreen1> {
                           child: Semantics(
                             button: true,
                             label: ar ? 'تغيير الصورة الشخصية' : 'Change profile photo',
-                            child: InkWell(
-                              customBorder: const CircleBorder(),
-                              onTap: _photoLoading ? null : _choose,
-                              child: SizedBox(
-                                width: 96, height: 96,
-                                child: Stack(clipBehavior: Clip.none, children: [
-                                  Container(
-                                    width: 96, height: 96,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: SigmaCare.primaryLight,
-                                      border: Border.all(color: SigmaCare.primary.withValues(alpha: .25), width: 2),
-                                    ),
-                                    clipBehavior: Clip.antiAlias,
-                                    alignment: Alignment.center,
-                                    child: _hasPhoto(info)
-                                        ? CustomImageWidget(
-                                            image: info!.imageFullUrl!.path!,
-                                            height: 96, width: 96, fit: BoxFit.cover)
-                                        : const Icon(Icons.person_rounded, size: 52, color: SigmaCare.primary),
-                                  ),
-                                  if (_photoLoading)
-                                    const Positioned.fill(child: Center(child: CircularProgressIndicator())),
-                                  PositionedDirectional(
-                                    end: 0, bottom: 0,
-                                    child: Container(
-                                      width: 30, height: 30,
-                                      decoration: BoxDecoration(
-                                        color: SigmaCare.primary,
-                                        shape: BoxShape.circle,
-                                        border: Border.all(color: Colors.white, width: 2),
-                                      ),
-                                      child: const Icon(Icons.photo_camera_rounded, size: 15, color: Colors.white),
-                                    ),
-                                  ),
-                                ]),
-                              ),
-                            ),
+                            child: _buildPersonRoundedInkWell(info),
                           ),
                         ),
                         const SizedBox(height: SigmaCare.space12),
@@ -273,177 +228,259 @@ class _ProfileScreen1State extends State<ProfileScreen1> {
                             textAlign: TextAlign.center,
                             style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: SigmaCare.ink)),
                         if (info?.accountNumber != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 6, bottom: SigmaCare.space8),
-                            child: Center(
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                                decoration: BoxDecoration(
-                                  color: SigmaCare.primaryLight,
-                                  borderRadius: BorderRadius.circular(SigmaCare.radiusPill),
-                                ),
-                                child: Text('${getTranslated('customer_number', context)!}  \u2066${info!.accountNumber!}\u2069',
-                                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: SigmaCare.primary)),
-                              ),
-                            ),
-                          ),
+                          _buildCustomerNumberPadding(context, info),
                         const SizedBox(height: SigmaCare.space12),
-                        SigmaSection(title: ar ? 'الحساب' : 'Account', children: [
-                          SigmaMenuTile(
-                            icon: authController.accountSuspended ? Icons.pause_circle_outline : SigmaIcons.shieldCheck,
-                            color: authController.accountSuspended ? SigmaCare.warning : SigmaCare.success,
-                            title: ar ? 'حالة الحساب' : 'Account status',
-                            subtitle: authController.accountSuspended ? (ar ? 'معلّق' : 'Suspended') : (ar ? 'نشط' : 'Active'),
-                          ),
-                          if (memberSince != null)
-                            SigmaMenuTile(
-                              icon: SigmaIcons.calendarCheck,
-                              title: ar ? 'عضو منذ' : 'Member since',
-                              subtitle: MaterialLocalizations.of(context).formatShortDate(memberSince),
-                            ),
-                          SigmaMenuTile(
-                            icon: SigmaIcons.geoAlt,
-                            title: ar ? 'العناوين المحفوظة' : 'Saved addresses',
-                            onTap: () => RouterHelper.getAddressListScreen(action: RouteAction.push),
-                          ),
-                        ]),
-                        SigmaSection(
-                          title: ar ? 'البيانات الشخصية' : 'Personal details',
-                          padding: const EdgeInsets.all(SigmaCare.space16),
-                          children: [
-                            CustomTextFieldWidget(
-                                labelText: getTranslated('first_name', context),
-                                inputType: TextInputType.name,
-                                focusNode: _fNameFocus,
-                                nextFocus: _lNameFocus,
-                                hintText: profile.userInfoModel?.fName ?? '',
-                                controller: _firstNameController),
-                            const SizedBox(height: Dimensions.paddingSizeLarge),
-                            CustomTextFieldWidget(
-                                labelText: getTranslated('last_name', context),
-                                inputType: TextInputType.name,
-                                focusNode: _lNameFocus,
-                                nextFocus: _emailFocus,
-                                hintText: profile.userInfoModel?.lName,
-                                controller: _lastNameController),
-                            const SizedBox(height: Dimensions.paddingSizeLarge),
-                            // One email per account.
-                            CustomTextFieldWidget(
-                              isEnabled: config?.customerVerification?.email == 0 || profile.userInfoModel?.emailVerifiedAt == null,
-                              labelText: getTranslated('email', context),
-                              inputType: TextInputType.emailAddress,
-                              focusNode: _emailFocus,
-                              nextFocus: _phoneFocus,
-                              hintText: profile.userInfoModel?.email ?? '',
-                              controller: _emailController,
-                              isToolTipSuffix: (isMailChanged || (config?.customerVerification?.email == 0)) ? false : true,
-                              suffixIcon: (isMailChanged || (config?.customerVerification?.email == 0)) ? null : (config?.customerVerification?.email == 1 && profile.userInfoModel?.emailVerifiedAt == null) ? Images.notVerifiedSvg : Images.verifiedSvg,
-                              toolTipMessage: (config?.customerVerification?.email == 1 && profile.userInfoModel?.emailVerifiedAt == null) ? getTranslated('email_not_verified', context)! : '',
-                              toolTipKey: emailToolTipKey,
-                              suffixOnTap: () {
-                                if(profile.userInfoModel?.emailVerifiedAt == null) {
-                                  SignUpModel signUpModel = SignUpModel(
-                                    email: _emailController.text.trim(),
-                                  );
-                                  authController.sendVerificationCode(config!, signUpModel, type: 'email', fromPage: FromPage.profile);
-                                }
-                              },
-                              onChanged: (value) {
-                                if(profile.userInfoModel?.email != value) {
-                                  setState(() => isMailChanged = true);
-                                } else if(isMailChanged && profile.userInfoModel?.email == value){
-                                  setState(() => isMailChanged = false);
-                                }
-                              },
-                            ),
-                          ],
-                        ),
-                        SigmaSection(
-                          title: ar ? 'أرقام الموبايل' : 'Mobile numbers',
-                          padding: const EdgeInsets.fromLTRB(SigmaCare.space16, SigmaCare.space16, SigmaCare.space16, 0),
-                          children: [
-                            CustomTextFieldWidget(
-                              isEnabled: true,
-                              labelText: ar ? 'الرقم الأساسي' : 'Main number',
-                              inputType: TextInputType.phone,
-                              focusNode: _phoneFocus,
-                              hintText: profile.userInfoModel?.phone ?? "",
-                              nextFocus: _addressFocus,
-                              controller: _phoneController,
-                              toolTipKey: phoneToolTipKey,
-                              isToolTipSuffix: (isPhoneChanged  || (config?.customerVerification?.phone == 0)) ? false : true,
-                              toolTipMessage: (profile.userInfoModel?.isPhoneVerified == 0 && config?.customerVerification?.phone == 1) ? getTranslated('phone_number_not_verified', context)! : '',
-                              suffixIcon:  (isPhoneChanged   || (config?.customerVerification?.phone == 0)) ? null : config?.customerVerification?.phone == 1 && profile.userInfoModel?.isPhoneVerified == 0 ? Images.notVerifiedSvg : Images.verifiedSvg,
-                              suffixOnTap: () {
-                                if(profile.userInfoModel?.isPhoneVerified == 0) {
-                                  final configModel = Provider.of<SplashController>(context, listen : false).configModel;
-                                  SignUpModel signUpModel = SignUpModel(
-                                    phone : _phoneController.text.trim(),
-                                  );
-                                  authController.sendVerificationCode(configModel!, signUpModel, type: 'phone', fromPage: FromPage.profile);
-                                }
-                              },
-                              isAmount: true,
-                              onChanged: (value) {
-                                if(profile.userInfoModel?.phone != value) {
-                                  setState(() => isPhoneChanged = true);
-                                } else if(isPhoneChanged && profile.userInfoModel?.phone == value){
-                                  setState(() => isPhoneChanged = false);
-                                }
-                              },
-                            ),
-                            // Extra contact numbers (login always uses the main one).
-                            const CustomerContactPhones(),
-                          ],
-                        ),
-                        SigmaSection(
-                          title: ar ? 'تغيير كلمة المرور' : 'Change password',
-                          padding: const EdgeInsets.all(SigmaCare.space16),
-                          children: [
-                            CustomTextFieldWidget(isPassword:true,labelText: ar ? 'كلمة المرور الحالية' : 'Current password',controller:_currentPasswordController),
-                            const SizedBox(height: Dimensions.paddingSizeLarge),
-                            CustomTextFieldWidget(
-                                isPassword: true,
-                                labelText: getTranslated('password', context),
-                                hintText: getTranslated('enter_7_plus_character', context),
-                                controller: _passwordController,
-                                focusNode: _passwordFocus,
-                                nextFocus: _confirmPasswordFocus,
-                                inputAction: TextInputAction.next),
-                            const SizedBox(height: Dimensions.paddingSizeLarge),
-                            CustomTextFieldWidget(
-                                labelText: getTranslated('confirm_password', context),
-                                hintText: getTranslated('enter_7_plus_character', context),
-                                isPassword: true,
-                                controller: _confirmPasswordController,
-                                focusNode: _confirmPasswordFocus,
-                                inputAction : TextInputAction.done),
-                          ],
-                        ),
+                        _buildPauseCircleOutlineSigmaSection(ar, authController, memberSince, context),
+                        _buildFirstNameSigmaSection(ar, context, profile, config, authController),
+                        _buildPhoneNumberNotVerifiedSigmaSection(ar, profile, config, context, authController),
+                        _buildPasswordSigmaSection(ar, context),
                       ],
                     ),
                   ),
 
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: Dimensions.marginSizeLarge, vertical: Dimensions.marginSizeSmall),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).cardColor,
-                      border: const Border(top: BorderSide(color: SigmaCare.subtleBorder)),
-                    ),
-                    child: SafeArea(
-                      top: false,
-                      child: !profile.isLoading ?
-                      CustomButton(onTap: _updateUserAccount, buttonText: getTranslated('update_profile', context)) :
-                      Center(child: CircularProgressIndicator(
-                          valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).primaryColor),
-                      )),
-                    ),
-                  ),
+                  _buildUpdateProfileContainer(context, profile),
                 ]) : CustomLoaderWidget(height: MediaQuery.sizeOf(context).height);
               }
             );
           }
         ),
+      ),
+    );
+  }
+
+  CustomAppBar _buildProfileCustomAppBar(BuildContext context) {
+    return CustomAppBar(
+      title: getTranslated('profile', context),
+      onBackPressed: () {
+        if(Navigator.of(context).canPop()){
+          Navigator.of(context).pop();
+        }else{
+          RouterHelper.getDashboardRoute(action: RouteAction.pushNamedAndRemoveUntil);
+        }
+      },
+    );
+  }
+
+  InkWell _buildPersonRoundedInkWell(ProfileModel? info) {
+    return InkWell(
+      customBorder: const CircleBorder(),
+      onTap: _photoLoading ? null : _choose,
+      child: SizedBox(
+        width: 96, height: 96,
+        child: Stack(clipBehavior: Clip.none, children: [
+          Container(
+            width: 96, height: 96,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: SigmaCare.primaryLight,
+              border: Border.all(color: SigmaCare.primary.withValues(alpha: .25), width: 2),
+            ),
+            clipBehavior: Clip.antiAlias,
+            alignment: Alignment.center,
+            child: _hasPhoto(info)
+                ? CustomImageWidget(
+                    image: info!.imageFullUrl!.path!,
+                    height: 96, width: 96, fit: BoxFit.cover)
+                : const Icon(Icons.person_rounded, size: 52, color: SigmaCare.primary),
+          ),
+          if (_photoLoading)
+            const Positioned.fill(child: Center(child: CircularProgressIndicator())),
+          PositionedDirectional(
+            end: 0, bottom: 0,
+            child: Container(
+              width: 30, height: 30,
+              decoration: BoxDecoration(
+                color: SigmaCare.primary,
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2),
+              ),
+              child: const Icon(Icons.photo_camera_rounded, size: 15, color: Colors.white),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Padding _buildCustomerNumberPadding(BuildContext context, ProfileModel? info) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 6, bottom: SigmaCare.space8),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+          decoration: BoxDecoration(
+            color: SigmaCare.primaryLight,
+            borderRadius: BorderRadius.circular(SigmaCare.radiusPill),
+          ),
+          child: Text('${getTranslated('customer_number', context)!}  \u2066${info!.accountNumber!}\u2069',
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: SigmaCare.primary)),
+        ),
+      ),
+    );
+  }
+
+  SigmaSection _buildPauseCircleOutlineSigmaSection(bool ar, AuthController authController, DateTime? memberSince, BuildContext context) {
+    return SigmaSection(title: ar ? 'الحساب' : 'Account', children: [
+      SigmaMenuTile(
+        icon: authController.accountSuspended ? Icons.pause_circle_outline : SigmaIcons.shieldCheck,
+        color: authController.accountSuspended ? SigmaCare.warning : SigmaCare.success,
+        title: ar ? 'حالة الحساب' : 'Account status',
+        subtitle: authController.accountSuspended ? (ar ? 'معلّق' : 'Suspended') : (ar ? 'نشط' : 'Active'),
+      ),
+      if (memberSince != null)
+        SigmaMenuTile(
+          icon: SigmaIcons.calendarCheck,
+          title: ar ? 'عضو منذ' : 'Member since',
+          subtitle: MaterialLocalizations.of(context).formatShortDate(memberSince),
+        ),
+      SigmaMenuTile(
+        icon: SigmaIcons.geoAlt,
+        title: ar ? 'العناوين المحفوظة' : 'Saved addresses',
+        onTap: () => RouterHelper.getAddressListScreen(action: RouteAction.push),
+      ),
+    ]);
+  }
+
+  SigmaSection _buildFirstNameSigmaSection(bool ar, BuildContext context, ProfileController profile, ConfigModel? config, AuthController authController) {
+    return SigmaSection(
+      title: ar ? 'البيانات الشخصية' : 'Personal details',
+      padding: const EdgeInsets.all(SigmaCare.space16),
+      children: [
+        CustomTextFieldWidget(
+            labelText: getTranslated('first_name', context),
+            inputType: TextInputType.name,
+            focusNode: _fNameFocus,
+            nextFocus: _lNameFocus,
+            hintText: profile.userInfoModel?.fName ?? '',
+            controller: _firstNameController),
+        const SizedBox(height: Dimensions.paddingSizeLarge),
+        CustomTextFieldWidget(
+            labelText: getTranslated('last_name', context),
+            inputType: TextInputType.name,
+            focusNode: _lNameFocus,
+            nextFocus: _emailFocus,
+            hintText: profile.userInfoModel?.lName,
+            controller: _lastNameController),
+        const SizedBox(height: Dimensions.paddingSizeLarge),
+        // One email per account.
+        _buildEmailCustomTextFieldWidget(config, profile, context, authController),
+      ],
+    );
+  }
+
+  CustomTextFieldWidget _buildEmailCustomTextFieldWidget(ConfigModel? config, ProfileController profile, BuildContext context, AuthController authController) {
+    return CustomTextFieldWidget(
+      isEnabled: config?.customerVerification?.email == 0 || profile.userInfoModel?.emailVerifiedAt == null,
+      labelText: getTranslated('email', context),
+      inputType: TextInputType.emailAddress,
+      focusNode: _emailFocus,
+      nextFocus: _phoneFocus,
+      hintText: profile.userInfoModel?.email ?? '',
+      controller: _emailController,
+      isToolTipSuffix: (isMailChanged || (config?.customerVerification?.email == 0)) ? false : true,
+      suffixIcon: (isMailChanged || (config?.customerVerification?.email == 0)) ? null : (config?.customerVerification?.email == 1 && profile.userInfoModel?.emailVerifiedAt == null) ? Images.notVerifiedSvg : Images.verifiedSvg,
+      toolTipMessage: (config?.customerVerification?.email == 1 && profile.userInfoModel?.emailVerifiedAt == null) ? getTranslated('email_not_verified', context)! : '',
+      toolTipKey: emailToolTipKey,
+      suffixOnTap: () {
+        if(profile.userInfoModel?.emailVerifiedAt == null) {
+          SignUpModel signUpModel = SignUpModel(
+            email: _emailController.text.trim(),
+          );
+          authController.sendVerificationCode(config!, signUpModel, type: 'email', fromPage: FromPage.profile);
+        }
+      },
+      onChanged: (value) {
+        if(profile.userInfoModel?.email != value) {
+          setState(() => isMailChanged = true);
+        } else if(isMailChanged && profile.userInfoModel?.email == value){
+          setState(() => isMailChanged = false);
+        }
+      },
+    );
+  }
+
+  SigmaSection _buildPhoneNumberNotVerifiedSigmaSection(bool ar, ProfileController profile, ConfigModel? config, BuildContext context, AuthController authController) {
+    return SigmaSection(
+      title: ar ? 'أرقام الموبايل' : 'Mobile numbers',
+      padding: const EdgeInsets.fromLTRB(SigmaCare.space16, SigmaCare.space16, SigmaCare.space16, 0),
+      children: [
+        CustomTextFieldWidget(
+          isEnabled: true,
+          labelText: ar ? 'الرقم الأساسي' : 'Main number',
+          inputType: TextInputType.phone,
+          focusNode: _phoneFocus,
+          hintText: profile.userInfoModel?.phone ?? "",
+          nextFocus: _addressFocus,
+          controller: _phoneController,
+          toolTipKey: phoneToolTipKey,
+          isToolTipSuffix: (isPhoneChanged  || (config?.customerVerification?.phone == 0)) ? false : true,
+          toolTipMessage: (profile.userInfoModel?.isPhoneVerified == 0 && config?.customerVerification?.phone == 1) ? getTranslated('phone_number_not_verified', context)! : '',
+          suffixIcon:  (isPhoneChanged   || (config?.customerVerification?.phone == 0)) ? null : config?.customerVerification?.phone == 1 && profile.userInfoModel?.isPhoneVerified == 0 ? Images.notVerifiedSvg : Images.verifiedSvg,
+          suffixOnTap: () {
+            if(profile.userInfoModel?.isPhoneVerified == 0) {
+              final configModel = Provider.of<SplashController>(context, listen : false).configModel;
+              SignUpModel signUpModel = SignUpModel(
+                phone : _phoneController.text.trim(),
+              );
+              authController.sendVerificationCode(configModel!, signUpModel, type: 'phone', fromPage: FromPage.profile);
+            }
+          },
+          isAmount: true,
+          onChanged: (value) {
+            if(profile.userInfoModel?.phone != value) {
+              setState(() => isPhoneChanged = true);
+            } else if(isPhoneChanged && profile.userInfoModel?.phone == value){
+              setState(() => isPhoneChanged = false);
+            }
+          },
+        ),
+        // Extra contact numbers (login always uses the main one).
+        const CustomerContactPhones(),
+      ],
+    );
+  }
+
+  SigmaSection _buildPasswordSigmaSection(bool ar, BuildContext context) {
+    return SigmaSection(
+      title: ar ? 'تغيير كلمة المرور' : 'Change password',
+      padding: const EdgeInsets.all(SigmaCare.space16),
+      children: [
+        CustomTextFieldWidget(isPassword:true,labelText: ar ? 'كلمة المرور الحالية' : 'Current password',controller:_currentPasswordController),
+        const SizedBox(height: Dimensions.paddingSizeLarge),
+        CustomTextFieldWidget(
+            isPassword: true,
+            labelText: getTranslated('password', context),
+            hintText: getTranslated('enter_7_plus_character', context),
+            controller: _passwordController,
+            focusNode: _passwordFocus,
+            nextFocus: _confirmPasswordFocus,
+            inputAction: TextInputAction.next),
+        const SizedBox(height: Dimensions.paddingSizeLarge),
+        CustomTextFieldWidget(
+            labelText: getTranslated('confirm_password', context),
+            hintText: getTranslated('enter_7_plus_character', context),
+            isPassword: true,
+            controller: _confirmPasswordController,
+            focusNode: _confirmPasswordFocus,
+            inputAction : TextInputAction.done),
+      ],
+    );
+  }
+
+  Container _buildUpdateProfileContainer(BuildContext context, ProfileController profile) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: Dimensions.marginSizeLarge, vertical: Dimensions.marginSizeSmall),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        border: const Border(top: BorderSide(color: SigmaCare.subtleBorder)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: !profile.isLoading ?
+        CustomButton(onTap: _updateUserAccount, buttonText: getTranslated('update_profile', context)) :
+        Center(child: CircularProgressIndicator(
+            valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).primaryColor),
+        )),
       ),
     );
   }
