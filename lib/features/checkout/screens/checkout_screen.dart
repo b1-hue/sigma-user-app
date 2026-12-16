@@ -3,6 +3,7 @@ import 'package:flutter_sixvalley_ecommerce/features/subscription/screens/monthl
 import 'package:flutter/material.dart';
 import 'package:flutter_sixvalley_ecommerce/common/basewidget/sigma_responsive_content.dart';
 import 'package:flutter_sixvalley_ecommerce/features/address/controllers/address_controller.dart';
+import 'package:flutter_sixvalley_ecommerce/features/address/domain/models/address_model.dart';
 import 'package:flutter_sixvalley_ecommerce/features/cart/domain/models/cart_model.dart';
 import 'package:flutter_sixvalley_ecommerce/features/checkout/controllers/checkout_controller.dart';
 import 'package:flutter_sixvalley_ecommerce/features/checkout/widgets/payment_method_bottom_sheet_widget.dart';
@@ -109,10 +110,44 @@ class CheckoutScreenState extends State<CheckoutScreen> {
     final shippingController = context.watch<ShippingController>();
     final checkout = context.watch<CheckoutController>();
     final addresses = context.watch<AddressController>().addressList;
-    final resolvedAddressIndex = checkout.selectedAddressId != null &&
-            addresses != null
-        ? addresses.indexWhere((item) => item.id == checkout.selectedAddressId)
+    final resolvedAddressIndex = _resolveAddressIndex(checkout, addresses);
+    _syncResolvedAddress(checkout, addresses, resolvedAddressIndex);
+    final selectedAddressId = _selectedAddressId(addresses, resolvedAddressIndex);
+    final selectedShippingFee =
+        shippingController.hasSelectedQuoteForAddress(selectedAddressId)
+            ? shippingController.selectedQuoteCost
+            : 0.0;
+    final taxIncluded =
+        splashController.configModel?.systemTaxIncludeStatus == 1;
+    final cart = context.watch<CartController>();
+    final tax = taxIncluded ? 0.0 : CartHelper().calculateVatTax(cart.cartList);
+    final payableAmount = widget.totalOrderAmount + selectedShippingFee + tax;
+    final deliveryIsConfirmed = !widget.hasPhysical ||
+        shippingController.hasSelectedQuoteForAddress(selectedAddressId);
+    final busy = cart.cartLoading || shippingController.isLoading;
+    return Scaffold(
+      resizeToAvoidBottomInset: true,
+      key: _scaffoldKey,
+      bottomNavigationBar: _canCheckout != true
+          ? null
+          : _buildCheckoutBottomBar(context, payableAmount, selectedAddressId,
+              deliveryIsConfirmed, busy),
+      appBar: CustomAppBar(title: getTranslated('checkout', context)),
+      body: _buildCheckoutBody(context, deliveryIsConfirmed, selectedShippingFee,
+          taxIncluded, tax, payableAmount),
+    );
+  }
+
+  int? _resolveAddressIndex(
+      CheckoutController checkout, List<AddressModel>? addresses) {
+    return checkout.selectedAddressId != null && addresses != null
+        ? addresses
+            .indexWhere((item) => item.id == checkout.selectedAddressId)
         : checkout.addressIndex;
+  }
+
+  void _syncResolvedAddress(CheckoutController checkout,
+      List<AddressModel>? addresses, int? resolvedAddressIndex) {
     if (resolvedAddressIndex != null &&
         resolvedAddressIndex >= 0 &&
         resolvedAddressIndex != checkout.addressIndex) {
@@ -120,195 +155,248 @@ class CheckoutScreenState extends State<CheckoutScreen> {
           checkout.setAddressIndex(resolvedAddressIndex,
               addressId: addresses?[resolvedAddressIndex].id));
     }
-    final selectedAddressId = resolvedAddressIndex != null &&
+  }
+
+  int? _selectedAddressId(
+      List<AddressModel>? addresses, int? resolvedAddressIndex) {
+    return resolvedAddressIndex != null &&
             addresses != null &&
             resolvedAddressIndex >= 0 &&
             resolvedAddressIndex < addresses.length
         ? addresses[resolvedAddressIndex].id
         : null;
-    final selectedShippingFee =
-        shippingController.hasSelectedQuoteForAddress(selectedAddressId)
-            ? shippingController.selectedQuoteCost
-            : 0.0;
-    final taxIncluded = splashController.configModel?.systemTaxIncludeStatus == 1;
-    final cart = context.watch<CartController>();
-    final tax = taxIncluded ? 0.0 : CartHelper().calculateVatTax(cart.cartList);
-    final payableAmount = widget.totalOrderAmount + selectedShippingFee + tax;
-    final deliveryIsConfirmed = !widget.hasPhysical ||
-        shippingController.hasSelectedQuoteForAddress(selectedAddressId);
-    return Scaffold(
-      resizeToAvoidBottomInset: true,
-      key: _scaffoldKey,
-      bottomNavigationBar: _canCheckout != true
-          ? null
-          : Consumer<AddressController>(
-              builder: (context, locationProvider, _) {
-              return Consumer<CheckoutController>(
-                  builder: (context, orderProvider, child) {
-                return Builder(builder: (context) {
-                  return Consumer<CartController>(
-                      builder: (context, cartProvider, _) {
-                    return Consumer<ProfileController>(
-                        builder: (context, profileProvider, _) {
+  }
+
+  Widget _buildCheckoutBody(
+      BuildContext context,
+      bool deliveryIsConfirmed,
+      double selectedShippingFee,
+      bool taxIncluded,
+      double tax,
+      double payableAmount) {
+    if (_canCheckout == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_canCheckout == false) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: _buildLockOutlineRoundedColumn(context),
+        ),
+      );
+    }
+    return Consumer<AuthController>(builder: (context, authProvider, _) {
+      return _buildListViewConsumer(deliveryIsConfirmed, selectedShippingFee,
+          taxIncluded, tax, payableAmount);
+    });
+  }
+
+  Widget _buildCheckoutBottomBar(
+      BuildContext context,
+      double payableAmount,
+      int? selectedAddressId,
+      bool deliveryIsConfirmed,
+      bool busy) {
+    return Consumer<AddressController>(
+      builder: (context, locationProvider, _) {
+        return Consumer<CheckoutController>(
+          builder: (context, orderProvider, child) {
+            return Builder(builder: (context) {
+              return Consumer<CartController>(
+                builder: (context, cartProvider, _) {
+                  return Consumer<ProfileController>(
+                    builder: (context, profileProvider, _) {
                       return orderProvider.isLoading
                           ? _buildCircularProgressIndicatorRow()
-                          : Container(
-                              padding: const EdgeInsets.all(
-                                  Dimensions.paddingSizeDefault),
-                              decoration: BoxDecoration(
-                                color: Theme.of(context).cardColor,
-                                borderRadius: const BorderRadius.vertical(
-                                    top: Radius.circular(24)),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: .06),
-                                    blurRadius: 18,
-                                    offset: const Offset(0, -5),
-                                  )
-                                ],
-                              ),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  _buildTotalPayableContainer(context, payableAmount),
-                                  const SizedBox(
-                                      height: Dimensions.paddingSizeSmall),
-                                  CustomButton(
-                                    onTap: orderProvider.isLoading || cart.cartLoading || shippingController.isLoading
-                                        ? null
-                                        : () async {
-                                            if (!deliveryIsConfirmed) {
-                                              RouterHelper
-                                                  .getAddNewAddressRoute(
-                                                      fromCheckout: true,
-                                                      isBilling: false);
-                                              showCustomSnackBarWidget(
-                                                  getTranslated(
-                                                      'select_a_shipping_address',
-                                                      context),
-                                                  Get.context!,
-                                                  snackBarType:
-                                                      SnackBarType.warning);
-                                              return;
-                                            }
-                                            if (orderProvider
-                                                    .isCheckCreateAccount &&
-                                                !(passwordFormKey.currentState
-                                                        ?.validate() ??
-                                                    false)) {
-                                              return;
-                                            }
-                                            final picked =
-                                                await showModalBottomSheet<
-                                                    bool>(
-                                              context: context,
-                                              isScrollControlled: true,
-                                              backgroundColor:
-                                                  Colors.transparent,
-                                              builder: (_) =>
-                                                  PaymentMethodBottomSheetWidget(
-                                                      onlyDigital:
-                                                          widget.onlyDigital),
-                                            );
-                                            if (picked != true ||
-                                                !context.mounted) {
-                                              return;
-                                            }
-                                            const orderNote = '';
-                                            final addressId = selectedAddressId?.toString() ?? '';
-                                            if (orderProvider.isWalletChecked) {
-                                              final availableBalance =
-                                                  profileProvider.userInfoModel
-                                                          ?.walletBalance ??
-                                                      0;
-                                              if (availableBalance <
-                                                  payableAmount) {
-                                                await _showPurchaseBalanceShortfall(
-                                                  payableAmount: payableAmount,
-                                                  availableBalance:
-                                                      availableBalance
-                                                          .toDouble(),
-                                                );
-                                                return;
-                                              }
-                                              await orderProvider
-                                                  .payWithPurchaseWallet(
-                                                      addressId,
-                                                      orderNote,
-                                                      _callback);
-                                            } else if (orderProvider
-                                                    .paymentMethodIndex !=
-                                                -1) {
-                                              await orderProvider.digitalPaymentPlaceOrder(
-                                                  orderNote: orderNote,
-                                                  customerId: context
-                                                          .read<
-                                                              AuthController>()
-                                                          .isLoggedIn()
-                                                      ? profileProvider
-                                                          .userInfoModel?.id
-                                                          .toString()
-                                                      : context
-                                                          .read<
-                                                              AuthController>()
-                                                          .getGuestToken(),
-                                                  addressId: addressId,
-                                                  billingAddressId: '',
-                                                  paymentMethod: orderProvider
-                                                      .selectedDigitalPaymentMethodName);
-                                            } else if (orderProvider
-                                                .isOfflineChecked) {
-                                              if (!orderProvider
-                                                  .hasValidSelectedTransferMethod) {
-                                                showCustomSnackBarWidget(
-                                                  getTranslated(
-                                                      'wallet_payment_method_unavailable',
-                                                      context),
-                                                  context,
-                                                  snackBarType:
-                                                      SnackBarType.error,
-                                                );
-                                                return;
-                                              }
-                                              RouterHelper.getOfflinePaymentScreen(
-                                                  payableAmount: payableAmount,
-                                                  callback: _callback);
-                                            } else {
-                                              showModalBottomSheet(
-                                                  context: context,
-                                                  isScrollControlled: true,
-                                                  backgroundColor:
-                                                      Colors.transparent,
-                                                  builder: (_) =>
-                                                      PaymentMethodBottomSheetWidget(
-                                                          onlyDigital: widget
-                                                              .onlyDigital));
-                                            }
-                                          },
-                                    buttonText: Directionality.of(context) ==
-                                            TextDirection.rtl
-                                        ? 'إكمال الطلب'
-                                        : 'Complete order',
-                                  )
-                                ],
-                              ),
-                            );
-                    });
-                  });
-                });
-              });
-            }),
-      appBar: CustomAppBar(title: getTranslated('checkout', context)),
-      body: _canCheckout == null
-          ? const Center(child: CircularProgressIndicator())
-          : _canCheckout == false
-              ? Center(
-                  child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: _buildLockOutlineRoundedColumn(context)))
-              : Consumer<AuthController>(builder: (context, authProvider, _) {
-                  return _buildListViewConsumer(deliveryIsConfirmed, selectedShippingFee, taxIncluded, tax, payableAmount);
-                }),
+                          : _buildOrderActionContainer(
+                              context,
+                              orderProvider,
+                              profileProvider,
+                              payableAmount,
+                              selectedAddressId,
+                              deliveryIsConfirmed,
+                              busy);
+                    },
+                  );
+                },
+              );
+            });
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildOrderActionContainer(
+      BuildContext context,
+      CheckoutController orderProvider,
+      ProfileController profileProvider,
+      double payableAmount,
+      int? selectedAddressId,
+      bool deliveryIsConfirmed,
+      bool busy) {
+    return Container(
+      padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: .06),
+            blurRadius: 18,
+            offset: const Offset(0, -5),
+          )
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildTotalPayableContainer(context, payableAmount),
+          const SizedBox(height: Dimensions.paddingSizeSmall),
+          _buildCompleteOrderButton(context, orderProvider, profileProvider,
+              payableAmount, selectedAddressId, deliveryIsConfirmed, busy),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCompleteOrderButton(
+      BuildContext context,
+      CheckoutController orderProvider,
+      ProfileController profileProvider,
+      double payableAmount,
+      int? selectedAddressId,
+      bool deliveryIsConfirmed,
+      bool busy) {
+    return CustomButton(
+      onTap: orderProvider.isLoading || busy
+          ? null
+          : () async {
+              await _handleCompleteOrderTap(
+                context,
+                orderProvider: orderProvider,
+                profileProvider: profileProvider,
+                payableAmount: payableAmount,
+                selectedAddressId: selectedAddressId,
+                deliveryIsConfirmed: deliveryIsConfirmed,
+              );
+            },
+      buttonText: Directionality.of(context) == TextDirection.rtl
+          ? 'إكمال الطلب'
+          : 'Complete order',
+    );
+  }
+
+  Future<void> _handleCompleteOrderTap(
+    BuildContext context, {
+    required CheckoutController orderProvider,
+    required ProfileController profileProvider,
+    required double payableAmount,
+    required int? selectedAddressId,
+    required bool deliveryIsConfirmed,
+  }) async {
+    if (!deliveryIsConfirmed) {
+      RouterHelper.getAddNewAddressRoute(fromCheckout: true, isBilling: false);
+      showCustomSnackBarWidget(
+          getTranslated('select_a_shipping_address', context), Get.context!,
+          snackBarType: SnackBarType.warning);
+      return;
+    }
+    if (orderProvider.isCheckCreateAccount &&
+        !(passwordFormKey.currentState?.validate() ?? false)) {
+      return;
+    }
+    final picked = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) =>
+          PaymentMethodBottomSheetWidget(onlyDigital: widget.onlyDigital),
+    );
+    if (picked != true || !context.mounted) return;
+    await _submitOrderPayment(context, orderProvider, profileProvider,
+        payableAmount, selectedAddressId);
+  }
+
+  Future<void> _submitOrderPayment(
+      BuildContext context,
+      CheckoutController orderProvider,
+      ProfileController profileProvider,
+      double payableAmount,
+      int? selectedAddressId) async {
+    const orderNote = '';
+    final addressId = selectedAddressId?.toString() ?? '';
+    if (orderProvider.isWalletChecked) {
+      await _submitWalletPayment(context, orderProvider, profileProvider,
+          payableAmount, addressId, orderNote);
+    } else if (orderProvider.paymentMethodIndex != -1) {
+      await _submitDigitalPayment(
+          context, orderProvider, profileProvider, addressId, orderNote);
+    } else if (orderProvider.isOfflineChecked) {
+      _submitOfflinePayment(context, orderProvider, payableAmount);
+    } else {
+      _openPaymentMethodSheet(context);
+    }
+  }
+
+  Future<void> _submitWalletPayment(
+      BuildContext context,
+      CheckoutController orderProvider,
+      ProfileController profileProvider,
+      double payableAmount,
+      String addressId,
+      String orderNote) async {
+    final availableBalance =
+        profileProvider.userInfoModel?.walletBalance ?? 0;
+    if (availableBalance < payableAmount) {
+      await _showPurchaseBalanceShortfall(
+        payableAmount: payableAmount,
+        availableBalance: availableBalance.toDouble(),
+      );
+      return;
+    }
+    await orderProvider.payWithPurchaseWallet(addressId, orderNote, _callback);
+  }
+
+  Future<void> _submitDigitalPayment(
+      BuildContext context,
+      CheckoutController orderProvider,
+      ProfileController profileProvider,
+      String addressId,
+      String orderNote) async {
+    final auth = context.read<AuthController>();
+    await orderProvider.digitalPaymentPlaceOrder(
+      orderNote: orderNote,
+      customerId: auth.isLoggedIn()
+          ? profileProvider.userInfoModel?.id.toString()
+          : auth.getGuestToken(),
+      addressId: addressId,
+      billingAddressId: '',
+      paymentMethod: orderProvider.selectedDigitalPaymentMethodName,
+    );
+  }
+
+  void _submitOfflinePayment(BuildContext context,
+      CheckoutController orderProvider, double payableAmount) {
+    if (!orderProvider.hasValidSelectedTransferMethod) {
+      showCustomSnackBarWidget(
+        getTranslated('wallet_payment_method_unavailable', context),
+        context,
+        snackBarType: SnackBarType.error,
+      );
+      return;
+    }
+    RouterHelper.getOfflinePaymentScreen(
+        payableAmount: payableAmount, callback: _callback);
+  }
+
+  void _openPaymentMethodSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) =>
+          PaymentMethodBottomSheetWidget(onlyDigital: widget.onlyDigital),
     );
   }
 
