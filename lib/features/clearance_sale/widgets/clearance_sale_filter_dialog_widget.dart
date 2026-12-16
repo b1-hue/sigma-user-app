@@ -62,99 +62,115 @@ class ClearanceProductFilterDialogState extends State<ClearanceProductFilterDial
       key: const Key('key'),
       direction: DismissDirection.down,
       onDismissed: (_) => Navigator.pop(context),
-      child: Consumer<SearchProductController>(builder: (context, searchProvider, child) {
-        _authorList = searchProvider.authorsList;
-        _publishingHouse = searchProvider.publishingHouseList;
-        return Consumer<CategoryController>(builder: (context, categoryProvider,_) {
-          return Consumer<BrandController>(builder: (context, brandProvider,_) {
-                  return Container(
-                    constraints: BoxConstraints(maxHeight: size.height * 0.9),
-                    decoration: BoxDecoration(color: Theme.of(context).highlightColor,
-                        borderRadius: const BorderRadius.only(topLeft: Radius.circular(20), topRight: Radius.circular(20))),
-                    child: Column(
-                      children: [
-
-                        _buildResetColumn(context, categoryProvider, brandProvider, searchProvider, size),
-
-                        Flexible(child: Padding(
-                          padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-                          child: SingleChildScrollView(
-                            padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                            child: Column( crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if(Provider.of<SplashController>(context, listen: false).configModel?.digitalProductSetting == '1')...[
-                                  Padding(
-                                    padding: const EdgeInsets.fromLTRB(0, 0, 0, 0),
-                                    child: _buildProductTypeColumn(context, searchProvider),
-                                  ),
-                                  const SizedBox(height: Dimensions.paddingSizeSmall),
-                                ],
-
-                                // Category
-                                Text(getTranslated('CATEGORY', context) ?? '', style: titilliumSemiBold.copyWith(fontSize: Dimensions.fontSizeLarge,  color: Theme.of(context).textTheme.bodyLarge?.color)),
-
-                                Divider(color: Theme.of(context).hintColor.withValues(alpha:.25), thickness: .5),
-
-                                if(categoryProvider.categoryList.isNotEmpty)
-                                  _buildListViewConstrainedBox(categoryProvider),
-
-                                // Brand
-                                if((searchProvider.productTypeIndex == 0 || searchProvider.productTypeIndex == 1) && brandProvider.brandList.isNotEmpty)...[
-                                  Padding(padding: const EdgeInsets.only(top: Dimensions.paddingSizeDefault),
-                                      child: Text(getTranslated('brand', context)??'', style: titilliumSemiBold.copyWith(fontSize: Dimensions.fontSizeLarge,  color: Theme.of(context).textTheme.bodyLarge?.color))
-                                  ),
-
-                                  Divider(color: Theme.of(context).hintColor.withValues(alpha:.25), thickness: .5),
-
-                                  if(brandProvider.brandList.isNotEmpty)
-                                    _buildListViewConstrainedBox4(brandProvider),
-                                ],
-
-                                //Author
-                                if((_authorList!.isNotEmpty) && (searchProvider.productTypeIndex == 0 || searchProvider.productTypeIndex == 2))...[
-                                  const SizedBox(height: Dimensions.paddingSizeSmall),
-                                  Text(getTranslated('author_creator_artist', context) ?? '',
-                                      style: titilliumSemiBold.copyWith(fontSize: Dimensions.fontSizeLarge,  color: Theme.of(context).textTheme.bodyLarge?.color)
-                                  ),
-                                  const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                                  _buildSearchByAuthorAutocomplete(searchProvider),
-
-                                  if(_authorList != null && _authorList!.isNotEmpty)
-                                    _buildListViewConstrainedBox2(searchProvider),
-                                ],
-
-                                //Publishing House
-                                if((_publishingHouse != null && _publishingHouse!.isNotEmpty) && (searchProvider.productTypeIndex == 0 || searchProvider.productTypeIndex == 2))...[
-                                  const SizedBox(height: Dimensions.paddingSizeSmall),
-                                  Text( getTranslated('publishing_house', context) ?? '',
-                                      style: titilliumSemiBold.copyWith(fontSize: Dimensions.fontSizeLarge,  color: Theme.of(context).textTheme.bodyLarge?.color)
-                                  ),
-                                  const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                                  _buildSearchByPublishingHouseAutocomplete(searchProvider),
-
-                                  if(_publishingHouse != null && _publishingHouse!.isNotEmpty)
-                                    _buildListViewConstrainedBox3(searchProvider),
-                                ],
-                              ],
-                            ),
-                          ),
-                        )),
-
-                        Padding(padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                          child: CustomButton(
-                            buttonText: getTranslated('apply', context),
-                            onTap: widget.applyFilter,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-          });
-        });
-      }),
+      child: _buildApplyConsumer(size),
     );
+  }
+
+  Consumer<SearchProductController> _buildApplyConsumer(Size size) {
+    return Consumer<SearchProductController>(builder: (context, searchProvider, child) {
+      _authorList = searchProvider.authorsList;
+      _publishingHouse = searchProvider.publishingHouseList;
+      return Consumer<CategoryController>(builder: (context, categoryProvider,_) {
+        return Consumer<BrandController>(builder: (context, brandProvider,_) {
+                return Container(
+                  constraints: BoxConstraints(maxHeight: size.height * 0.9),
+                  decoration: BoxDecoration(color: Theme.of(context).highlightColor,
+                      borderRadius: const BorderRadius.only(topLeft: Radius.circular(20), topRight: Radius.circular(20))),
+                  child: Column(
+                    children: [
+
+                      _buildResetColumn(context, categoryProvider, brandProvider, searchProvider, size),
+
+                      Flexible(child: Padding(
+                        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+                          child: _buildCATEGORYColumn(context, searchProvider, categoryProvider, brandProvider),
+                        ),
+                      )),
+
+                      Padding(padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+                        child: CustomButton(
+                          buttonText: getTranslated('apply', context),
+                          onTap: widget.applyFilter,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+        });
+      });
+    });
+  }
+
+  Column _buildCATEGORYColumn(BuildContext context, SearchProductController searchProvider, CategoryController categoryProvider, BrandController brandProvider) {
+    return Column( crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min,
+      children: [
+        if(Provider.of<SplashController>(context, listen: false).configModel?.digitalProductSetting == '1')...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(0, 0, 0, 0),
+            child: _buildProductTypeColumn(context, searchProvider),
+          ),
+          const SizedBox(height: Dimensions.paddingSizeSmall),
+        ],
+
+        // Category
+        Text(getTranslated('CATEGORY', context) ?? '', style: titilliumSemiBold.copyWith(fontSize: Dimensions.fontSizeLarge,  color: Theme.of(context).textTheme.bodyLarge?.color)),
+
+        Divider(color: Theme.of(context).hintColor.withValues(alpha:.25), thickness: .5),
+
+        if(categoryProvider.categoryList.isNotEmpty)
+          _buildListViewConstrainedBox(categoryProvider),
+
+        // Brand
+        if((searchProvider.productTypeIndex == 0 || searchProvider.productTypeIndex == 1) && brandProvider.brandList.isNotEmpty)...[
+          Padding(padding: const EdgeInsets.only(top: Dimensions.paddingSizeDefault),
+              child: Text(getTranslated('brand', context)??'', style: titilliumSemiBold.copyWith(fontSize: Dimensions.fontSizeLarge,  color: Theme.of(context).textTheme.bodyLarge?.color))
+          ),
+
+          Divider(color: Theme.of(context).hintColor.withValues(alpha:.25), thickness: .5),
+
+          if(brandProvider.brandList.isNotEmpty)
+            _buildListViewConstrainedBox4(brandProvider),
+        ],
+
+        //Author
+        if((_authorList!.isNotEmpty) && (searchProvider.productTypeIndex == 0 || searchProvider.productTypeIndex == 2))..._buildAuthorCreatorArtistChildren(context, searchProvider),
+
+        //Publishing House
+        if((_publishingHouse != null && _publishingHouse!.isNotEmpty) && (searchProvider.productTypeIndex == 0 || searchProvider.productTypeIndex == 2))..._buildPublishingHouseChildren(context, searchProvider),
+      ],
+    );
+  }
+
+  List<Widget> _buildAuthorCreatorArtistChildren(BuildContext context, SearchProductController searchProvider) {
+    return [
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+      Text(getTranslated('author_creator_artist', context) ?? '',
+          style: titilliumSemiBold.copyWith(fontSize: Dimensions.fontSizeLarge,  color: Theme.of(context).textTheme.bodyLarge?.color)
+      ),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+
+      _buildSearchByAuthorAutocomplete(searchProvider),
+
+      if(_authorList != null && _authorList!.isNotEmpty)
+        _buildListViewConstrainedBox2(searchProvider),
+    ];
+  }
+
+  List<Widget> _buildPublishingHouseChildren(BuildContext context, SearchProductController searchProvider) {
+    return [
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+      Text( getTranslated('publishing_house', context) ?? '',
+          style: titilliumSemiBold.copyWith(fontSize: Dimensions.fontSizeLarge,  color: Theme.of(context).textTheme.bodyLarge?.color)
+      ),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+
+      _buildSearchByPublishingHouseAutocomplete(searchProvider),
+
+      if(_publishingHouse != null && _publishingHouse!.isNotEmpty)
+        _buildListViewConstrainedBox3(searchProvider),
+    ];
   }
 
   Column _buildResetColumn(BuildContext context, CategoryController categoryProvider, BrandController brandProvider, SearchProductController searchProvider, Size size) {

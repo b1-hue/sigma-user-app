@@ -23,14 +23,7 @@ class WishListWidget extends StatelessWidget {
 
     bool hasDiscount() => (wishlistModel?.productFullInfo != null &&  wishlistModel?.productFullInfo?.discount != null && (wishlistModel?.productFullInfo?.discount ?? 0) > 0) || (wishlistModel?.productFullInfo?.clearanceSale?.discountAmount ?? 0) > 0;
     return InkWell(
-      onTap: () {
-        RouterHelper.getProductDetailsRoute(
-          action: RouteAction.push,
-          productId: wishlistModel?.productFullInfo?.id,
-          slug: wishlistModel?.productFullInfo?.slug,
-          isFromWishList: true,
-        );
-      },
+      onTap: () => _handleTap(),
       child: Stack(
         children: [
           Container(
@@ -85,12 +78,7 @@ class WishListWidget extends StatelessWidget {
                           (hasDiscount()) ?
                           const SizedBox(width: Dimensions.paddingSizeSmall) : const SizedBox(),
 
-                          Flexible(child: CustomDirectionalityWidget(
-                            child: Text(
-                              _getProductPrice(context),
-                              style: robotoBold.copyWith(color: Theme.of(context).primaryColor),
-                            ),
-                          )),
+                          _buildCustomDirectionalityWidgetFlexible(context),
                         ]),
                         const SizedBox(height: Dimensions.paddingSizeExtraSmall),
 
@@ -109,6 +97,24 @@ class WishListWidget extends StatelessWidget {
         ],
       )
     );
+  }
+
+  void _handleTap() {
+    RouterHelper.getProductDetailsRoute(
+      action: RouteAction.push,
+      productId: wishlistModel?.productFullInfo?.id,
+      slug: wishlistModel?.productFullInfo?.slug,
+      isFromWishList: true,
+    );
+  }
+
+  Flexible _buildCustomDirectionalityWidgetFlexible(BuildContext context) {
+    return Flexible(child: CustomDirectionalityWidget(
+      child: Text(
+        _getProductPrice(context),
+        style: robotoBold.copyWith(color: Theme.of(context).primaryColor),
+      ),
+    ));
   }
 
   Positioned _buildShoppingCartPositioned(BuildContext context) {

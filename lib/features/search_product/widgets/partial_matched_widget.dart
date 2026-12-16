@@ -35,54 +35,60 @@ class _SearchSuggestionState extends State<SearchSuggestion> {
         builder: (context, searchProvider, _) {
           return SizedBox(height: 56,
             child: Padding(padding: const EdgeInsets.only(bottom: 8.0),
-              child: Autocomplete(
-
-                optionsBuilder: (TextEditingValue textEditingValue) {
-                  if (textEditingValue.text.isEmpty || searchProvider.suggestionModel == null) {
-                    return const Iterable<String>.empty();
-                  } else {
-                    return searchProvider.nameList.where((word) => word.toLowerCase().contains(textEditingValue.text.toLowerCase()));
-                  }
-                },
-                optionsViewOpenDirection: OptionsViewOpenDirection.down,
-
-                optionsViewBuilder: (context, Function(String) onSelected, options) {
-                  return Material(elevation: 0,
-                    child: ListView.separated(
-                      padding: EdgeInsets.zero,
-                      itemBuilder: (context, index) {
-                        final option = options.elementAt(index);
-                        return InkWell(onTap: (){
-                            searchProvider.searchProduct(query: option, offset: 1);
-                            onSelected(option);
-                          },
-                          child: Padding(padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
-                            child: _buildHistoryRow(context, option, searchProvider)));
-                      },
-                      separatorBuilder: (context, index) => const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                      itemCount: options.length));
-                },
-                onSelected: (selectedString) {
-                  if (kDebugMode) {
-                    print(selectedString);
-                  }
-                },
-                fieldViewBuilder: (context, controller, focusNode, onEditingComplete) {
-                  searchProvider.searchController = controller;
-                  searchProvider.searchFocusNode = focusNode;
-
-                  return Hero(
-                    tag: 'search',
-                    child: Material(child: _buildEnterSomethingsTextFormField(controller, searchProvider, context, focusNode),
-                    ),
-                  );
-                },
-              ),
+              child: _buildListViewAutocomplete(searchProvider),
             ),
           );
         }
       ),
     );
+  }
+
+  Autocomplete<String> _buildListViewAutocomplete(SearchProductController searchProvider) {
+    return Autocomplete(
+
+      optionsBuilder: (TextEditingValue textEditingValue) => _renderTextEditingValueOptionsBuilder(textEditingValue, searchProvider),
+      optionsViewOpenDirection: OptionsViewOpenDirection.down,
+
+      optionsViewBuilder: (context, Function(String) onSelected, options) {
+        return Material(elevation: 0,
+          child: ListView.separated(
+            padding: EdgeInsets.zero,
+            itemBuilder: (context, index) {
+              final option = options.elementAt(index);
+              return InkWell(onTap: (){
+                  searchProvider.searchProduct(query: option, offset: 1);
+                  onSelected(option);
+                },
+                child: Padding(padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
+                  child: _buildHistoryRow(context, option, searchProvider)));
+            },
+            separatorBuilder: (context, index) => const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+            itemCount: options.length));
+      },
+      onSelected: (selectedString) {
+        if (kDebugMode) {
+          print(selectedString);
+        }
+      },
+      fieldViewBuilder: (context, controller, focusNode, onEditingComplete) {
+        searchProvider.searchController = controller;
+        searchProvider.searchFocusNode = focusNode;
+
+        return Hero(
+          tag: 'search',
+          child: Material(child: _buildEnterSomethingsTextFormField(controller, searchProvider, context, focusNode),
+          ),
+        );
+      },
+    );
+  }
+
+  Iterable<String> _renderTextEditingValueOptionsBuilder(TextEditingValue textEditingValue, SearchProductController searchProvider) {
+    if (textEditingValue.text.isEmpty || searchProvider.suggestionModel == null) {
+      return const Iterable<String>.empty();
+    } else {
+      return searchProvider.nameList.where((word) => word.toLowerCase().contains(textEditingValue.text.toLowerCase()));
+    }
   }
 
   Row _buildHistoryRow(BuildContext context, String option, SearchProductController searchProvider) {

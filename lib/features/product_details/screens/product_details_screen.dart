@@ -76,14 +76,7 @@ class _ProductDetailsState extends State<ProductDetails> {
     ScrollController scrollController = ScrollController();
     return PopScope(
       canPop: Navigator.canPop(context),
-      onPopInvokedWithResult: (didPop, result) async {
-        if (widget.isNotification) {
-          RouterHelper.getDashboardRoute(
-              action: RouteAction.pushNamedAndRemoveUntil);
-        } else {
-          return;
-        }
-      },
+      onPopInvokedWithResult: (didPop, result) => _handleIsNotificationPopInvokedWithResult(),
       child: Scaffold(
         appBar: _buildProductDetailsCustomAppBar(context),
         body: SigmaResponsiveContent(
@@ -120,12 +113,7 @@ class _ProductDetailsState extends State<ProductDetails> {
                   child: !details.isDetails
                       ? (!details.isDetails &&
                               details.productDetailsModel?.userId == null)
-                          ? SizedBox(
-                              height: MediaQuery.of(context).size.height - 200,
-                              child: NoInternetOrDataScreenWidget(
-                                  isNoInternet: false,
-                                  icon: Images.noProduct,
-                                  message: 'no_product_found'))
+                          ? _buildNoProductSizedBox(context)
                           : Column(children: [
                               if (widget.fromFlashDeals)
                                 Consumer<FlashDealController>(builder:
@@ -313,15 +301,37 @@ class _ProductDetailsState extends State<ProductDetails> {
             ),
           ),
         ),
-        bottomNavigationBar: Consumer<ProductDetailsController>(
-            builder: (context, details, child) {
-          return !details.isDetails &&
-                  details.productDetailsModel?.userId != null
-              ? BottomCartWidget(product: details.productDetailsModel)
-              : const SizedBox();
-        }),
+        bottomNavigationBar: _buildBottomCartWidgetConsumer(),
       ),
     );
+  }
+
+  Future<void> _handleIsNotificationPopInvokedWithResult() async {
+    if (widget.isNotification) {
+      RouterHelper.getDashboardRoute(
+          action: RouteAction.pushNamedAndRemoveUntil);
+    } else {
+      return;
+    }
+  }
+
+  SizedBox _buildNoProductSizedBox(BuildContext context) {
+    return SizedBox(
+    height: MediaQuery.of(context).size.height - 200,
+    child: NoInternetOrDataScreenWidget(
+        isNoInternet: false,
+        icon: Images.noProduct,
+        message: 'no_product_found'));
+  }
+
+  Consumer<ProductDetailsController> _buildBottomCartWidgetConsumer() {
+    return Consumer<ProductDetailsController>(
+        builder: (context, details, child) {
+      return !details.isDetails &&
+              details.productDetailsModel?.userId != null
+          ? BottomCartWidget(product: details.productDetailsModel)
+          : const SizedBox();
+    });
   }
 
   CustomAppBar _buildProductDetailsCustomAppBar(BuildContext context) {

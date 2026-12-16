@@ -37,13 +37,7 @@ class ProductTitleWidget extends StatelessWidget {
                 return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        productModel!.name ?? '',
-                        style: textBold.copyWith(
-                            fontSize: 19,
-                            height: 1.45,
-                            color: SigmaCare.ink),
-                      ),
+                      _buildText(),
                       const SizedBox(height: 10),
                       _StockPill(product: productModel!),
                       const SizedBox(height: 14),
@@ -128,14 +122,7 @@ class ProductTitleWidget extends StatelessWidget {
                           (details.wishCount ?? 0) > 0)
                         _buildOrdersPadding(details, context),
 
-                      if (_isVariationAvailable()) ...[
-                        Text(
-                          '${getTranslated('available', context)}',
-                          style: titilliumRegular.copyWith(
-                              fontSize: Dimensions.fontSizeLarge),
-                        ),
-                        const SizedBox(height: Dimensions.paddingSizeSmall),
-                      ],
+                      if (_isVariationAvailable()) ..._buildAvailableChildren(context),
 
                       /// Available color
                       productModel!.colors != null &&
@@ -157,6 +144,27 @@ class ProductTitleWidget extends StatelessWidget {
             ),
           )
         : const SizedBox();
+  }
+
+  Text _buildText() {
+    return Text(
+      productModel!.name ?? '',
+      style: textBold.copyWith(
+          fontSize: 19,
+          height: 1.45,
+          color: SigmaCare.ink),
+    );
+  }
+
+  List<Widget> _buildAvailableChildren(BuildContext context) {
+    return [
+      Text(
+        '${getTranslated('available', context)}',
+        style: titilliumRegular.copyWith(
+            fontSize: Dimensions.fontSizeLarge),
+      ),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+    ];
   }
 
   CustomDirectionalityWidget _buildStartingPriceCustomDirectionalityWidget(BuildContext context, double? startingPrice, double? endingPrice) {

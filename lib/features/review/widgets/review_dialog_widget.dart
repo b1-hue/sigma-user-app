@@ -90,12 +90,7 @@ class _ReviewDialogState extends State<ReviewDialog> {
                             style: textRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color))),
                     const SizedBox(height: Dimensions.paddingSizeSmall),
 
-                    CustomTextFieldWidget(
-                      maxLines: 4,
-                      hintText: getTranslated('write_your_experience_here', context),
-                      controller: _controller,
-                      inputAction: TextInputAction.done,
-                    ),
+                    _buildWriteYourExperienceHereCustomTextFieldWidget(context),
 
 
                     if(reviewController.orderWiseReview != null && reviewController.orderWiseReview!.attachmentFullUrl != null && reviewController.orderWiseReview!.attachmentFullUrl!.isNotEmpty)
@@ -126,6 +121,15 @@ class _ReviewDialogState extends State<ReviewDialog> {
             ),
           );
         }
+    );
+  }
+
+  CustomTextFieldWidget _buildWriteYourExperienceHereCustomTextFieldWidget(BuildContext context) {
+    return CustomTextFieldWidget(
+      maxLines: 4,
+      hintText: getTranslated('write_your_experience_here', context),
+      controller: _controller,
+      inputAction: TextInputAction.done,
     );
   }
 

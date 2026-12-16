@@ -370,14 +370,7 @@ class CartBottomSheetWidgetState extends State<CartBottomSheetWidget> {
                       border: Border(top: BorderSide(color: SigmaCare.subtleBorder)),
                     ),
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Row(children: [
-                        Expanded(child: Text(getTranslated('total_price', context)!,
-                            style: const TextStyle(fontSize: 13, color: SigmaCare.muted))),
-                        CustomDirectionalityWidget(
-                          child: Text(PriceConverter.convertPrice(context, priceWithQuantity),
-                              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: SigmaCare.ink)),
-                        ),
-                      ]),
+                      _buildTotalPriceRow(context, priceWithQuantity),
                       const SizedBox(height: 12),
                       (stock! <= 0 && widget.product!.productType == "physical")
                           ? (Provider.of<AuthController>(context, listen: false).isLoggedIn()
@@ -480,6 +473,17 @@ class CartBottomSheetWidgetState extends State<CartBottomSheetWidget> {
         ]),
       ),
     );
+  }
+
+  Row _buildTotalPriceRow(BuildContext context, double priceWithQuantity) {
+    return Row(children: [
+      Expanded(child: Text(getTranslated('total_price', context)!,
+          style: const TextStyle(fontSize: 13, color: SigmaCare.muted))),
+      CustomDirectionalityWidget(
+        child: Text(PriceConverter.convertPrice(context, priceWithQuantity),
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: SigmaCare.ink)),
+      ),
+    ]);
   }
 
   Wrap _buildProductWrap2(double? startingPrice, BuildContext context, double? endingPrice) {

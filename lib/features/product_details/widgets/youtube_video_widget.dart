@@ -48,14 +48,7 @@ class _YoutubeVideoWidgetState extends State<YoutubeVideoWidget> {
       ..setBackgroundColor(const Color(0x00000000))
       ..setNavigationDelegate(
         NavigationDelegate(
-          onNavigationRequest: (NavigationRequest request) {
-            final String url = request.url;
-            // Block external jumps (App Store, YouTube App, etc.)
-            if (!url.startsWith('http') && !url.startsWith('https')) {
-              return NavigationDecision.prevent;
-            }
-            return NavigationDecision.navigate;
-          },
+          onNavigationRequest: (NavigationRequest request) => _handleRequestNavigationRequest(request),
         ),
       );
 
@@ -70,6 +63,15 @@ class _YoutubeVideoWidgetState extends State<YoutubeVideoWidget> {
     if (widget.url != null && widget.url!.isNotEmpty) {
       _loadVideo(widget.url!);
     }
+  }
+
+  NavigationDecision _handleRequestNavigationRequest(NavigationRequest request) {
+    final String url = request.url;
+    // Block external jumps (App Store, YouTube App, etc.)
+    if (!url.startsWith('http') && !url.startsWith('https')) {
+      return NavigationDecision.prevent;
+    }
+    return NavigationDecision.navigate;
   }
 
   void _loadVideo(String rawUrl) {
