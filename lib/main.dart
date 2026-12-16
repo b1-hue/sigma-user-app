@@ -239,41 +239,45 @@ class _MyAppState extends State<MyApp> {
                       data: MediaQueryData.fromView(View.of(context)),
                       child: SplashWidget())));
         } else {
-          return MaterialApp.router(
-            routerConfig: RouterHelper.goRoutes,
-            title: AppConstants.appName,
-            debugShowCheckedModeBanner: false,
-            themeMode: ThemeMode.light,
-            theme: light(
-              primaryColor: Theme.of(context).primaryColor,
-              secondaryColor: Theme.of(context).colorScheme.secondary,
-            ),
-            locale: Provider.of<LocalizationController>(context).locale,
-            localizationsDelegates: [
-              AppLocalization.delegate,
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-              FallbackLocalizationDelegate()
-            ],
-            builder: (context, child) {
-              return MediaQuery(
-                  data: MediaQuery.of(context)
-                      .copyWith(textScaler: TextScaler.noScaling),
-                  child: SafeArea(
-                      top: false,
-                      child: CustomerAccountNotices(
-                          onRenew: () => Get.navigator?.push(
-                              MaterialPageRoute<void>(
-                                  builder: (_) =>
-                                      const MonthlySubscriptionScreen())),
-                          child: child!)));
-            },
-            supportedLocales: locals,
-          );
+          return _buildMonthlySubscriptionScreenMaterialApp(context, locals);
         }
       });
     });
+  }
+
+  MaterialApp _buildMonthlySubscriptionScreenMaterialApp(BuildContext context, List<Locale> locals) {
+    return MaterialApp.router(
+      routerConfig: RouterHelper.goRoutes,
+      title: AppConstants.appName,
+      debugShowCheckedModeBanner: false,
+      themeMode: ThemeMode.light,
+      theme: light(
+        primaryColor: Theme.of(context).primaryColor,
+        secondaryColor: Theme.of(context).colorScheme.secondary,
+      ),
+      locale: Provider.of<LocalizationController>(context).locale,
+      localizationsDelegates: [
+        AppLocalization.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        FallbackLocalizationDelegate()
+      ],
+      builder: (context, child) {
+        return MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.noScaling),
+            child: SafeArea(
+                top: false,
+                child: CustomerAccountNotices(
+                    onRenew: () => Get.navigator?.push(
+                        MaterialPageRoute<void>(
+                            builder: (_) =>
+                                const MonthlySubscriptionScreen())),
+                    child: child!)));
+      },
+      supportedLocales: locals,
+    );
   }
 }
 

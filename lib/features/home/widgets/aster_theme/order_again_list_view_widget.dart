@@ -62,62 +62,70 @@ class OrderAgainCard extends StatelessWidget {
       child: Container(decoration: BoxDecoration(color: Theme.of(context).cardColor,
           borderRadius: BorderRadius.circular(Dimensions.homePagePadding)),
           child: Padding(padding: const EdgeInsets.all(Dimensions.homePagePadding),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(getTranslated('delivered', context)!, style: robotoBold.copyWith(color: Theme.of(context).colorScheme.onTertiaryContainer)),
-              const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                Text("${getTranslated('on', context)} ${DateConverter.dateTimeStringToDateTime(orders.createdAt!)}", style: textRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color),),
-              const SizedBox(height: Dimensions.paddingSizeSmall),
-
-              if(orders.details!= null && orders.details!.isNotEmpty)
-                Container(height: 65,width: MediaQuery.of(context).size.width,
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                  decoration: BoxDecoration(color: Theme.of(context).hintColor.withValues(alpha:0.1),
-                      borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall)),
-                  child: Row(children: [
-
-                      Expanded(child: ListView.builder(
-                          padding: EdgeInsets.zero,
-                          itemCount: orders.details!.length> 3? 3 : orders.details!.length,
-                          shrinkWrap: true,
-                          scrollDirection: Axis.horizontal,
-                          itemBuilder: (context, detailsIndex) {
-                            return Padding(padding: const EdgeInsets.only(right: Dimensions.paddingSizeSmall),
-                              child: InkWell(onTap: (){
-                                  showDialog(context: context, builder: (_) => ImageDialog(imageUrl: orders.details?[detailsIndex].product?.thumbnailFullUrl?.path??''));
-                                } ,
-                                child: CustomImageWidget(fit: BoxFit.cover, width: 45, height: 45, image: orders.details?[detailsIndex].product?.thumbnailFullUrl?.path ?? ''),),);}),),
-
-                      if(orders.details!.length> 3)
-                      Text('+${orders.details!.length-3}\n ${getTranslated('more', context)}', style: textRegular),
-                    ],
-                  ),
-                ),
-              const SizedBox(height: Dimensions.homePagePadding),
-
-              Row(children: [
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text("${getTranslated('order_id', context)} : #${orders.id}", style: robotoBold.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color)),
-                      const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                      Text("${getTranslated('final_total', context)} : ${PriceConverter.convertPrice(context, orders.orderAmount)}", style: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color)),])),
-
-                SizedBox(height: 36, width: 100,
-                    child: Consumer<ReOrderController>(
-                      builder: (context, reOrderController,_) {
-                        return CustomButton(
-                          backgroundColor: reOrderController.isLoading  ? Theme.of(context).disabledColor : Theme.of(context).primaryColor,
-                          buttonText: getTranslated('order_again', context)!,
-                          fontSize: Dimensions.fontSizeDefault,
-                          onTap: reOrderController.isLoading ? null : () {
-                            reOrderController.reorder(orderId: orders.id.toString());
-                          },
-                        );
-                      }
-                    )
-                )]),
-            ],
-            ),
+            child: _buildDeliveredColumn(context),
           )
       ),
     );
+  }
+
+  Column _buildDeliveredColumn(BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(getTranslated('delivered', context)!, style: robotoBold.copyWith(color: Theme.of(context).colorScheme.onTertiaryContainer)),
+      const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+        Text("${getTranslated('on', context)} ${DateConverter.dateTimeStringToDateTime(orders.createdAt!)}", style: textRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color),),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+
+      if(orders.details!= null && orders.details!.isNotEmpty)
+        Container(height: 65,width: MediaQuery.of(context).size.width,
+          padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+          decoration: BoxDecoration(color: Theme.of(context).hintColor.withValues(alpha:0.1),
+              borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall)),
+          child: Row(children: [
+
+              Expanded(child: ListView.builder(
+                  padding: EdgeInsets.zero,
+                  itemCount: orders.details!.length> 3? 3 : orders.details!.length,
+                  shrinkWrap: true,
+                  scrollDirection: Axis.horizontal,
+                  itemBuilder: (context, detailsIndex) {
+                    return Padding(padding: const EdgeInsets.only(right: Dimensions.paddingSizeSmall),
+                      child: InkWell(onTap: (){
+                          showDialog(context: context, builder: (_) => ImageDialog(imageUrl: orders.details?[detailsIndex].product?.thumbnailFullUrl?.path??''));
+                        } ,
+                        child: CustomImageWidget(fit: BoxFit.cover, width: 45, height: 45, image: orders.details?[detailsIndex].product?.thumbnailFullUrl?.path ?? ''),),);}),),
+
+              if(orders.details!.length> 3)
+              Text('+${orders.details!.length-3}\n ${getTranslated('more', context)}', style: textRegular),
+            ],
+          ),
+        ),
+      const SizedBox(height: Dimensions.homePagePadding),
+
+      _buildOrderIdRow(context),
+    ],
+    );
+  }
+
+  Row _buildOrderIdRow(BuildContext context) {
+    return Row(children: [
+    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text("${getTranslated('order_id', context)} : #${orders.id}", style: robotoBold.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color)),
+          const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+          Text("${getTranslated('final_total', context)} : ${PriceConverter.convertPrice(context, orders.orderAmount)}", style: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color)),])),
+
+    SizedBox(height: 36, width: 100,
+        child: Consumer<ReOrderController>(
+          builder: (context, reOrderController,_) {
+            return CustomButton(
+              backgroundColor: reOrderController.isLoading  ? Theme.of(context).disabledColor : Theme.of(context).primaryColor,
+              buttonText: getTranslated('order_again', context)!,
+              fontSize: Dimensions.fontSizeDefault,
+              onTap: reOrderController.isLoading ? null : () {
+                reOrderController.reorder(orderId: orders.id.toString());
+              },
+            );
+          }
+        )
+    )]);
   }
 }

@@ -25,16 +25,7 @@ class ProductPopupFilterWidget extends StatelessWidget {
                 offset: const Offset(0, 40),
                 itemBuilder: (context) {
                   return [
-                    PopupMenuItem(
-                      padding: EdgeInsets.symmetric(vertical: 0, horizontal: 12),
-                      value: ProductType.newArrival,
-                      child: Text(getTranslated('new_arrival',context)!, style: textRegular.copyWith(
-                        color: productType == ProductType.newArrival
-                            ? Theme.of(context).primaryColor
-                            :  Theme.of(context).textTheme.bodyLarge?.color,
-                          fontWeight: productType == ProductType.newArrival ? FontWeight.w500 : FontWeight.w300
-                      )),
-                    ),
+                    _buildNewArrivalPopupMenuItem(context, productType),
 
                     PopupMenuDivider(
                       height: 1,
@@ -42,15 +33,7 @@ class ProductPopupFilterWidget extends StatelessWidget {
                       color: Theme.of(context).hintColor.withValues(alpha: 0.30),
                     ),
 
-                    PopupMenuItem(
-                      value: ProductType.topProduct,
-                      child: Text(getTranslated('top_product',context)!, style: textRegular.copyWith(
-                        color: productType == ProductType.topProduct
-                          ? Theme.of(context).primaryColor
-                          :  Theme.of(context).textTheme.bodyLarge?.color,
-                        fontWeight: productType == ProductType.topProduct ? FontWeight.w500 : FontWeight.w300
-                      )),
-                    ),
+                    _buildTopProductPopupMenuItem(context, productType),
 
                     PopupMenuDivider(
                       height: 1,
@@ -58,15 +41,7 @@ class ProductPopupFilterWidget extends StatelessWidget {
                       color: Theme.of(context).hintColor.withValues(alpha: 0.30),
                     ),
 
-                    PopupMenuItem(
-                      value: ProductType.bestSelling,
-                      child: Text(getTranslated('best_selling',context)!, style: textRegular.copyWith(
-                        color: productType == ProductType.bestSelling
-                            ? Theme.of(context).primaryColor
-                            :  Theme.of(context).textTheme.bodyLarge?.color,
-                          fontWeight: productType == ProductType.bestSelling ? FontWeight.w500 : FontWeight.w300
-                      )),
-                    ),
+                    _buildBestSellingPopupMenuItem(context, productType),
 
                     PopupMenuDivider(
                       height: 1,
@@ -74,15 +49,7 @@ class ProductPopupFilterWidget extends StatelessWidget {
                       color: Theme.of(context).hintColor.withValues(alpha: 0.30),
                     ),
 
-                    PopupMenuItem(
-                      value: ProductType.discountedProduct,
-                      child: Text(getTranslated('discounted_product',context)!, style: textRegular.copyWith(
-                        color: productType == ProductType.discountedProduct
-                          ? Theme.of(context).primaryColor
-                          : Theme.of(context).textTheme.bodyLarge?.color,
-                        fontWeight: productType == ProductType.discountedProduct ? FontWeight.w500 : FontWeight.w300
-                      )),
-                    ),
+                    _buildDiscountedProductPopupMenuItem(context, productType),
                   ];
                 },
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall)),
@@ -103,6 +70,55 @@ class ProductPopupFilterWidget extends StatelessWidget {
             ]),
           );
         });
+  }
+
+  PopupMenuItem<ProductType> _buildNewArrivalPopupMenuItem(BuildContext context, ProductType productType) {
+    return PopupMenuItem(
+      padding: EdgeInsets.symmetric(vertical: 0, horizontal: 12),
+      value: ProductType.newArrival,
+      child: Text(getTranslated('new_arrival',context)!, style: textRegular.copyWith(
+        color: productType == ProductType.newArrival
+            ? Theme.of(context).primaryColor
+            :  Theme.of(context).textTheme.bodyLarge?.color,
+          fontWeight: productType == ProductType.newArrival ? FontWeight.w500 : FontWeight.w300
+      )),
+    );
+  }
+
+  PopupMenuItem<ProductType> _buildTopProductPopupMenuItem(BuildContext context, ProductType productType) {
+    return PopupMenuItem(
+      value: ProductType.topProduct,
+      child: Text(getTranslated('top_product',context)!, style: textRegular.copyWith(
+        color: productType == ProductType.topProduct
+          ? Theme.of(context).primaryColor
+          :  Theme.of(context).textTheme.bodyLarge?.color,
+        fontWeight: productType == ProductType.topProduct ? FontWeight.w500 : FontWeight.w300
+      )),
+    );
+  }
+
+  PopupMenuItem<ProductType> _buildBestSellingPopupMenuItem(BuildContext context, ProductType productType) {
+    return PopupMenuItem(
+      value: ProductType.bestSelling,
+      child: Text(getTranslated('best_selling',context)!, style: textRegular.copyWith(
+        color: productType == ProductType.bestSelling
+            ? Theme.of(context).primaryColor
+            :  Theme.of(context).textTheme.bodyLarge?.color,
+          fontWeight: productType == ProductType.bestSelling ? FontWeight.w500 : FontWeight.w300
+      )),
+    );
+  }
+
+  PopupMenuItem<ProductType> _buildDiscountedProductPopupMenuItem(BuildContext context, ProductType productType) {
+    return PopupMenuItem(
+      value: ProductType.discountedProduct,
+      child: Text(getTranslated('discounted_product',context)!, style: textRegular.copyWith(
+        color: productType == ProductType.discountedProduct
+          ? Theme.of(context).primaryColor
+          : Theme.of(context).textTheme.bodyLarge?.color,
+        fontWeight: productType == ProductType.discountedProduct ? FontWeight.w500 : FontWeight.w300
+      )),
+    );
   }
 
 

@@ -79,15 +79,7 @@ class TitleRowWidget extends StatelessWidget {
               ), onPressed: ()=> Navigator.maybePop(context),
             ),
 
-            Expanded(
-              child: Text(title!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: robotoBold.copyWith(
-                fontSize: isFlash ? Dimensions.fontSizeSmall : Dimensions.fontSizeLarge,
-                color: titleColor ?? (isFlash? Colors.white : Theme.of(context).textTheme.bodyLarge?.color),
-              )),
-            ),
+            _buildBodyLargeExpanded(context),
             const SizedBox(width: Dimensions.paddingSizeExtraSmall),
 
             isFlash? Image.asset(Images.flashDeal, scale: 4):const SizedBox(),
@@ -144,19 +136,35 @@ class TitleRowWidget extends StatelessWidget {
                 child: Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Colors.white),
               )),
             ) : onTap != null && !isFlash ?
-            Padding(padding: const EdgeInsets.symmetric(horizontal: 0),
-              child: InkWell(onTap: onTap as void Function()?,
-                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  isDetailsPage == null ? Text(getTranslated('VIEW_ALL', context)!,
-                      style: titilliumRegular.copyWith(color: Theme.of(context).primaryColor,
-                        fontSize: Dimensions.fontSizeDefault,)) : const SizedBox.shrink(),
-                ]),
-              ),
-            ):  const SizedBox.shrink(),
+            _buildVIEWALLPadding(context):  const SizedBox.shrink(),
 
           ]),
         ))),
       ]),
+    );
+  }
+
+  Expanded _buildBodyLargeExpanded(BuildContext context) {
+    return Expanded(
+      child: Text(title!,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: robotoBold.copyWith(
+        fontSize: isFlash ? Dimensions.fontSizeSmall : Dimensions.fontSizeLarge,
+        color: titleColor ?? (isFlash? Colors.white : Theme.of(context).textTheme.bodyLarge?.color),
+      )),
+    );
+  }
+
+  Padding _buildVIEWALLPadding(BuildContext context) {
+    return Padding(padding: const EdgeInsets.symmetric(horizontal: 0),
+      child: InkWell(onTap: onTap as void Function()?,
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          isDetailsPage == null ? Text(getTranslated('VIEW_ALL', context)!,
+              style: titilliumRegular.copyWith(color: Theme.of(context).primaryColor,
+                fontSize: Dimensions.fontSizeDefault,)) : const SizedBox.shrink(),
+        ]),
+      ),
     );
   }
 }
@@ -286,15 +294,7 @@ class FlashDealBar extends StatelessWidget {
 
 
                 Expanded(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: robotoBold.copyWith(
-                      fontSize: Dimensions.fontSizeSmall,
-                      color: Colors.white,
-                    ),
-                  ),
+                  child: _buildText(),
                 ),
 
                 const SizedBox(width: Dimensions.paddingSizeExtraSmall),
@@ -333,6 +333,18 @@ class FlashDealBar extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Text _buildText() {
+    return Text(
+      title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: robotoBold.copyWith(
+        fontSize: Dimensions.fontSizeSmall,
+        color: Colors.white,
       ),
     );
   }

@@ -162,81 +162,16 @@ class _FashionThemeHomePageState extends State<FashionThemeHomePage> {
                 const CategoryListWidget(isHomePage: true),
                 const SizedBox(height: Dimensions.paddingSizeSmall),
 
-                Consumer<FlashDealController>(
-                    builder: (context, megaDeal, child) {
-                      return  megaDeal.flashDeal != null ? megaDeal.flashDealList.isNotEmpty ?
-                      Column(children: [
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: Dimensions.homePagePadding),
-                          child: TitleRowWidget(title: getTranslated('flash_deal', context),
-                              eventDuration: megaDeal.flashDeal != null ? megaDeal.duration : null,
-                              onTap: () {
-                                RouterHelper.getFlashDealScreenViewRoute();
-                              },isFlash: true),
-                        ),
-                        const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                        Text(getTranslated('flash_sale_fore_any_item', context)??'', style: textRegular.copyWith(
-                          color: Theme.of(context).primaryColor,
-                          fontSize: Dimensions.fontSizeDefault,
-                        )),
-                        const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                        const FlashDealsListWidget(),
-
-                      ]) : const SizedBox.shrink(): const FlashDealShimmer();
-
-                    }),
+                _buildFlashDealConsumer(),
 
 
-                Consumer<FeaturedDealController>(
-                  builder: (context, featuredDealProvider, child) {
-                    return featuredDealProvider.featuredDealProductList != null
-                        ? featuredDealProvider.featuredDealProductList!.isNotEmpty
-                        ? Stack(
-                      children: [
-                        Container(
-                          width: MediaQuery.of(context).size.width,
-                          height: 150,
-                          color: Provider.of<ThemeController>(context, listen: false).darkTheme
-                              ? Theme.of(context).primaryColor.withValues(alpha:0.20)
-                              : Theme.of(context).primaryColor.withValues(alpha:0.125),
-                        ),
-
-                        Column(children: [
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeDefault),
-                            child: TitleRowWidget(
-                              title: '${getTranslated('featured_deals', context)}',
-                              onTap: () {
-                                RouterHelper.getFeaturedDealScreenViewRoute();
-                              },
-                            ),
-                          ),
-
-                          const FeaturedDealsListWidget(),
-
-                        ]),
-                      ],
-                    ) : const SizedBox.shrink() : const FindWhatYouNeedShimmer();
-                  },
-                ),
+                _buildFeaturedDealsConsumer(),
                 const SizedBox(height: Dimensions.paddingSizeDefault),
 
                 const ClearanceListWidget(),
                 const SizedBox(height: Dimensions.paddingSizeDefault),
 
-                Consumer<BannerController>(
-                  builder: (context, bannerProvider, child) {
-                    return bannerProvider.promoBannerMiddleTop != null ? Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                      child: SingleBannersWidget(
-                        bannerModel: bannerProvider.promoBannerMiddleTop,
-                        height: MediaQuery.of(context).size.width / 3,
-                      ),
-                    ) : const SizedBox();
-                  },
-                ),
+                _buildSingleBannersWidgetConsumer(),
                 const SizedBox(height: Dimensions.paddingSizeDefault),
 
 
@@ -274,41 +209,11 @@ class _FashionThemeHomePageState extends State<FashionThemeHomePage> {
 
 
 
-                Consumer<ProductController>(
-                    builder: (context, productController, _) {
-                      return (productController.mostSearchingProduct != null && productController.mostSearchingProduct!.products != null &&
-                          productController.mostSearchingProduct!.products!.isNotEmpty)?
-                      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        TitleRowWidget(title: getTranslated('your_most_searching', context),
-                            onTap: ()=> Navigator.push(context, MaterialPageRoute(builder: (_) =>
-                            const MostSearchingProductListWidget()))),
-                        const SizedBox(height: Dimensions.paddingSizeSmall),
-
-
-                        JustForYouView(productList: productController.mostSearchingProduct?.products),
-                        const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                      ]):const SizedBox();
-                    }),
+                _buildYourMostSearchingConsumer(),
 
 
 
-                Consumer<ProductController>(
-                    builder: (context, demandProvider, _) {
-                      return demandProvider.mostDemandedProductModel != null?
-                      InkWell(onTap: ()=> RouterHelper.getProductDetailsRoute(action: RouteAction.push, productId: demandProvider.mostDemandedProductModel!.id, slug: demandProvider.mostDemandedProductModel!.slug),
-                          child: Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                              child: Column(children: [
-                                Text(getTranslated('most_demanded_product', context)!,
-                                  style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge?.color),),
-                                const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                                const MostDemandedProductView(),
-
-                                const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                              ]))): const SizedBox();
-                    }),
+                _buildMostDemandedProductConsumer(),
 
 
 
@@ -346,6 +251,121 @@ class _FashionThemeHomePageState extends State<FashionThemeHomePage> {
       )),
     );
   }
+
+  Consumer<FlashDealController> _buildFlashDealConsumer() {
+    return Consumer<FlashDealController>(
+    builder: (context, megaDeal, child) {
+      return  megaDeal.flashDeal != null ? megaDeal.flashDealList.isNotEmpty ?
+      Column(children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Dimensions.homePagePadding),
+          child: TitleRowWidget(title: getTranslated('flash_deal', context),
+              eventDuration: megaDeal.flashDeal != null ? megaDeal.duration : null,
+              onTap: () {
+                RouterHelper.getFlashDealScreenViewRoute();
+              },isFlash: true),
+        ),
+        const SizedBox(height: Dimensions.paddingSizeSmall),
+
+        Text(getTranslated('flash_sale_fore_any_item', context)??'', style: textRegular.copyWith(
+          color: Theme.of(context).primaryColor,
+          fontSize: Dimensions.fontSizeDefault,
+        )),
+        const SizedBox(height: Dimensions.paddingSizeSmall),
+
+        const FlashDealsListWidget(),
+
+      ]) : const SizedBox.shrink(): const FlashDealShimmer();
+
+    });
+  }
+
+  Consumer<FeaturedDealController> _buildFeaturedDealsConsumer() {
+    return Consumer<FeaturedDealController>(
+      builder: (context, featuredDealProvider, child) {
+        return featuredDealProvider.featuredDealProductList != null
+            ? featuredDealProvider.featuredDealProductList!.isNotEmpty
+            ? Stack(
+          children: [
+            Container(
+              width: MediaQuery.of(context).size.width,
+              height: 150,
+              color: Provider.of<ThemeController>(context, listen: false).darkTheme
+                  ? Theme.of(context).primaryColor.withValues(alpha:0.20)
+                  : Theme.of(context).primaryColor.withValues(alpha:0.125),
+            ),
+
+            Column(children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeDefault),
+                child: TitleRowWidget(
+                  title: '${getTranslated('featured_deals', context)}',
+                  onTap: () {
+                    RouterHelper.getFeaturedDealScreenViewRoute();
+                  },
+                ),
+              ),
+
+              const FeaturedDealsListWidget(),
+
+            ]),
+          ],
+        ) : const SizedBox.shrink() : const FindWhatYouNeedShimmer();
+      },
+    );
+  }
+
+  Consumer<BannerController> _buildSingleBannersWidgetConsumer() {
+    return Consumer<BannerController>(
+      builder: (context, bannerProvider, child) {
+        return bannerProvider.promoBannerMiddleTop != null ? Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+          child: SingleBannersWidget(
+            bannerModel: bannerProvider.promoBannerMiddleTop,
+            height: MediaQuery.of(context).size.width / 3,
+          ),
+        ) : const SizedBox();
+      },
+    );
+  }
+
+  Consumer<ProductController> _buildYourMostSearchingConsumer() {
+    return Consumer<ProductController>(
+    builder: (context, productController, _) {
+      return (productController.mostSearchingProduct != null && productController.mostSearchingProduct!.products != null &&
+          productController.mostSearchingProduct!.products!.isNotEmpty)?
+      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        TitleRowWidget(title: getTranslated('your_most_searching', context),
+            onTap: ()=> Navigator.push(context, MaterialPageRoute(builder: (_) =>
+            const MostSearchingProductListWidget()))),
+        const SizedBox(height: Dimensions.paddingSizeSmall),
+
+
+        JustForYouView(productList: productController.mostSearchingProduct?.products),
+        const SizedBox(height: Dimensions.paddingSizeDefault),
+
+      ]):const SizedBox();
+    });
+  }
+
+  Consumer<ProductController> _buildMostDemandedProductConsumer() {
+    return Consumer<ProductController>(
+    builder: (context, demandProvider, _) {
+      return demandProvider.mostDemandedProductModel != null?
+      InkWell(onTap: ()=> RouterHelper.getProductDetailsRoute(action: RouteAction.push, productId: demandProvider.mostDemandedProductModel!.id, slug: demandProvider.mostDemandedProductModel!.slug),
+          child: Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+              child: Column(children: [
+                Text(getTranslated('most_demanded_product', context)!,
+                  style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge?.color),),
+                const SizedBox(height: Dimensions.paddingSizeSmall),
+
+                const MostDemandedProductView(),
+
+                const SizedBox(height: Dimensions.paddingSizeDefault),
+
+              ]))): const SizedBox();
+    });
+  }
 }
 
 class _AllProductTypeTabWidget extends StatelessWidget {
@@ -370,45 +390,49 @@ class _AllProductTypeTabWidget extends StatelessWidget {
           builder: (context, productType, _) {
             final ProductController productController = Provider.of<ProductController>(context, listen: false);
 
-            return Padding(
-              padding: const EdgeInsets.only(bottom : Dimensions.paddingSizeSmall),
-              child: SizedBox(height: 35, child: ListView.separated(
-                  shrinkWrap: true,
-                  itemCount: productTypeList.length,
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                  separatorBuilder: (_, index) => const SizedBox(width: Dimensions.paddingSizeDefault),
-                  itemBuilder: (context, index){
-                    return InkWell(
-                        onTap: ()=> productController.onChangeSelectedProductType(productTypeList[index]),
-                        child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: Dimensions.paddingSizeExtraSmall,
-                              horizontal: Dimensions.paddingSizeDefault,
-                            ),
-
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-                              color: Theme.of(context).cardColor,
-                              border: Border.all(
-                                width: 1, color: productTypeList[index] == productType
-                                  ? Theme.of(context).primaryColor.withValues(alpha:.5)
-                                  : Theme.of(context).cardColor,
-                              ),
-                            ),
-                            child: Center(child: Text(_getFilterTypeTitle(productTypeList[index], context), style: textMedium.copyWith(
-                              color: productTypeList[index] == productType
-                                  ? Theme.of(context).primaryColor
-                                  : Theme.of(context).hintColor,
-                            ))))
-                    );
-                  }),
-              ),
-            );
+            return _buildListViewPadding(productController, productType);
           },
         ),
 
       ]),
+    );
+  }
+
+  Padding _buildListViewPadding(ProductController productController, ProductType productType) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom : Dimensions.paddingSizeSmall),
+      child: SizedBox(height: 35, child: ListView.separated(
+          shrinkWrap: true,
+          itemCount: productTypeList.length,
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+          separatorBuilder: (_, index) => const SizedBox(width: Dimensions.paddingSizeDefault),
+          itemBuilder: (context, index){
+            return InkWell(
+                onTap: ()=> productController.onChangeSelectedProductType(productTypeList[index]),
+                child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: Dimensions.paddingSizeExtraSmall,
+                      horizontal: Dimensions.paddingSizeDefault,
+                    ),
+
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
+                      color: Theme.of(context).cardColor,
+                      border: Border.all(
+                        width: 1, color: productTypeList[index] == productType
+                          ? Theme.of(context).primaryColor.withValues(alpha:.5)
+                          : Theme.of(context).cardColor,
+                      ),
+                    ),
+                    child: Center(child: Text(_getFilterTypeTitle(productTypeList[index], context), style: textMedium.copyWith(
+                      color: productTypeList[index] == productType
+                          ? Theme.of(context).primaryColor
+                          : Theme.of(context).hintColor,
+                    ))))
+            );
+          }),
+      ),
     );
   }
 

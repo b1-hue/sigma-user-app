@@ -26,44 +26,48 @@ class FeaturedProductWidget extends StatelessWidget {
         builder: (context, featuredProductModel, _) {
       return (featuredProductModel?.products?.isNotEmpty ?? false)  ? ColoredBox(
         color: Theme.of(context).colorScheme.onTertiary,
-        child: Column(children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 0,
-              vertical: Dimensions.paddingSizeExtraSmall,
-            ),
-            child: TitleRowWidget(
-              title: getTranslated('featured_products', context),
-              onTap: () => RouterHelper.getViewAllProductScreenRoute(productType: ProductType.featuredProduct, action: RouteAction.push),
-            ),
-          ),
-
-          SizedBox(
-            height: ResponsiveHelper.isTab(context)? MediaQuery.of(context).size.width * .58 : 295,
-            child: CarouselSlider.builder(
-              options: CarouselOptions(
-                viewportFraction: viewportFraction,
-                // autoPlay: true,
-                pauseAutoPlayOnTouch: true,
-                pauseAutoPlayOnManualNavigate: true,
-                enlargeFactor: 0.3,
-                enlargeCenterPage: true,
-                pauseAutoPlayInFiniteScroll: true,
-                disableCenter: true,
-              ),
-              itemCount: featuredProductModel?.products?.length ?? 0,
-              itemBuilder: (context, index, next) {
-                return Transform.scale(
-                  scale: 1.02,
-                  child: ProductWidget(productModel: featuredProductModel!.products![index], productNameLine: 1, margin: 0,)
-                );
-              },
-            ),
-          ),
-
-          SizedBox(height: Dimensions.paddingSizeExtraSmall)
-        ]),
+        child: _buildFeaturedProductsColumn(context, viewportFraction, featuredProductModel),
       ) : featuredProductModel == null ? const SliderProductShimmerWidget() : const SizedBox();
     });
+  }
+
+  Column _buildFeaturedProductsColumn(BuildContext context, double viewportFraction, ProductModel? featuredProductModel) {
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 0,
+          vertical: Dimensions.paddingSizeExtraSmall,
+        ),
+        child: TitleRowWidget(
+          title: getTranslated('featured_products', context),
+          onTap: () => RouterHelper.getViewAllProductScreenRoute(productType: ProductType.featuredProduct, action: RouteAction.push),
+        ),
+      ),
+
+      SizedBox(
+        height: ResponsiveHelper.isTab(context)? MediaQuery.of(context).size.width * .58 : 295,
+        child: CarouselSlider.builder(
+          options: CarouselOptions(
+            viewportFraction: viewportFraction,
+            // autoPlay: true,
+            pauseAutoPlayOnTouch: true,
+            pauseAutoPlayOnManualNavigate: true,
+            enlargeFactor: 0.3,
+            enlargeCenterPage: true,
+            pauseAutoPlayInFiniteScroll: true,
+            disableCenter: true,
+          ),
+          itemCount: featuredProductModel?.products?.length ?? 0,
+          itemBuilder: (context, index, next) {
+            return Transform.scale(
+              scale: 1.02,
+              child: ProductWidget(productModel: featuredProductModel!.products![index], productNameLine: 1, margin: 0,)
+            );
+          },
+        ),
+      ),
+
+      SizedBox(height: Dimensions.paddingSizeExtraSmall)
+    ]);
   }
 }

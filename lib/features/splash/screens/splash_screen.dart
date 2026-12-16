@@ -451,91 +451,103 @@ class _SplashWidgetState extends State<SplashWidget>
         systemNavigationBarColor: SigmaCare.primaryDark,
         systemNavigationBarIconBrightness: Brightness.light,
       ),
-      child: ColoredBox(
-        color: SigmaCare.primary,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            FadeTransition(
-              opacity: _backgroundOpacity,
-              child: Image.asset(
-                'assets/images/sigma_splash_background.png',
-                fit: BoxFit.cover,
-                alignment: Alignment.center,
+      child: _buildColoredBox(),
+    );
+  }
+
+  ColoredBox _buildColoredBox() {
+    return ColoredBox(
+      color: SigmaCare.primary,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          FadeTransition(
+            opacity: _backgroundOpacity,
+            child: Image.asset(
+              'assets/images/sigma_splash_background.png',
+              fit: BoxFit.cover,
+              alignment: Alignment.center,
+            ),
+          ),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0x14001255),
+                  Color(0x00001255),
+                  Color(0x30001255),
+                ],
+                stops: [0, .46, 1],
               ),
             ),
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0x14001255),
-                    Color(0x00001255),
-                    Color(0x30001255),
-                  ],
-                  stops: [0, .46, 1],
-                ),
-              ),
-            ),
-            SafeArea(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final logoWidth = (constraints.maxWidth * .74).clamp(
-                    250.0,
-                    400.0,
-                  );
-                  return Align(
-                    alignment: Alignment.center,
-                    child: FadeTransition(
-                      opacity: _logoOpacity,
-                      child: SlideTransition(
-                        position: _logoOffset,
-                        child: ScaleTransition(
-                          scale: _logoScale,
-                          child: RepaintBoundary(
-                            child: SizedBox(
-                              width: logoWidth,
-                              child: ColorFiltered(
-                                colorFilter: const ColorFilter.mode(
-                                  Colors.white,
-                                  BlendMode.srcIn,
-                                ),
-                                child: Image.asset(
-                                  Images.logoWithNameImage,
-                                  fit: BoxFit.contain,
-                                  filterQuality: FilterQuality.high,
-                                ),
-                              ),
-                            ),
-                          ),
+          ),
+          _buildLogoWithNameImageSafeArea(),
+          _buildLinearProgressIndicatorPositioned(),
+        ],
+      ),
+    );
+  }
+
+  SafeArea _buildLogoWithNameImageSafeArea() {
+    return SafeArea(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final logoWidth = (constraints.maxWidth * .74).clamp(
+            250.0,
+            400.0,
+          );
+          return Align(
+            alignment: Alignment.center,
+            child: FadeTransition(
+              opacity: _logoOpacity,
+              child: SlideTransition(
+                position: _logoOffset,
+                child: ScaleTransition(
+                  scale: _logoScale,
+                  child: RepaintBoundary(
+                    child: SizedBox(
+                      width: logoWidth,
+                      child: ColorFiltered(
+                        colorFilter: const ColorFilter.mode(
+                          Colors.white,
+                          BlendMode.srcIn,
+                        ),
+                        child: Image.asset(
+                          Images.logoWithNameImage,
+                          fit: BoxFit.contain,
+                          filterQuality: FilterQuality.high,
                         ),
                       ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 32,
-              child: FadeTransition(
-                opacity: _logoOpacity,
-                child: const Center(
-                  child: SizedBox(
-                    width: 34,
-                    child: LinearProgressIndicator(
-                      minHeight: 2,
-                      borderRadius: BorderRadius.all(Radius.circular(20)),
-                      backgroundColor: Color(0x30FFFFFF),
-                      color: Colors.white,
                     ),
                   ),
                 ),
               ),
             ),
-          ],
+          );
+        },
+      ),
+    );
+  }
+
+  Positioned _buildLinearProgressIndicatorPositioned() {
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 32,
+      child: FadeTransition(
+        opacity: _logoOpacity,
+        child: const Center(
+          child: SizedBox(
+            width: 34,
+            child: LinearProgressIndicator(
+              minHeight: 2,
+              borderRadius: BorderRadius.all(Radius.circular(20)),
+              backgroundColor: Color(0x30FFFFFF),
+              color: Colors.white,
+            ),
+          ),
         ),
       ),
     );

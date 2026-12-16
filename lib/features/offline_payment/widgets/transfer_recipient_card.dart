@@ -83,81 +83,93 @@ class TransferRecipientCard extends StatelessWidget {
         border: Border.all(color: accent.withValues(alpha: .24)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Icon(
-            isInstaPay
-                ? Icons.account_balance_rounded
-                : Icons.account_balance_wallet_outlined,
-            color: accent,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(title,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700, color: colors.onSurface)),
-          ),
-        ]),
+        _buildAccountBalanceRoundedRow(isInstaPay, accent, title, context, colors),
         const SizedBox(height: 12),
         for (final detail
             // Only the number to transfer to, like the website: the account
             // holder's name is not shown.
             in details.where((item) => item.value.trim().isNotEmpty &&
                 !RegExp(r'name|owner|holder|اسم|صاحب', caseSensitive: false).hasMatch(item.label)))
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: colors.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: colors.outlineVariant),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(_detailLabel(context, detail.label),
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodySmall
-                          ?.copyWith(color: colors.onSurfaceVariant)),
-                  const SizedBox(height: 4),
-                  Row(children: [
-                    Expanded(
-                        child: Text(detail.value,
-                            textDirection: _copyable(detail.label)
-                                ? TextDirection.ltr
-                                : null,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyLarge
-                                ?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    color: colors.onSurface))),
-                    if (_copyable(detail.label))
-                      IconButton(
-                          tooltip: 'نسخ الرقم',
-                          icon: Icon(Icons.copy_rounded, color: accent),
-                          onPressed: () async {
-                            await Clipboard.setData(
-                                ClipboardData(text: detail.value));
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                      content: Text('تم نسخ الرقم')));
-                            }
-                          }),
-                  ]),
-                ],
-              ),
-            ),
-          ),
+          _buildColorsPadding(colors, context, detail, accent),
         Text(instruction,
             style: Theme.of(context)
                 .textTheme
                 .bodyMedium
                 ?.copyWith(color: colors.onSurface, height: 1.45)),
       ]),
+    );
+  }
+
+  Row _buildAccountBalanceRoundedRow(bool isInstaPay, Color accent, String title, BuildContext context, ColorScheme colors) {
+    return Row(children: [
+      Icon(
+        isInstaPay
+            ? Icons.account_balance_rounded
+            : Icons.account_balance_wallet_outlined,
+        color: accent,
+      ),
+      const SizedBox(width: 10),
+      Expanded(
+        child: Text(title,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700, color: colors.onSurface)),
+      ),
+    ]);
+  }
+
+  Padding _buildColorsPadding(ColorScheme colors, BuildContext context, TransferRecipientDetail detail, Color accent) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: colors.outlineVariant),
+        ),
+        child: _buildCopyRoundedColumn(context, detail, colors, accent),
+      ),
+    );
+  }
+
+  Column _buildCopyRoundedColumn(BuildContext context, TransferRecipientDetail detail, ColorScheme colors, Color accent) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(_detailLabel(context, detail.label),
+            style: Theme.of(context)
+                .textTheme
+                .bodySmall
+                ?.copyWith(color: colors.onSurfaceVariant)),
+        const SizedBox(height: 4),
+        Row(children: [
+          Expanded(
+              child: Text(detail.value,
+                  textDirection: _copyable(detail.label)
+                      ? TextDirection.ltr
+                      : null,
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodyLarge
+                      ?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: colors.onSurface))),
+          if (_copyable(detail.label))
+            IconButton(
+                tooltip: 'نسخ الرقم',
+                icon: Icon(Icons.copy_rounded, color: accent),
+                onPressed: () async {
+                  await Clipboard.setData(
+                      ClipboardData(text: detail.value));
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                            content: Text('تم نسخ الرقم')));
+                  }
+                }),
+        ]),
+      ],
     );
   }
 }

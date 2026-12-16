@@ -49,43 +49,47 @@ class _ViewAllProductScreenState extends State<ViewAllProductScreen> {
           title: getTranslated(_getTitle(widget.productType), context)),
       body: Column(children: [
         const CreditLimitStrip(),
-        Expanded(child: Consumer<ProductController>(
-          builder: (context, productController, child) {
-            if (productController.allProductModel?.products?.isNotEmpty ??
-                false) {
-              return PaginatedListView(
-                scrollController: _scrollController,
-                onPaginate: (int? offset) async {
-                  await productController.getAllProductModelByType(
-                      offset: offset ?? 1, type: widget.productType);
-                },
-                totalSize: productController.allProductModel?.totalSize,
-                offset: productController.allProductModel?.offset,
-                itemView: Expanded(
-                    child: MasonryGridView.count(
-                  controller: _scrollController,
-                  itemCount:
-                      productController.allProductModel?.products?.length ?? 0,
-                  crossAxisCount: ResponsiveHelper.isTab(context) ? 3 : 2,
-                  padding: const EdgeInsets.symmetric(
-                          horizontal: Dimensions.paddingSizeSmall)
-                      .copyWith(bottom: Dimensions.paddingSizeDefault),
-                  itemBuilder: (BuildContext context, int index) {
-                    return ProductWidget(
-                        productModel: productController
-                            .allProductModel!.products![index]);
-                  },
-                )), // Replace with your actual item view
-              );
-            } else if (productController.allProductModel?.products?.isEmpty ??
-                false) {
-              return const NoInternetOrDataScreenWidget(isNoInternet: false);
-            } else {
-              return const ProductShimmer(isHomePage: false, isEnabled: true);
-            }
-          },
-        ))
+        Expanded(child: _buildProductTypeConsumer())
       ]),
+    );
+  }
+
+  Consumer<ProductController> _buildProductTypeConsumer() {
+    return Consumer<ProductController>(
+      builder: (context, productController, child) {
+        if (productController.allProductModel?.products?.isNotEmpty ??
+            false) {
+          return PaginatedListView(
+            scrollController: _scrollController,
+            onPaginate: (int? offset) async {
+              await productController.getAllProductModelByType(
+                  offset: offset ?? 1, type: widget.productType);
+            },
+            totalSize: productController.allProductModel?.totalSize,
+            offset: productController.allProductModel?.offset,
+            itemView: Expanded(
+                child: MasonryGridView.count(
+              controller: _scrollController,
+              itemCount:
+                  productController.allProductModel?.products?.length ?? 0,
+              crossAxisCount: ResponsiveHelper.isTab(context) ? 3 : 2,
+              padding: const EdgeInsets.symmetric(
+                      horizontal: Dimensions.paddingSizeSmall)
+                  .copyWith(bottom: Dimensions.paddingSizeDefault),
+              itemBuilder: (BuildContext context, int index) {
+                return ProductWidget(
+                    productModel: productController
+                        .allProductModel!.products![index]);
+              },
+            )), // Replace with your actual item view
+          );
+        } else if (productController.allProductModel?.products?.isEmpty ??
+            false) {
+          return const NoInternetOrDataScreenWidget(isNoInternet: false);
+        } else {
+          return const ProductShimmer(isHomePage: false, isEnabled: true);
+        }
+      },
     );
   }
 

@@ -1,3 +1,4 @@
+import 'package:flutter_sixvalley_ecommerce/features/category/domain/models/category_model.dart' show CategoryModel;
 import 'package:flutter/material.dart';
 import 'package:flutter_sixvalley_ecommerce/features/auth/controllers/auth_controller.dart';
 import 'package:flutter_sixvalley_ecommerce/theme/sigma_care_tokens.dart';
@@ -266,36 +267,40 @@ class _TrackOrderBand extends StatelessWidget {
               style: const TextStyle(
                   color: Colors.white, fontSize: 13, height: 1.7)),
           const SizedBox(height: SigmaCare.space16),
-          Wrap(
-              spacing: SigmaCare.space12,
-              runSpacing: SigmaCare.space8,
-              children: [
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: SigmaCare.primary),
-                  onPressed: () => loggedIn
-                      ? RouterHelper.getOrderScreenRoute(
-                          action: RouteAction.push)
-                      : RouterHelper.getGuestTrackOrderRoute(
-                          action: RouteAction.push),
-                  child: Text(arabic ? 'تتبع الطلب' : 'Track order'),
-                ),
-                OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      side: const BorderSide(color: Colors.white)),
-                  onPressed: () => loggedIn
-                      ? RouterHelper.getSupportTicketRoute(
-                          action: RouteAction.push)
-                      : RouterHelper.getContactUsScreenRoute(
-                          action: RouteAction.push),
-                  child: Text(arabic ? 'تواصل معنا' : 'Contact us'),
-                ),
-              ]),
+          _buildFilledButtonWrap(loggedIn),
         ]),
       ),
     );
+  }
+
+  Wrap _buildFilledButtonWrap(bool loggedIn) {
+    return Wrap(
+    spacing: SigmaCare.space12,
+    runSpacing: SigmaCare.space8,
+    children: [
+      FilledButton(
+        style: FilledButton.styleFrom(
+            backgroundColor: Colors.white,
+            foregroundColor: SigmaCare.primary),
+        onPressed: () => loggedIn
+            ? RouterHelper.getOrderScreenRoute(
+                action: RouteAction.push)
+            : RouterHelper.getGuestTrackOrderRoute(
+                action: RouteAction.push),
+        child: Text(arabic ? 'تتبع الطلب' : 'Track order'),
+      ),
+      OutlinedButton(
+        style: OutlinedButton.styleFrom(
+            foregroundColor: Colors.white,
+            side: const BorderSide(color: Colors.white)),
+        onPressed: () => loggedIn
+            ? RouterHelper.getSupportTicketRoute(
+                action: RouteAction.push)
+            : RouterHelper.getContactUsScreenRoute(
+                action: RouteAction.push),
+        child: Text(arabic ? 'تواصل معنا' : 'Contact us'),
+      ),
+    ]);
   }
 }
 
@@ -353,6 +358,10 @@ class _CategoriesSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final arabic = Directionality.of(context) == TextDirection.rtl;
     final categories = context.watch<CategoryController>().categoryList;
+    return _buildCategoriesContainer(arabic, categories);
+  }
+
+  Container _buildCategoriesContainer(bool arabic, List<CategoryModel> categories) {
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
       padding: const EdgeInsets.only(top: 12, bottom: 10),

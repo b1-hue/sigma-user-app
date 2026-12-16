@@ -22,43 +22,47 @@ class SearchHomePageWidget extends StatelessWidget {
         Dimensions.homePagePadding,
         9,
       ),
-      child: Container(
-        height: 54,
-        padding: const EdgeInsets.symmetric(horizontal: 15),
-        decoration: BoxDecoration(
-          color: theme.cardColor,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: theme.dividerColor),
-          boxShadow: Provider.of<ThemeController>(context).darkTheme
-              ? null
-              : [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: .045),
-                    blurRadius: 14,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-        ),
-        child: Row(children: [
-          Icon(Icons.search_rounded, color: theme.primaryColor, size: 24),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              getTranslated('search_hint', context) ?? '',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: textRegular.copyWith(color: theme.hintColor),
-            ),
-          ),
-          Container(width: 1, height: 22, color: theme.dividerColor),
-          const SizedBox(width: 10),
-          Icon(
-            isLtr ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded,
-            color: theme.hintColor,
-            size: 20,
-          ),
-        ]),
+      child: _buildSearchHintContainer(theme, context, isLtr),
+    );
+  }
+
+  Container _buildSearchHintContainer(ThemeData theme, BuildContext context, bool isLtr) {
+    return Container(
+      height: 54,
+      padding: const EdgeInsets.symmetric(horizontal: 15),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: theme.dividerColor),
+        boxShadow: Provider.of<ThemeController>(context).darkTheme
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: .045),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
+                ),
+              ],
       ),
+      child: Row(children: [
+        Icon(Icons.search_rounded, color: theme.primaryColor, size: 24),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            getTranslated('search_hint', context) ?? '',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: textRegular.copyWith(color: theme.hintColor),
+          ),
+        ),
+        Container(width: 1, height: 22, color: theme.dividerColor),
+        const SizedBox(width: 10),
+        Icon(
+          isLtr ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded,
+          color: theme.hintColor,
+          size: 20,
+        ),
+      ]),
     );
   }
 }

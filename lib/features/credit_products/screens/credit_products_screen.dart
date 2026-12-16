@@ -255,23 +255,7 @@ class _CreditProductsScreenState extends State<CreditProductsScreen> {
                     style: const TextStyle(
                         fontWeight: FontWeight.w700, color: SigmaCare.ink)),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                decoration: BoxDecoration(
-                  color: responded
-                      ? const Color(0xFFEAF6F0)
-                      : SigmaCare.warningSurface,
-                  borderRadius: BorderRadius.circular(SigmaCare.radiusPill),
-                ),
-                child: Text(
-                    responded
-                        ? _t('تم الرد', 'Answered')
-                        : _t('قيد المراجعة', 'Under review'),
-                    style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: responded ? SigmaCare.success : SigmaCare.warning)),
-              ),
+              _buildRespondedContainer(responded),
             ]),
             Padding(
               padding: const EdgeInsets.only(top: 2),
@@ -279,19 +263,43 @@ class _CreditProductsScreenState extends State<CreditProductsScreen> {
                   style: const TextStyle(fontSize: 12, color: SigmaCare.muted)),
             ),
             if (responded && answer.isNotEmpty)
-              Container(
-                width: double.infinity,
-                margin: const EdgeInsets.only(top: 8),
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                    color: SigmaCare.primaryLight,
-                    borderRadius: BorderRadius.circular(SigmaCare.radiusField)),
-                child: Text('${_t('رد الإدارة', 'Administration reply')}: $answer',
-                    style: const TextStyle(fontSize: 12.5, color: SigmaCare.ink)),
-              ),
+              _buildAnswerContainer(answer),
           ]),
         ),
       ]),
+    );
+  }
+
+  Container _buildRespondedContainer(bool responded) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(
+        color: responded
+            ? const Color(0xFFEAF6F0)
+            : SigmaCare.warningSurface,
+        borderRadius: BorderRadius.circular(SigmaCare.radiusPill),
+      ),
+      child: Text(
+          responded
+              ? _t('تم الرد', 'Answered')
+              : _t('قيد المراجعة', 'Under review'),
+          style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: responded ? SigmaCare.success : SigmaCare.warning)),
+    );
+  }
+
+  Container _buildAnswerContainer(String answer) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+          color: SigmaCare.primaryLight,
+          borderRadius: BorderRadius.circular(SigmaCare.radiusField)),
+      child: Text('${_t('رد الإدارة', 'Administration reply')}: $answer',
+          style: const TextStyle(fontSize: 12.5, color: SigmaCare.ink)),
     );
   }
 
@@ -307,29 +315,7 @@ class _CreditProductsScreenState extends State<CreditProductsScreen> {
           borderRadius: BorderRadius.circular(SigmaCare.radiusHero),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: .16),
-                borderRadius: BorderRadius.circular(SigmaCare.radiusControl),
-              ),
-              child: const Icon(SigmaIcons.creditCard2Front,
-                  color: Colors.white, size: 20),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                  _t('اطلب التقسيط المباشر أو اشترِ الآن وادفع لاحقًا',
-                      'Ask for direct instalments or buy now and pay later'),
-                  style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                      height: 1.4)),
-            ),
-          ]),
+          _buildRow(),
           const SizedBox(height: 10),
           Text(
               _t('أرسل طلبك وتراجع الإدارة الحد الائتماني وتتواصل معك. إرسال الطلب لا يعني الموافقة على التمويل.',
@@ -352,6 +338,32 @@ class _CreditProductsScreenState extends State<CreditProductsScreen> {
                   : _t('تحقق من الحد الائتماني الآن', 'Check my credit limit now'))),
         ]),
       );
+
+  Row _buildRow() {
+    return Row(children: [
+      Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: .16),
+          borderRadius: BorderRadius.circular(SigmaCare.radiusControl),
+        ),
+        child: const Icon(SigmaIcons.creditCard2Front,
+            color: Colors.white, size: 20),
+      ),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Text(
+            _t('اطلب التقسيط المباشر أو اشترِ الآن وادفع لاحقًا',
+                'Ask for direct instalments or buy now and pay later'),
+            style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+                fontSize: 15,
+                height: 1.4)),
+      ),
+    ]);
+  }
 
   Widget _empty(IconData icon, String text) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 32),
@@ -396,37 +408,41 @@ class _CreditProductsScreenState extends State<CreditProductsScreen> {
                             onPressed: _load,
                             child: Text(_t('إعادة المحاولة', 'Retry'))),
                       ]))
-                    : TabBarView(children: [
-                        RefreshIndicator(
-                          onRefresh: _load,
-                          child: ListView(children: [
-                            _intro(),
-                            if (_products.isEmpty)
-                              _empty(SigmaIcons.inboxes,
-                                  _t('لا توجد منتجات متاحة حاليًا.', 'No products available right now.'))
-                            else
-                              ..._products.map(_productCard),
-                          ]),
-                        ),
-                        RefreshIndicator(
-                          onRefresh: _load,
-                          child: ListView(
-                              padding: const EdgeInsets.only(top: 16),
-                              children: [
-                                if (!_loggedIn)
-                                  _empty(SigmaIcons.person,
-                                      _t('سجّل الدخول لمتابعة طلباتك.', 'Sign in to follow your requests.'))
-                                else if (_requests.isEmpty)
-                                  _empty(SigmaIcons.clipboard2Pulse,
-                                      _t('لا توجد طلبات ائتمان بعد.', 'No credit requests yet.'))
-                                else
-                                  ..._requests.map(_requestCard),
-                              ]),
-                        ),
-                      ]),
+                    : _buildTabBarView(),
           ),
         ]),
       ),
     );
+  }
+
+  TabBarView _buildTabBarView() {
+    return TabBarView(children: [
+      RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(children: [
+          _intro(),
+          if (_products.isEmpty)
+            _empty(SigmaIcons.inboxes,
+                _t('لا توجد منتجات متاحة حاليًا.', 'No products available right now.'))
+          else
+            ..._products.map(_productCard),
+        ]),
+      ),
+      RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+            padding: const EdgeInsets.only(top: 16),
+            children: [
+              if (!_loggedIn)
+                _empty(SigmaIcons.person,
+                    _t('سجّل الدخول لمتابعة طلباتك.', 'Sign in to follow your requests.'))
+              else if (_requests.isEmpty)
+                _empty(SigmaIcons.clipboard2Pulse,
+                    _t('لا توجد طلبات ائتمان بعد.', 'No credit requests yet.'))
+              else
+                ..._requests.map(_requestCard),
+            ]),
+      ),
+    ]);
   }
 }

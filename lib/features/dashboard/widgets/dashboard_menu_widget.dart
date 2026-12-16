@@ -53,32 +53,7 @@ class CustomMenuWidget extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Stack(clipBehavior: Clip.none, children: [
-                SigmaLineIcon(_iconForName(), size: 22, color: color),
-                if (showCartCount)
-                  PositionedDirectional(
-                    top: -4,
-                    end: -8,
-                    child: Consumer<CartController>(
-                        builder: (context, cart, child) => cart.cartList.isEmpty
-                            ? const SizedBox()
-                            : Container(
-                                constraints: const BoxConstraints(minWidth: 16),
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 4),
-                                decoration: BoxDecoration(
-                                    color: SigmaCare.primary,
-                                    borderRadius: BorderRadius.circular(
-                                        SigmaCare.radiusPill)),
-                                child: Text('${cart.cartList.length}',
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 10,
-                                        height: 1.5)),
-                              )),
-                  ),
-              ]),
+              _buildSigmaLineIconStack(color),
               const SizedBox(height: 4),
               Text(getTranslated(name, context) ?? name,
                   maxLines: 1,
@@ -91,5 +66,34 @@ class CustomMenuWidget extends StatelessWidget {
             ]),
       ),
     );
+  }
+
+  Stack _buildSigmaLineIconStack(Color color) {
+    return Stack(clipBehavior: Clip.none, children: [
+      SigmaLineIcon(_iconForName(), size: 22, color: color),
+      if (showCartCount)
+        PositionedDirectional(
+          top: -4,
+          end: -8,
+          child: Consumer<CartController>(
+              builder: (context, cart, child) => cart.cartList.isEmpty
+                  ? const SizedBox()
+                  : Container(
+                      constraints: const BoxConstraints(minWidth: 16),
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: 4),
+                      decoration: BoxDecoration(
+                          color: SigmaCare.primary,
+                          borderRadius: BorderRadius.circular(
+                              SigmaCare.radiusPill)),
+                      child: Text('${cart.cartList.length}',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              height: 1.5)),
+                    )),
+        ),
+    ]);
   }
 }

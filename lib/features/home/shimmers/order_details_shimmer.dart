@@ -44,27 +44,7 @@ class OrderDetailsShimmer extends StatelessWidget {
                         Theme.of(context).primaryColor.withValues(alpha:.05) :
                         Theme.of(context).cardColor, borderRadius: BorderRadius.circular(10)),),),
 
-                  Row(mainAxisAlignment: MainAxisAlignment.start,
-                      crossAxisAlignment: CrossAxisAlignment.center, children: [
-
-
-                        Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                          child: Container(height: 100, width: 100, decoration: BoxDecoration(
-                              color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(10)),)),
-                        const SizedBox(width: Dimensions.paddingSizeEight),
-                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Padding(padding: const EdgeInsets.symmetric(horizontal: 10),
-                                child: Container(height: 10, width: MediaQuery.of(context).size.width-20, color: Theme.of(context).cardColor),),
-                            const SizedBox(width: Dimensions.paddingSizeEight),
-
-                            Padding(padding: const EdgeInsets.symmetric(vertical: 10),
-                              child: Container(height: 10, width: MediaQuery.of(context).size.width-20, color: Theme.of(context).cardColor),),
-                            const SizedBox(width: Dimensions.paddingSizeEight),
-
-
-                            Padding(padding: const EdgeInsets.symmetric(horizontal: 50),
-                              child: Container(height: 10, width: MediaQuery.of(context).size.width-20, color: Theme.of(context).cardColor),),
-                            const SizedBox(width: Dimensions.paddingSizeEight)]))]),
+                  _buildRow(context),
 
 
                   const SizedBox(height: 50),
@@ -105,6 +85,30 @@ class OrderDetailsShimmer extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Row _buildRow(BuildContext context) {
+    return Row(mainAxisAlignment: MainAxisAlignment.start,
+    crossAxisAlignment: CrossAxisAlignment.center, children: [
+
+
+      Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
+        child: Container(height: 100, width: 100, decoration: BoxDecoration(
+            color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(10)),)),
+      const SizedBox(width: Dimensions.paddingSizeEight),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Container(height: 10, width: MediaQuery.of(context).size.width-20, color: Theme.of(context).cardColor),),
+          const SizedBox(width: Dimensions.paddingSizeEight),
+
+          Padding(padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Container(height: 10, width: MediaQuery.of(context).size.width-20, color: Theme.of(context).cardColor),),
+          const SizedBox(width: Dimensions.paddingSizeEight),
+
+
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 50),
+            child: Container(height: 10, width: MediaQuery.of(context).size.width-20, color: Theme.of(context).cardColor),),
+          const SizedBox(width: Dimensions.paddingSizeEight)]))]);
   }
 }
 

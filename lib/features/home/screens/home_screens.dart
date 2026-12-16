@@ -141,44 +141,9 @@ class _HomePageState extends State<HomePage> {
           child: CustomScrollView(
             controller: _scrollController,
             slivers: [
-              SliverAppBar(
-                floating: true,
-                elevation: 0,
-                toolbarHeight: 72,
-                centerTitle: true,
-                automaticallyImplyLeading: false,
-                surfaceTintColor: Colors.transparent,
-                backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-                titleSpacing: 0,
-                title: const _SigmaHomeHeader(),
-              ),
-              SliverToBoxAdapter(
-                  child: Provider.of<SplashController>(context, listen: false)
-                              .configModel!
-                              .announcement!
-                              .status ==
-                          '1'
-                      ? Consumer<SplashController>(
-                          builder: (context, announcement, _) {
-                          return (announcement.configModel!.announcement!
-                                          .announcement !=
-                                      null &&
-                                  announcement.onOff)
-                              ? AnnouncementWidget(
-                                  announcement:
-                                      announcement.configModel!.announcement)
-                              : const SizedBox();
-                        })
-                      : const SizedBox()),
-              SliverPersistentHeader(
-                  pinned: true,
-                  delegate: SliverSearchDelegate(
-                    child: InkWell(
-                      onTap: () =>
-                          RouterHelper.getSearchRoute(action: RouteAction.push),
-                      child: Material(child: SearchHomePageWidget()),
-                    ),
-                  )),
+              _buildSliverAppBar(context),
+              _buildAnnouncementWidgetSliverToBoxAdapter(context),
+              _buildSearchHomePageWidgetSliverPersistentHeader(),
               SliverToBoxAdapter(child: BannersWidget()),
               const SliverToBoxAdapter(child: CreditLimitStrip()),
               SliverToBoxAdapter(
@@ -189,133 +154,18 @@ class _HomePageState extends State<HomePage> {
               SliverToBoxAdapter(
                 child: Column(
                   children: [
-                    Consumer<FlashDealController>(
-                        builder: (context, megaDeal, child) {
-                      return megaDeal.flashDeal == null
-                          ? const FlashDealShimmer()
-                          : megaDeal.flashDealList.isNotEmpty
-                              ? Column(children: [
-                                  Padding(
-                                    padding: EdgeInsets.symmetric(
-                                        horizontal:
-                                            Dimensions.paddingSizeDefault),
-                                    child: FlashDealBar(
-                                      title:
-                                          getTranslated('flash_deal', context)!
-                                              .toUpperCase(),
-                                      eventDuration: megaDeal.flashDeal != null
-                                          ? megaDeal.duration
-                                          : null,
-                                      onTap: () {
-                                        RouterHelper
-                                            .getFlashDealScreenViewRoute();
-                                      },
-                                    ),
-
-                                    // TitleRowWidget(
-                                    //   title: getTranslated('flash_deal', context)?.toUpperCase(),
-                                    //   eventDuration: megaDeal.flashDeal != null ? megaDeal.duration : null,
-                                    //   onTap: () {
-                                    //     RouterHelper.getFlashDealScreenViewRoute();
-                                    //   },
-                                    //   isFlash: true,
-                                    // ),
-                                  ),
-                                  const SizedBox(
-                                      height: Dimensions.paddingSizeSmall),
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal:
-                                            Dimensions.paddingSizeDefault),
-                                    child: Text(
-                                      getTranslated(
-                                              'hurry_up_the_offer_is_limited_grab_while_it_lasts',
-                                              context) ??
-                                          '',
-                                      style: textRegular.copyWith(
-                                          color: Provider.of<ThemeController>(
-                                                      context,
-                                                      listen: false)
-                                                  .darkTheme
-                                              ? Theme.of(context).hintColor
-                                              : Theme.of(context).primaryColor,
-                                          fontSize: Dimensions.fontSizeDefault),
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                  const SizedBox(
-                                      height: Dimensions.paddingSizeSmall),
-                                  const FlashDealsListWidget()
-                                ])
-                              : const SizedBox.shrink();
-                    }),
+                    _buildHurryUpTheOfferIsLimitedGrabWhileItLastsConsumer(),
                     const SizedBox(height: Dimensions.paddingSizeExtraSmall),
                   ],
                 ),
               ),
-              SliverToBoxAdapter(
-                child: Consumer<FeaturedDealController>(
-                    builder: (context, featuredDealProvider, child) {
-                  return featuredDealProvider.featuredDealProductList != null
-                      ? featuredDealProvider.featuredDealProductList!.isNotEmpty
-                          ? Column(
-                              children: [
-                                Stack(children: [
-                                  Container(
-                                    width: MediaQuery.of(context).size.width,
-                                    height: 150,
-                                    color: Provider.of<ThemeController>(context,
-                                                listen: false)
-                                            .darkTheme
-                                        ? Theme.of(context).highlightColor
-                                        : Theme.of(context)
-                                            .colorScheme
-                                            .onTertiary,
-                                  ),
-                                  Column(children: [
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                          vertical:
-                                              Dimensions.paddingSizeDefault),
-                                      child: TitleRowWidget(
-                                        title:
-                                            '${getTranslated('featured_deals', context)}',
-                                        onTap: () {
-                                          RouterHelper
-                                              .getFeaturedDealScreenViewRoute();
-                                        },
-                                      ),
-                                    ),
-                                    const FeaturedDealsListWidget(),
-                                  ]),
-                                ]),
-                                const SizedBox(
-                                    height: Dimensions.paddingSizeDefault),
-                              ],
-                            )
-                          : const SizedBox.shrink()
-                      : const FindWhatYouNeedShimmer();
-                }),
-              ),
+              _buildFeaturedDealProductListSliverToBoxAdapter(),
               SliverToBoxAdapter(
                 child: const ClearanceListWidget(),
               ),
               SliverToBoxAdapter(
                   child: SizedBox(height: Dimensions.paddingSizeDefault)),
-              SliverToBoxAdapter(
-                child: Consumer<BannerController>(
-                    builder: (context, footerBannerProvider, child) {
-                  return footerBannerProvider.footerBannerList != null &&
-                          footerBannerProvider.footerBannerList!.isNotEmpty
-                      ? Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: Dimensions.paddingSizeDefault),
-                          child: SingleBannersWidget(
-                              bannerModel:
-                                  footerBannerProvider.footerBannerList?[0]))
-                      : const SizedBox();
-                }),
-              ),
+              _buildSingleBannersWidgetSliverToBoxAdapter(),
               SliverToBoxAdapter(
                   child: SizedBox(height: Dimensions.paddingSizeDefault)),
               SliverToBoxAdapter(
@@ -344,30 +194,8 @@ class _HomePageState extends State<HomePage> {
                   ],
                 )),
               const HomeCategoryProductWidget(isHomePage: true),
-              SliverToBoxAdapter(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if ((Provider.of<BannerController>(context, listen: false)
-                                  .footerBannerList
-                                  ?.length ??
-                              0) >
-                          1)
-                        const SizedBox(height: Dimensions.paddingSizeDefault),
-                      const FooterBannerSliderWidget(),
-                    ]),
-              ),
-              SliverPersistentHeader(
-                  pinned: true,
-                  delegate: SliverDelegate(
-                    height: 50,
-                    child: Align(
-                      alignment: Alignment.topLeft,
-                      child: Container(
-                          color: Theme.of(context).scaffoldBackgroundColor,
-                          child: const ProductPopupFilterWidget()),
-                    ),
-                  )),
+              _buildFooterBannerSliderWidgetSliverToBoxAdapter(context),
+              _buildProductPopupFilterWidgetSliverPersistentHeader(context),
               HomeProductListWidget(scrollController: _scrollController),
             ],
           ),
@@ -375,6 +203,218 @@ class _HomePageState extends State<HomePage> {
       ),
       // ),
     );
+  }
+
+  SliverAppBar _buildSliverAppBar(BuildContext context) {
+    return SliverAppBar(
+      floating: true,
+      elevation: 0,
+      toolbarHeight: 72,
+      centerTitle: true,
+      automaticallyImplyLeading: false,
+      surfaceTintColor: Colors.transparent,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      titleSpacing: 0,
+      title: const _SigmaHomeHeader(),
+    );
+  }
+
+  SliverToBoxAdapter _buildAnnouncementWidgetSliverToBoxAdapter(BuildContext context) {
+    return SliverToBoxAdapter(
+    child: Provider.of<SplashController>(context, listen: false)
+                .configModel!
+                .announcement!
+                .status ==
+            '1'
+        ? Consumer<SplashController>(
+            builder: (context, announcement, _) {
+            return (announcement.configModel!.announcement!
+                            .announcement !=
+                        null &&
+                    announcement.onOff)
+                ? AnnouncementWidget(
+                    announcement:
+                        announcement.configModel!.announcement)
+                : const SizedBox();
+          })
+        : const SizedBox());
+  }
+
+  SliverPersistentHeader _buildSearchHomePageWidgetSliverPersistentHeader() {
+    return SliverPersistentHeader(
+    pinned: true,
+    delegate: SliverSearchDelegate(
+      child: InkWell(
+        onTap: () =>
+            RouterHelper.getSearchRoute(action: RouteAction.push),
+        child: Material(child: SearchHomePageWidget()),
+      ),
+    ));
+  }
+
+  Consumer<FlashDealController> _buildHurryUpTheOfferIsLimitedGrabWhileItLastsConsumer() {
+    return Consumer<FlashDealController>(
+        builder: (context, megaDeal, child) {
+      return megaDeal.flashDeal == null
+          ? const FlashDealShimmer()
+          : megaDeal.flashDealList.isNotEmpty
+              ? Column(children: [
+                  _buildFlashDealPadding(context, megaDeal),
+                  const SizedBox(
+                      height: Dimensions.paddingSizeSmall),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal:
+                            Dimensions.paddingSizeDefault),
+                    child: Text(
+                      getTranslated(
+                              'hurry_up_the_offer_is_limited_grab_while_it_lasts',
+                              context) ??
+                          '',
+                      style: textRegular.copyWith(
+                          color: Provider.of<ThemeController>(
+                                      context,
+                                      listen: false)
+                                  .darkTheme
+                              ? Theme.of(context).hintColor
+                              : Theme.of(context).primaryColor,
+                          fontSize: Dimensions.fontSizeDefault),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  const SizedBox(
+                      height: Dimensions.paddingSizeSmall),
+                  const FlashDealsListWidget()
+                ])
+              : const SizedBox.shrink();
+    });
+  }
+
+  Padding _buildFlashDealPadding(BuildContext context, FlashDealController megaDeal) {
+    return Padding(
+      padding: EdgeInsets.symmetric(
+          horizontal:
+              Dimensions.paddingSizeDefault),
+      child: FlashDealBar(
+        title:
+            getTranslated('flash_deal', context)!
+                .toUpperCase(),
+        eventDuration: megaDeal.flashDeal != null
+            ? megaDeal.duration
+            : null,
+        onTap: () {
+          RouterHelper
+              .getFlashDealScreenViewRoute();
+        },
+      ),
+
+      // TitleRowWidget(
+      //   title: getTranslated('flash_deal', context)?.toUpperCase(),
+      //   eventDuration: megaDeal.flashDeal != null ? megaDeal.duration : null,
+      //   onTap: () {
+      //     RouterHelper.getFlashDealScreenViewRoute();
+      //   },
+      //   isFlash: true,
+      // ),
+    );
+  }
+
+  SliverToBoxAdapter _buildFeaturedDealProductListSliverToBoxAdapter() {
+    return SliverToBoxAdapter(
+      child: Consumer<FeaturedDealController>(
+          builder: (context, featuredDealProvider, child) {
+        return featuredDealProvider.featuredDealProductList != null
+            ? featuredDealProvider.featuredDealProductList!.isNotEmpty
+                ? _buildFeaturedDealsColumn(context)
+                : const SizedBox.shrink()
+            : const FindWhatYouNeedShimmer();
+      }),
+    );
+  }
+
+  Column _buildFeaturedDealsColumn(BuildContext context) {
+    return Column(
+      children: [
+        Stack(children: [
+          Container(
+            width: MediaQuery.of(context).size.width,
+            height: 150,
+            color: Provider.of<ThemeController>(context,
+                        listen: false)
+                    .darkTheme
+                ? Theme.of(context).highlightColor
+                : Theme.of(context)
+                    .colorScheme
+                    .onTertiary,
+          ),
+          Column(children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                  vertical:
+                      Dimensions.paddingSizeDefault),
+              child: TitleRowWidget(
+                title:
+                    '${getTranslated('featured_deals', context)}',
+                onTap: () {
+                  RouterHelper
+                      .getFeaturedDealScreenViewRoute();
+                },
+              ),
+            ),
+            const FeaturedDealsListWidget(),
+          ]),
+        ]),
+        const SizedBox(
+            height: Dimensions.paddingSizeDefault),
+      ],
+    );
+  }
+
+  SliverToBoxAdapter _buildSingleBannersWidgetSliverToBoxAdapter() {
+    return SliverToBoxAdapter(
+      child: Consumer<BannerController>(
+          builder: (context, footerBannerProvider, child) {
+        return footerBannerProvider.footerBannerList != null &&
+                footerBannerProvider.footerBannerList!.isNotEmpty
+            ? Padding(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: Dimensions.paddingSizeDefault),
+                child: SingleBannersWidget(
+                    bannerModel:
+                        footerBannerProvider.footerBannerList?[0]))
+            : const SizedBox();
+      }),
+    );
+  }
+
+  SliverToBoxAdapter _buildFooterBannerSliderWidgetSliverToBoxAdapter(BuildContext context) {
+    return SliverToBoxAdapter(
+      child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if ((Provider.of<BannerController>(context, listen: false)
+                        .footerBannerList
+                        ?.length ??
+                    0) >
+                1)
+              const SizedBox(height: Dimensions.paddingSizeDefault),
+            const FooterBannerSliderWidget(),
+          ]),
+    );
+  }
+
+  SliverPersistentHeader _buildProductPopupFilterWidgetSliverPersistentHeader(BuildContext context) {
+    return SliverPersistentHeader(
+    pinned: true,
+    delegate: SliverDelegate(
+      height: 50,
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: Container(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            child: const ProductPopupFilterWidget()),
+      ),
+    ));
   }
 }
 
@@ -405,65 +445,73 @@ class _SigmaHomeHeader extends StatelessWidget {
               ),
             ),
           ),
-          Positioned(
-            left: 22,
-            child: Consumer<NotificationController>(
-              builder: (context, notificationController, _) {
-                final hasNotifications = notificationController
-                        .notificationModel?.notification?.isNotEmpty ??
-                    false;
-                return InkWell(
-                  borderRadius: BorderRadius.circular(22),
-                  onTap: () => RouterHelper.getNotificationRoute(
-                      action: RouteAction.push),
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: theme.cardColor,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: theme.dividerColor),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: .06),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Center(
-                          child: Icon(
-                            Icons.notifications_none_rounded,
-                            color: theme.primaryColor,
-                            size: 24,
-                          ),
-                        ),
-                        if (hasNotifications)
-                          Positioned(
-                            top: 8,
-                            right: 9,
-                            child: Container(
-                              width: 7,
-                              height: 7,
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.error,
-                                shape: BoxShape.circle,
-                                border: Border.all(color: theme.cardColor),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
+          _buildThemePositioned(theme),
         ],
       ),
+    );
+  }
+
+  Positioned _buildThemePositioned(ThemeData theme) {
+    return Positioned(
+      left: 22,
+      child: Consumer<NotificationController>(
+        builder: (context, notificationController, _) {
+          final hasNotifications = notificationController
+                  .notificationModel?.notification?.isNotEmpty ??
+              false;
+          return InkWell(
+            borderRadius: BorderRadius.circular(22),
+            onTap: () => RouterHelper.getNotificationRoute(
+                action: RouteAction.push),
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: theme.cardColor,
+                shape: BoxShape.circle,
+                border: Border.all(color: theme.dividerColor),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: .06),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: _buildNotificationsNoneRoundedStack(theme, hasNotifications),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Stack _buildNotificationsNoneRoundedStack(ThemeData theme, bool hasNotifications) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Center(
+          child: Icon(
+            Icons.notifications_none_rounded,
+            color: theme.primaryColor,
+            size: 24,
+          ),
+        ),
+        if (hasNotifications)
+          Positioned(
+            top: 8,
+            right: 9,
+            child: Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.error,
+                shape: BoxShape.circle,
+                border: Border.all(color: theme.cardColor),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

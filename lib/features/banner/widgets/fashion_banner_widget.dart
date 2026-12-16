@@ -22,72 +22,7 @@ class FashionBannersWidget extends StatelessWidget {
             double width = MediaQuery.of(context).size.width;
             return Stack(children: [
               bannerController.mainBannerList != null ? bannerController.mainBannerList!.isNotEmpty ?
-              Column(children: [
-                SizedBox(height: width * 0.40, width: width,
-                  child: CarouselSlider.builder(
-                    options: CarouselOptions(
-                      aspectRatio: 2/1,
-                      viewportFraction: 0.8,
-                      autoPlay: true,
-                      enlargeFactor: .2,
-                      pauseAutoPlayOnTouch: true,
-                      pauseAutoPlayOnManualNavigate: true,
-                      pauseAutoPlayInFiniteScroll: true,
-                      enlargeCenterPage: true,
-                      disableCenter: true,
-                      onPageChanged: (index, reason) {
-                        Provider.of<BannerController>(context, listen: false).setCurrentIndex(index);
-                      },
-                    ),
-                    itemCount: bannerController.mainBannerList!.isEmpty ? 1 : bannerController.mainBannerList?.length,
-                    itemBuilder: (context, index, _) {
-                      String colorString = bannerController.mainBannerList![index].backgroundColor != null?
-                      '0xff${ bannerController.mainBannerList![index].backgroundColor!.substring(1, 7)}'  : '0xFF424242';
-
-                      return
-
-                        ClipRRect(borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                        child: Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                            color: Color(int.parse(colorString))),
-                            child: Row(crossAxisAlignment: CrossAxisAlignment.center,mainAxisAlignment: MainAxisAlignment.center, children: [
-                            SizedBox(width : MediaQuery.of(context).size.width/2.5,height : MediaQuery.of(context).size.width/2.5,
-                              child: CustomImageWidget(image: '${bannerController.mainBannerList![index].photoFullUrl?.path}'),
-                            ),
-                            Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 5.0),
-                                child: Column(mainAxisSize: MainAxisSize.min,children: [
-                                    Text(bannerController.mainBannerList![index].title??'',maxLines: 1, overflow: TextOverflow.ellipsis,
-                                        style: textBold.copyWith(color:  Theme.of(context).colorScheme.secondaryContainer, fontSize: Dimensions.fontSizeLarge)),
-                                    Padding(padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
-                                      child: Text(bannerController.mainBannerList![index].subTitle??'',textAlign: TextAlign.center,
-                                        overflow: TextOverflow.ellipsis,
-                                        maxLines: 2,style: textRegular.copyWith(color:  Theme.of(context).colorScheme.secondaryContainer),),),
-                                    SizedBox(height: 30, width: 100,child: CustomButton(backgroundColor:  Theme.of(context).colorScheme.secondaryContainer,
-                                            textColor: Colors.black45,
-                                        onTap: () {
-                                          bannerController.clickBannerRedirect(context,
-                                              bannerController.mainBannerList![index].resourceId,
-                                              bannerController.mainBannerList![index].resourceType =='product'?
-                                              bannerController.mainBannerList![index].product : null,
-                                              bannerController.mainBannerList![index].resourceType);
-                                        },
-                                        fontSize: Dimensions.fontSizeDefault,
-                                        radius: 5,
-                                        buttonText: bannerController.mainBannerList![index].buttonText??'Check Now'))
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        )
-                        ),
-                      );
-
-
-                    },
-                  ),
-                ),
-              ],
-              ) : const SizedBox() : const BannerShimmer(),
+              _buildWidthColumn(width, context, bannerController) : const SizedBox() : const BannerShimmer(),
 
               if( bannerController.mainBannerList != null &&  bannerController.mainBannerList!.isNotEmpty)
                 Positioned(bottom: 20, left: 0, right: 0,
@@ -115,6 +50,79 @@ class FashionBannersWidget extends StatelessWidget {
 
         const SizedBox(height: 5),
       ],
+    );
+  }
+
+  Column _buildWidthColumn(double width, BuildContext context, BannerController bannerController) {
+    return Column(children: [
+      SizedBox(height: width * 0.40, width: width,
+        child: CarouselSlider.builder(
+          options: CarouselOptions(
+            aspectRatio: 2/1,
+            viewportFraction: 0.8,
+            autoPlay: true,
+            enlargeFactor: .2,
+            pauseAutoPlayOnTouch: true,
+            pauseAutoPlayOnManualNavigate: true,
+            pauseAutoPlayInFiniteScroll: true,
+            enlargeCenterPage: true,
+            disableCenter: true,
+            onPageChanged: (index, reason) {
+              Provider.of<BannerController>(context, listen: false).setCurrentIndex(index);
+            },
+          ),
+          itemCount: bannerController.mainBannerList!.isEmpty ? 1 : bannerController.mainBannerList?.length,
+          itemBuilder: (context, index, _) {
+            String colorString = bannerController.mainBannerList![index].backgroundColor != null?
+            '0xff${ bannerController.mainBannerList![index].backgroundColor!.substring(1, 7)}'  : '0xFF424242';
+
+            return
+
+              _buildCustomImageWidgetClipRRect(colorString, context, bannerController, index);
+
+
+          },
+        ),
+      ),
+    ],
+    );
+  }
+
+  ClipRRect _buildCustomImageWidgetClipRRect(String colorString, BuildContext context, BannerController bannerController, int index) {
+    return ClipRRect(borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
+      child: Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
+          color: Color(int.parse(colorString))),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.center,mainAxisAlignment: MainAxisAlignment.center, children: [
+          SizedBox(width : MediaQuery.of(context).size.width/2.5,height : MediaQuery.of(context).size.width/2.5,
+            child: CustomImageWidget(image: '${bannerController.mainBannerList![index].photoFullUrl?.path}'),
+          ),
+          Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 5.0),
+              child: Column(mainAxisSize: MainAxisSize.min,children: [
+                  Text(bannerController.mainBannerList![index].title??'',maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: textBold.copyWith(color:  Theme.of(context).colorScheme.secondaryContainer, fontSize: Dimensions.fontSizeLarge)),
+                  Padding(padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
+                    child: Text(bannerController.mainBannerList![index].subTitle??'',textAlign: TextAlign.center,
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 2,style: textRegular.copyWith(color:  Theme.of(context).colorScheme.secondaryContainer),),),
+                  SizedBox(height: 30, width: 100,child: CustomButton(backgroundColor:  Theme.of(context).colorScheme.secondaryContainer,
+                          textColor: Colors.black45,
+                      onTap: () {
+                        bannerController.clickBannerRedirect(context,
+                            bannerController.mainBannerList![index].resourceId,
+                            bannerController.mainBannerList![index].resourceType =='product'?
+                            bannerController.mainBannerList![index].product : null,
+                            bannerController.mainBannerList![index].resourceType);
+                      },
+                      fontSize: Dimensions.fontSizeDefault,
+                      radius: 5,
+                      buttonText: bannerController.mainBannerList![index].buttonText??'Check Now'))
+                ],
+              ),
+            ),
+          ),
+        ],
+      )
+      ),
     );
   }
 

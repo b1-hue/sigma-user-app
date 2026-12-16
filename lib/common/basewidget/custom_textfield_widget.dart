@@ -208,103 +208,13 @@ class _CustomTextFieldWidgetState extends State<CustomTextFieldWidget> {
             ])),
             hintText : widget.hintText,
             hintStyle: widget.showLabelText ? textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor) : textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor),
-            prefixIcon: widget.prefixIcon != null ? InkWell(
-              onTap: widget.prefixOnTap,
-              child: Container(
-                width: widget.prefixHeight,
-                padding: const EdgeInsets.all(1),
-                decoration: BoxDecoration(borderRadius: BorderRadius.only(topLeft: Radius.circular(widget.borderRadius),
-                    bottomLeft: Radius.circular(widget.borderRadius))),
-                child: Center(
-                  child: CustomAssetImageWidget(height: 20, width: 20, widget.prefixIcon!, color: widget.prefixColor ?? Theme.of(context).primaryColor.withValues(alpha:.4)),
-                )),
-            ) :
-            widget.showCodePicker ? Padding(
-              padding:  EdgeInsets.only(left: widget.isShowBorder == true ?  10 : 0),
-              child: SizedBox(
-                  width: ResponsiveHelper.isTab(context) ? 120 : 92,
-                  child: Row(children: [
-
-                    CodePickerWidget(
-                      padding: const EdgeInsets.only(left: Dimensions.paddingSizeSmall),
-                      flagWidth: Dimensions.paddingSizeExtraLarge,
-                      onChanged: widget.onCountryChanged,
-                      initialSelection: widget.countryDialCode,
-                      favorite: [widget.countryDialCode != null ? widget.countryDialCode! : 'BD'],
-                      showDropDownButton: true,
-                      showCountryOnly: false,
-                      showOnlyCountryWhenClosed: false,
-                      showFlagDialog: true,
-                      hideMainText: false,
-                      showFlagMain: false,
-                      dialogBackgroundColor: Theme.of(context).cardColor,
-                      barrierColor: Provider.of<ThemeController>(context).darkTheme ? Colors.black.withValues(alpha:0.4) : null,
-                      textStyle: textRegular.copyWith(
-                        fontSize: Dimensions.fontSizeLarge,
-                        color: Theme.of(context).textTheme.bodyLarge!.color,
-                      ),
-                      isCallPrimary: true,
-                    ),
-
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraExtraSmall),
-                      child: Container(
-                        height: 20,
-                        width: 1.5,
-                        color: Theme.of(context).hintColor,
-                      ),
-                    ),
-                  ]),
-              ),
-            ) : null,
+            prefixIcon: widget.prefixIcon != null ? _buildPrefixOnTapInkWell(context) :
+            widget.showCodePicker ? _buildIsShowBorderPadding(context) : null,
 
             suffixIcon: widget.isToolTipSuffix ?
-            Tooltip(
-              key: widget.toolTipKey,
-              preferBelow: false,
-              margin: const EdgeInsets.only(top: Dimensions.paddingSizeSmall),
-              triggerMode: TooltipTriggerMode.manual,
-              message : widget.toolTipMessage ?? '',
-              child: IconButton(
-               onPressed: widget.suffixOnTap,
-                // widget.suffixOnTap,
-                icon: CustomAssetImageWidget(
-                  widget.suffixIcon!,
-                  width: 25,
-                  height: 25,
-                )),
-            ) :
+            _buildToolTipKeyTooltip() :
             (widget.suffixIcon2 == null && !widget.isPassword && widget.suffixIcon == null) ? null :
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              widget.suffixIcon2 != null ? SizedBox(width: 30, height: 30, child: Padding(
-                padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-                child: InkWell(onTap: widget.suffix2OnTap, child: Image.asset(widget.suffixIcon2!),
-                ))
-              ) : const SizedBox.shrink(),
-
-
-                widget.isPassword ? IconButton(
-                  icon: Icon(_obscureText ? Icons.visibility_off : Icons.visibility, color: widget.suffixColor ?? Theme.of(context).primaryColor.withValues(alpha:.6),),
-                  onPressed: _toggle)
-
-                 : widget.suffixIcon != null ? Row(
-                   children: [
-                       const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                       SizedBox(width: 35, height: 35, child: Padding(
-                         padding: const EdgeInsets.only(
-                           top: Dimensions.paddingSizeExtraExtraSmall,
-                           left: Dimensions.paddingSizeExtraExtraSmall,
-                           bottom: Dimensions.paddingSizeExtraExtraSmall,
-                           right: Dimensions.paddingSizeSmall,
-                         ),
-                         child: InkWell(onTap: widget.suffixOnTap, child: Image.asset(widget.suffixIcon!, color: widget.suffixColor ?? Theme.of(context).hintColor)),
-                       )),
-
-                       const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                     ],
-                 ) : const SizedBox.shrink(),
-              ],
-            ),
+            _buildSuffixIcon2Row(context),
 
           ),
           onFieldSubmitted: (text) => widget.nextFocus != null ? FocusScope.of(context).requestFocus(widget.nextFocus) : null,
@@ -314,6 +224,112 @@ class _CustomTextFieldWidgetState extends State<CustomTextFieldWidget> {
             }
           }
         ),
+      ],
+    );
+  }
+
+  InkWell _buildPrefixOnTapInkWell(BuildContext context) {
+    return InkWell(
+      onTap: widget.prefixOnTap,
+      child: Container(
+        width: widget.prefixHeight,
+        padding: const EdgeInsets.all(1),
+        decoration: BoxDecoration(borderRadius: BorderRadius.only(topLeft: Radius.circular(widget.borderRadius),
+            bottomLeft: Radius.circular(widget.borderRadius))),
+        child: Center(
+          child: CustomAssetImageWidget(height: 20, width: 20, widget.prefixIcon!, color: widget.prefixColor ?? Theme.of(context).primaryColor.withValues(alpha:.4)),
+        )),
+    );
+  }
+
+  Padding _buildIsShowBorderPadding(BuildContext context) {
+    return Padding(
+      padding:  EdgeInsets.only(left: widget.isShowBorder == true ?  10 : 0),
+      child: SizedBox(
+          width: ResponsiveHelper.isTab(context) ? 120 : 92,
+          child: Row(children: [
+
+            CodePickerWidget(
+              padding: const EdgeInsets.only(left: Dimensions.paddingSizeSmall),
+              flagWidth: Dimensions.paddingSizeExtraLarge,
+              onChanged: widget.onCountryChanged,
+              initialSelection: widget.countryDialCode,
+              favorite: [widget.countryDialCode != null ? widget.countryDialCode! : 'BD'],
+              showDropDownButton: true,
+              showCountryOnly: false,
+              showOnlyCountryWhenClosed: false,
+              showFlagDialog: true,
+              hideMainText: false,
+              showFlagMain: false,
+              dialogBackgroundColor: Theme.of(context).cardColor,
+              barrierColor: Provider.of<ThemeController>(context).darkTheme ? Colors.black.withValues(alpha:0.4) : null,
+              textStyle: textRegular.copyWith(
+                fontSize: Dimensions.fontSizeLarge,
+                color: Theme.of(context).textTheme.bodyLarge!.color,
+              ),
+              isCallPrimary: true,
+            ),
+
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraExtraSmall),
+              child: Container(
+                height: 20,
+                width: 1.5,
+                color: Theme.of(context).hintColor,
+              ),
+            ),
+          ]),
+      ),
+    );
+  }
+
+  Tooltip _buildToolTipKeyTooltip() {
+    return Tooltip(
+      key: widget.toolTipKey,
+      preferBelow: false,
+      margin: const EdgeInsets.only(top: Dimensions.paddingSizeSmall),
+      triggerMode: TooltipTriggerMode.manual,
+      message : widget.toolTipMessage ?? '',
+      child: IconButton(
+       onPressed: widget.suffixOnTap,
+        // widget.suffixOnTap,
+        icon: CustomAssetImageWidget(
+          widget.suffixIcon!,
+          width: 25,
+          height: 25,
+        )),
+    );
+  }
+
+  Row _buildSuffixIcon2Row(BuildContext context) {
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      widget.suffixIcon2 != null ? SizedBox(width: 30, height: 30, child: Padding(
+        padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
+        child: InkWell(onTap: widget.suffix2OnTap, child: Image.asset(widget.suffixIcon2!),
+        ))
+      ) : const SizedBox.shrink(),
+
+
+        widget.isPassword ? IconButton(
+          icon: Icon(_obscureText ? Icons.visibility_off : Icons.visibility, color: widget.suffixColor ?? Theme.of(context).primaryColor.withValues(alpha:.6),),
+          onPressed: _toggle)
+
+         : widget.suffixIcon != null ? Row(
+           children: [
+               const SizedBox(width: Dimensions.paddingSizeExtraSmall),
+               SizedBox(width: 35, height: 35, child: Padding(
+                 padding: const EdgeInsets.only(
+                   top: Dimensions.paddingSizeExtraExtraSmall,
+                   left: Dimensions.paddingSizeExtraExtraSmall,
+                   bottom: Dimensions.paddingSizeExtraExtraSmall,
+                   right: Dimensions.paddingSizeSmall,
+                 ),
+                 child: InkWell(onTap: widget.suffixOnTap, child: Image.asset(widget.suffixIcon!, color: widget.suffixColor ?? Theme.of(context).hintColor)),
+               )),
+
+               const SizedBox(width: Dimensions.paddingSizeExtraSmall),
+             ],
+         ) : const SizedBox.shrink(),
       ],
     );
   }

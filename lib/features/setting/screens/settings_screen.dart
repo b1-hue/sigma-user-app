@@ -55,52 +55,60 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ]),
               if (signedIn) ...[
-                SigmaSection(title: ar ? 'الأمان' : 'Security', children: [
-                  SigmaMenuTile(
-                    icon: SigmaIcons.lock,
-                    title: ar ? 'تغيير كلمة المرور' : 'Change password',
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                      builder: (_) => const _ChangePasswordScreen(),
-                    )),
-                  ),
-                ]),
-                SigmaSection(title: ar ? 'الحساب' : 'Account', children: [
-                  SigmaMenuTile(
-                    icon: SigmaIcons.boxArrowLeft,
-                    title: ar ? 'تسجيل الخروج' : 'Sign out',
-                    onTap: () => showModalBottomSheet<void>(
-                      context: context,
-                      backgroundColor: Colors.transparent,
-                      builder: (_) => const LogoutCustomBottomSheetWidget(),
-                    ),
-                  ),
-                  SigmaMenuTile(
-                    icon: SigmaIcons.trash3,
-                    danger: true,
-                    title: ar ? 'حذف الحساب' : 'Delete account',
-                    subtitle: ar
-                        ? 'يتطلب كلمة المرور، ولا يتم مع وجود طلبات نشطة.'
-                        : 'Needs your password; not possible with active orders.',
-                    onTap: () async {
-                      final id = profile.userInfoModel?.id?.toString()
-                          ?? await profile.getUserInfo(context);
-                      if (context.mounted && (int.tryParse(id) ?? 0) > 0) {
-                        await showModalBottomSheet<void>(
-                          isScrollControlled: true,
-                          backgroundColor: Colors.transparent,
-                          context: context,
-                          builder: (_) => DeleteAccountBottomSheet(customerId: id),
-                        );
-                      }
-                    },
-                  ),
-                ]),
+                _buildSigmaSection(ar, context),
+                _buildProfileSigmaSection(ar, context, profile),
               ],
             ],
           ),
         ),
       ),
     );
+  }
+
+  SigmaSection _buildSigmaSection(bool ar, BuildContext context) {
+    return SigmaSection(title: ar ? 'الأمان' : 'Security', children: [
+      SigmaMenuTile(
+        icon: SigmaIcons.lock,
+        title: ar ? 'تغيير كلمة المرور' : 'Change password',
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => const _ChangePasswordScreen(),
+        )),
+      ),
+    ]);
+  }
+
+  SigmaSection _buildProfileSigmaSection(bool ar, BuildContext context, ProfileController profile) {
+    return SigmaSection(title: ar ? 'الحساب' : 'Account', children: [
+      SigmaMenuTile(
+        icon: SigmaIcons.boxArrowLeft,
+        title: ar ? 'تسجيل الخروج' : 'Sign out',
+        onTap: () => showModalBottomSheet<void>(
+          context: context,
+          backgroundColor: Colors.transparent,
+          builder: (_) => const LogoutCustomBottomSheetWidget(),
+        ),
+      ),
+      SigmaMenuTile(
+        icon: SigmaIcons.trash3,
+        danger: true,
+        title: ar ? 'حذف الحساب' : 'Delete account',
+        subtitle: ar
+            ? 'يتطلب كلمة المرور، ولا يتم مع وجود طلبات نشطة.'
+            : 'Needs your password; not possible with active orders.',
+        onTap: () async {
+          final id = profile.userInfoModel?.id?.toString()
+              ?? await profile.getUserInfo(context);
+          if (context.mounted && (int.tryParse(id) ?? 0) > 0) {
+            await showModalBottomSheet<void>(
+              isScrollControlled: true,
+              backgroundColor: Colors.transparent,
+              context: context,
+              builder: (_) => DeleteAccountBottomSheet(customerId: id),
+            );
+          }
+        },
+      ),
+    ]);
   }
 }
 

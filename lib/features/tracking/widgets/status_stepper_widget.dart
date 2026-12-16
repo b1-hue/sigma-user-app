@@ -47,34 +47,7 @@ class StatusStepperWidget extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(mainAxisAlignment: MainAxisAlignment.start, children: [
-
-              Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                child: Container(padding: EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall, horizontal: Dimensions.paddingSizeDefault),
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-                  color: Theme.of(context).primaryColor.withValues(alpha: .075)),
-                  child: SizedBox(height: 30,child: CustomAssetImageWidget(icon, color: (checked || isStatusCanceled) ? Theme.of(context).primaryColor : Theme.of(context).hintColor)),
-                )
-              ),
-
-
-              Column(mainAxisAlignment: MainAxisAlignment.start, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                checked ?
-                Text(title!, style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color)) :
-                Text(title!, style: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor)),
-
-                if(dateTime != null)
-                Padding(padding: const EdgeInsets.only(top: Dimensions.paddingSizeExtraSmall),
-                  child: Row(children: [
-                    Text(DateConverter.dateTimeStringToDateAndTime(dateTime!), style: textMedium.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.titleMedium?.color?.withValues(alpha: 0.85))),
-                  ])
-                ),
-
-
-                ])
-
-              ]
-            ),
+            _buildCustomAssetImageWidgetRow(context),
 
             isLastItem ? const SizedBox.shrink() :
             isNextTrue || (!isNextTrue && isCanceled && !isStatusCanceled) ?
@@ -95,31 +68,7 @@ class StatusStepperWidget extends StatelessWidget {
 
 
         if(isOrderOnTheWay && (!isNextTrue && !isCanceled) && checked)
-          Consumer<OrderDetailsController>(
-            builder: (context, orderProvider, child) {
-              Orders? orderModel = orderProvider.orders;
-              return  orderModel?.deliveryMan != null ? Container(
-                padding: EdgeInsets.all(Dimensions.paddingSizeSmall),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                  color: Theme.of(context).colorScheme.onPrimary.withValues(alpha: 0.05)
-                ),
-                child: Row(
-                  children: [
-                    InkWell(
-                      onTap: () => RouterHelper.getSupportTicketRoute(action: RouteAction.push),
-                      child: CustomAssetImageWidget(Images.storeChatIcon, height: 20, width: 20)
-                    ),
-                  ],
-                ),
-              ) : Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: SizedBox(
-                    child: Icon(isStatusCanceled ? Icons.cancel : CupertinoIcons.checkmark_alt_circle_fill, color: isStatusCanceled ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.onTertiaryContainer)
-                )
-              );
-            }
-          ),
+          _buildStoreChatIconConsumer(),
           
 
 
@@ -134,6 +83,65 @@ class StatusStepperWidget extends StatelessWidget {
 
 
       ]),
+    );
+  }
+
+  Row _buildCustomAssetImageWidgetRow(BuildContext context) {
+    return Row(mainAxisAlignment: MainAxisAlignment.start, children: [
+
+      Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
+        child: Container(padding: EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall, horizontal: Dimensions.paddingSizeDefault),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
+          color: Theme.of(context).primaryColor.withValues(alpha: .075)),
+          child: SizedBox(height: 30,child: CustomAssetImageWidget(icon, color: (checked || isStatusCanceled) ? Theme.of(context).primaryColor : Theme.of(context).hintColor)),
+        )
+      ),
+
+
+      Column(mainAxisAlignment: MainAxisAlignment.start, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        checked ?
+        Text(title!, style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color)) :
+        Text(title!, style: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor)),
+
+        if(dateTime != null)
+        Padding(padding: const EdgeInsets.only(top: Dimensions.paddingSizeExtraSmall),
+          child: Row(children: [
+            Text(DateConverter.dateTimeStringToDateAndTime(dateTime!), style: textMedium.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.titleMedium?.color?.withValues(alpha: 0.85))),
+          ])
+        ),
+
+
+        ])
+
+      ]
+    );
+  }
+
+  Consumer<OrderDetailsController> _buildStoreChatIconConsumer() {
+    return Consumer<OrderDetailsController>(
+      builder: (context, orderProvider, child) {
+        Orders? orderModel = orderProvider.orders;
+        return  orderModel?.deliveryMan != null ? Container(
+          padding: EdgeInsets.all(Dimensions.paddingSizeSmall),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
+            color: Theme.of(context).colorScheme.onPrimary.withValues(alpha: 0.05)
+          ),
+          child: Row(
+            children: [
+              InkWell(
+                onTap: () => RouterHelper.getSupportTicketRoute(action: RouteAction.push),
+                child: CustomAssetImageWidget(Images.storeChatIcon, height: 20, width: 20)
+              ),
+            ],
+          ),
+        ) : Padding(
+          padding: const EdgeInsets.all(8.0),
+          child: SizedBox(
+              child: Icon(isStatusCanceled ? Icons.cancel : CupertinoIcons.checkmark_alt_circle_fill, color: isStatusCanceled ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.onTertiaryContainer)
+          )
+        );
+      }
     );
   }
 }

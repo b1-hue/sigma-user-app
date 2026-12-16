@@ -40,29 +40,7 @@ class ProductDetailsShimmer extends StatelessWidget {
                       Theme.of(context).cardColor, borderRadius: BorderRadius.circular(10)),),),
 
 
-                  Row(mainAxisAlignment: MainAxisAlignment.start,
-                      crossAxisAlignment: CrossAxisAlignment.center, children: [
-
-
-                        Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                          child: Container(height: 70, width: 70, decoration: BoxDecoration(
-                              color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(10)
-
-                          ),),
-                        ),
-                        Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                          child: Container(height: 70, width: 70, decoration: BoxDecoration(
-                              color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(10)
-
-                          ),),
-                        ),
-                        Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                          child: Container(height: 70, width: 70, decoration: BoxDecoration(
-                              color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(10)
-
-                          ),),
-                        ),
-                      ]),
+                  _buildRow(context),
 
                   const SizedBox(height: 15,),
 
@@ -125,6 +103,32 @@ class ProductDetailsShimmer extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Row _buildRow(BuildContext context) {
+    return Row(mainAxisAlignment: MainAxisAlignment.start,
+    crossAxisAlignment: CrossAxisAlignment.center, children: [
+
+
+      Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
+        child: Container(height: 70, width: 70, decoration: BoxDecoration(
+            color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(10)
+
+        ),),
+      ),
+      Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
+        child: Container(height: 70, width: 70, decoration: BoxDecoration(
+            color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(10)
+
+        ),),
+      ),
+      Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
+        child: Container(height: 70, width: 70, decoration: BoxDecoration(
+            color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(10)
+
+        ),),
+      ),
+    ]);
   }
 }
 
