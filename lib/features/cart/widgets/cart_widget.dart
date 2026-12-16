@@ -41,6 +41,10 @@ class CartWidget extends StatelessWidget {
     final hasDiscount = (cart.discount ?? 0) > 0;
     final hasError = isValidate && (cart.isChecked ?? false) && minOrderQty;
 
+    return _buildMinOrderQuantityWidgetConsumer(hasError, cart, closed, hasDiscount, outOfStock);
+  }
+
+  Consumer<CartController> _buildMinOrderQuantityWidgetConsumer(bool hasError, CartModel cart, bool closed, bool hasDiscount, bool outOfStock) {
     return Consumer<CartController>(builder: (context, cartProvider, _) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
@@ -57,95 +61,107 @@ class CartWidget extends StatelessWidget {
               _CartProductImageWidget(cartModel: cart),
               const SizedBox(width: 12),
               Expanded(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      InkWell(
-                        onTap: () => RouterHelper.getProductDetailsRoute(
-                            action: RouteAction.push,
-                            productId: cart.productId,
-                            slug: cart.slug),
-                        child: Text(cart.name ?? '',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                                fontSize: 14,
-                                height: 1.4,
-                                fontWeight: FontWeight.w700,
-                                color: closed ? SigmaCare.muted : SigmaCare.ink)),
-                      ),
-                      if ((cart.variant ?? '').isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(cart.variant!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 12, color: SigmaCare.muted)),
-                      ],
-                      const SizedBox(height: 6),
-                      Wrap(
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 8,
-                          children: [
-                            Text(
-                              PriceConverter.convertPrice(context, cart.price,
-                                  discount: cart.discount,
-                                  discountType: 'amount'),
-                              style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w800,
-                                  color: SigmaCare.primary),
-                            ),
-                            if (hasDiscount)
-                              Text(
-                                PriceConverter.convertPrice(context, cart.price),
-                                style: const TextStyle(
-                                    fontSize: 12,
-                                    color: SigmaCare.muted,
-                                    decoration: TextDecoration.lineThrough),
-                              ),
-                          ]),
-                      if (outOfStock) ...[
-                        const SizedBox(height: 4),
-                        Text(getTranslated('out_of_stock', context) ?? '',
-                            style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: SigmaCare.danger)),
-                      ],
-                    ]),
+                child: _buildOutOfStockColumn(cart, closed, context, hasDiscount, outOfStock),
               ),
             ]),
             MinOrderQuantityWidget(
                 minOrderQty: cart.productInfo?.minimumOrderQty ?? 1,
                 currentQty: cart.quantity),
             const SizedBox(height: 10),
-            Row(children: [
-              _CartQuantityControlsWidget(cartModel: cart, index: index),
-              const Spacer(),
-              InkWell(
-                borderRadius: BorderRadius.circular(SigmaCare.radiusControl),
-                onTap: () => cartProvider.removeFromCartAPI(cart.id, index),
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(SigmaIcons.trash3,
-                        size: 16, color: SigmaCare.danger),
-                    const SizedBox(width: 6),
-                    Text(getTranslated('delete', context) ?? '',
-                        style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            color: SigmaCare.danger)),
-                  ]),
-                ),
-              ),
-            ]),
+            _buildDeleteRow(cart, cartProvider, context),
           ]),
         ),
       );
     });
+  }
+
+  Column _buildOutOfStockColumn(CartModel cart, bool closed, BuildContext context, bool hasDiscount, bool outOfStock) {
+    return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      InkWell(
+        onTap: () => RouterHelper.getProductDetailsRoute(
+            action: RouteAction.push,
+            productId: cart.productId,
+            slug: cart.slug),
+        child: Text(cart.name ?? '',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+                fontSize: 14,
+                height: 1.4,
+                fontWeight: FontWeight.w700,
+                color: closed ? SigmaCare.muted : SigmaCare.ink)),
+      ),
+      if ((cart.variant ?? '').isNotEmpty) ...[
+        const SizedBox(height: 2),
+        Text(cart.variant!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+                fontSize: 12, color: SigmaCare.muted)),
+      ],
+      const SizedBox(height: 6),
+      _buildCartWrap(context, cart, hasDiscount),
+      if (outOfStock) ...[
+        const SizedBox(height: 4),
+        Text(getTranslated('out_of_stock', context) ?? '',
+            style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: SigmaCare.danger)),
+      ],
+    ]);
+  }
+
+  Wrap _buildCartWrap(BuildContext context, CartModel cart, bool hasDiscount) {
+    return Wrap(
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: 8,
+    children: [
+      Text(
+        PriceConverter.convertPrice(context, cart.price,
+            discount: cart.discount,
+            discountType: 'amount'),
+        style: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
+            color: SigmaCare.primary),
+      ),
+      if (hasDiscount)
+        Text(
+          PriceConverter.convertPrice(context, cart.price),
+          style: const TextStyle(
+              fontSize: 12,
+              color: SigmaCare.muted,
+              decoration: TextDecoration.lineThrough),
+        ),
+    ]);
+  }
+
+  Row _buildDeleteRow(CartModel cart, CartController cartProvider, BuildContext context) {
+    return Row(children: [
+      _CartQuantityControlsWidget(cartModel: cart, index: index),
+      const Spacer(),
+      InkWell(
+        borderRadius: BorderRadius.circular(SigmaCare.radiusControl),
+        onTap: () => cartProvider.removeFromCartAPI(cart.id, index),
+        child: Padding(
+          padding:
+              const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(SigmaIcons.trash3,
+                size: 16, color: SigmaCare.danger),
+            const SizedBox(width: 6),
+            Text(getTranslated('delete', context) ?? '',
+                style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: SigmaCare.danger)),
+          ]),
+        ),
+      ),
+    ]);
   }
 }
 
@@ -220,18 +236,22 @@ class _CartQuantityControlsWidget extends StatelessWidget {
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           button(false, cart.decrement ?? false),
-          SizedBox(
-            width: 44,
-            child: Text('\u2066$quantity\u2069',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: SigmaCare.ink)),
-          ),
+          _buildQuantitySizedBox(quantity),
           button(true, cart.increment ?? false),
         ]),
       ),
+    );
+  }
+
+  SizedBox _buildQuantitySizedBox(int quantity) {
+    return SizedBox(
+      width: 44,
+      child: Text('\u2066$quantity\u2069',
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: SigmaCare.ink)),
     );
   }
 }

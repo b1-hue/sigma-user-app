@@ -33,25 +33,7 @@ class _SavedAddressListScreenState extends State<SavedAddressListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: SizedBox(
-            height: 54,
-            child: FilledButton.icon(
-              onPressed: () => RouterHelper.getAddNewAddressRoute(
-                  isBilling: false, fromCheckout: widget.fromCheckout),
-              icon: const Icon(Icons.add_location_alt_outlined),
-              label: Text(
-                  getTranslated('add_new_address', context) ?? 'إضافة عنوان'),
-              style: FilledButton.styleFrom(
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(17))),
-            ),
-          ),
-        ),
-      ),
+      bottomNavigationBar: _buildAddNewAddressSafeArea(context),
       appBar: CustomAppBar(
           title: widget.fromGuest
               ? getTranslated('ADDRESS_LIST', context)
@@ -98,41 +80,7 @@ class _SavedAddressListScreenState extends State<SavedAddressListScreen> {
                                                 crossAxisAlignment:
                                                     CrossAxisAlignment.start,
                                                 children: [
-                                                  Row(children: [
-                                                    Container(
-                                                        width: 44,
-                                                        height: 44,
-                                                        decoration: BoxDecoration(
-                                                            color: Theme.of(
-                                                                    context)
-                                                                .primaryColor
-                                                                .withValues(
-                                                                    alpha: .12),
-                                                            borderRadius:
-                                                                BorderRadius
-                                                                    .circular(
-                                                                        14)),
-                                                        child: Icon(
-                                                            Icons
-                                                                .local_shipping_outlined,
-                                                            color: Theme.of(
-                                                                    context)
-                                                                .primaryColor)),
-                                                    const SizedBox(
-                                                        width: Dimensions
-                                                            .paddingSizeSmall),
-                                                    Expanded(
-                                                        child: Text(
-                                                            getTranslated('choose_shipping_method', context) ?? '',
-                                                            style: Theme.of(
-                                                                    context)
-                                                                .textTheme
-                                                                .titleLarge
-                                                                ?.copyWith(
-                                                                    fontWeight:
-                                                                        FontWeight
-                                                                            .w700))),
-                                                  ]),
+                                                  _buildChooseShippingMethodRow(context),
                                                   const SizedBox(
                                                       height: Dimensions
                                                           .paddingSizeSmall),
@@ -218,36 +166,7 @@ class _SavedAddressListScreenState extends State<SavedAddressListScreen> {
                                                                           18)),
                                                         ),
                                                         child: Row(children: [
-                                                          Container(
-                                                              width: 42,
-                                                              height: 42,
-                                                              decoration: BoxDecoration(
-                                                                  color: isSigma
-                                                                      ? Theme.of(
-                                                                              context)
-                                                                          .primaryColor
-                                                                      : Theme.of(
-                                                                              context)
-                                                                          .primaryColor
-                                                                          .withValues(
-                                                                              alpha:
-                                                                                  .10),
-                                                                  borderRadius:
-                                                                      BorderRadius
-                                                                          .circular(
-                                                                              13)),
-                                                              child: Icon(
-                                                                  isSigma
-                                                                      ? Icons
-                                                                          .bolt_rounded
-                                                                      : Icons
-                                                                          .local_shipping_outlined,
-                                                                  color: isSigma
-                                                                      ? Colors
-                                                                          .white
-                                                                      : Theme.of(
-                                                                              context)
-                                                                          .primaryColor)),
+                                                          _buildIsSigmaContainer(isSigma, context),
                                                           const SizedBox(
                                                               width: Dimensions
                                                                   .paddingSizeSmall),
@@ -257,38 +176,7 @@ class _SavedAddressListScreenState extends State<SavedAddressListScreen> {
                                                                       CrossAxisAlignment
                                                                           .start,
                                                                   children: [
-                                                                Row(children: [
-                                                                  Flexible(
-                                                                      child: Text(
-                                                                          isSigma
-                                                                              ? (getTranslated('sigma_shipping', context) ?? '')
-                                                                              : (getTranslated('normal_shipping', context) ?? ''),
-                                                                          style:
-                                                                              const TextStyle(fontWeight: FontWeight.bold))),
-                                                                  if (isSigma) ...[
-                                                                    const SizedBox(
-                                                                        width:
-                                                                            8),
-                                                                    Container(
-                                                                        padding: const EdgeInsets
-                                                                            .symmetric(
-                                                                            horizontal:
-                                                                                8,
-                                                                            vertical:
-                                                                                3),
-                                                                        decoration: BoxDecoration(
-                                                                            color: Theme.of(context)
-                                                                                .primaryColor,
-                                                                            borderRadius: BorderRadius.circular(
-                                                                                20)),
-                                                                        child: Text(
-                                                                            getTranslated('recommended', context) ?? '',
-                                                                            style: TextStyle(
-                                                                                color: Colors.white,
-                                                                                fontSize: 10,
-                                                                                fontWeight: FontWeight.w700))),
-                                                                  ],
-                                                                ]),
+                                                                _buildSigmaShippingRow(isSigma, context),
                                                                 const SizedBox(
                                                                     height: 4),
                                                                 Text(
@@ -299,18 +187,7 @@ class _SavedAddressListScreenState extends State<SavedAddressListScreen> {
                                                                         color: Theme.of(context)
                                                                             .hintColor)),
                                                               ])),
-                                                          Text(
-                                                              PriceConverter
-                                                                  .convertPrice(
-                                                                      context,
-                                                                      price),
-                                                              style: TextStyle(
-                                                                  fontWeight:
-                                                                      FontWeight
-                                                                          .bold,
-                                                                  color: Theme.of(
-                                                                          context)
-                                                                      .primaryColor)),
+                                                          _buildPriceText(context, price),
                                                         ]),
                                                       ),
                                                     );
@@ -328,52 +205,10 @@ class _SavedAddressListScreenState extends State<SavedAddressListScreen> {
                                             addressId: addressId);
                                     Navigator.pop(context);
                                   },
-                                  child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal:
-                                              Dimensions.paddingSizeDefault),
-                                      child: Container(
-                                          margin: const EdgeInsets.only(
-                                              top: Dimensions.paddingSizeSmall),
-                                          decoration: BoxDecoration(
-                                              borderRadius:
-                                                  BorderRadius.circular(20),
-                                              color:
-                                                  Theme.of(context).cardColor,
-                                              boxShadow: [
-                                                BoxShadow(
-                                                  color: Colors.black
-                                                      .withValues(alpha: .045),
-                                                  blurRadius: 14,
-                                                  offset: const Offset(0, 6),
-                                                )
-                                              ],
-                                              border: index ==
-                                                      Provider.of<CheckoutController>(
-                                                              context)
-                                                          .addressIndex
-                                                  ? Border.all(
-                                                      width: 2,
-                                                      color: Theme.of(context)
-                                                          .primaryColor)
-                                                  : null),
-                                          child: AddressTypeWidget(
-                                              address: locationProvider
-                                                  .addressList?[index]))));
+                                  child: _buildAddressTypeWidgetPadding(context, index, locationProvider));
                             },
                           )
-                        : Padding(
-                            padding: EdgeInsets.only(
-                                top: MediaQuery.of(context).size.height / 3),
-                            child: Center(
-                                child: Container(
-                                    alignment: Alignment.center,
-                                    margin: const EdgeInsets.only(
-                                        bottom: Dimensions.paddingSizeLarge),
-                                    child: const NoInternetOrDataScreenWidget(
-                                        isNoInternet: false,
-                                        message: 'no_address_found',
-                                        icon: Images.noAddress))))
+                        : _buildNoAddressPadding(context)
                     : const AddressShimmerWidget(),
               ],
             ),
@@ -381,5 +216,198 @@ class _SavedAddressListScreenState extends State<SavedAddressListScreen> {
         },
       )),
     );
+  }
+
+  SafeArea _buildAddNewAddressSafeArea(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: SizedBox(
+          height: 54,
+          child: FilledButton.icon(
+            onPressed: () => RouterHelper.getAddNewAddressRoute(
+                isBilling: false, fromCheckout: widget.fromCheckout),
+            icon: const Icon(Icons.add_location_alt_outlined),
+            label: Text(
+                getTranslated('add_new_address', context) ?? 'إضافة عنوان'),
+            style: FilledButton.styleFrom(
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(17))),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Row _buildChooseShippingMethodRow(BuildContext context) {
+    return Row(children: [
+      Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+              color: Theme.of(
+                      context)
+                  .primaryColor
+                  .withValues(
+                      alpha: .12),
+              borderRadius:
+                  BorderRadius
+                      .circular(
+                          14)),
+          child: Icon(
+              Icons
+                  .local_shipping_outlined,
+              color: Theme.of(
+                      context)
+                  .primaryColor)),
+      const SizedBox(
+          width: Dimensions
+              .paddingSizeSmall),
+      Expanded(
+          child: Text(
+              getTranslated('choose_shipping_method', context) ?? '',
+              style: Theme.of(
+                      context)
+                  .textTheme
+                  .titleLarge
+                  ?.copyWith(
+                      fontWeight:
+                          FontWeight
+                              .w700))),
+    ]);
+  }
+
+  Container _buildIsSigmaContainer(bool isSigma, BuildContext context) {
+    return Container(
+    width: 42,
+    height: 42,
+    decoration: BoxDecoration(
+        color: isSigma
+            ? Theme.of(
+                    context)
+                .primaryColor
+            : Theme.of(
+                    context)
+                .primaryColor
+                .withValues(
+                    alpha:
+                        .10),
+        borderRadius:
+            BorderRadius
+                .circular(
+                    13)),
+    child: Icon(
+        isSigma
+            ? Icons
+                .bolt_rounded
+            : Icons
+                .local_shipping_outlined,
+        color: isSigma
+            ? Colors
+                .white
+            : Theme.of(
+                    context)
+                .primaryColor));
+  }
+
+  Row _buildSigmaShippingRow(bool isSigma, BuildContext context) {
+    return Row(children: [
+      Flexible(
+          child: Text(
+              isSigma
+                  ? (getTranslated('sigma_shipping', context) ?? '')
+                  : (getTranslated('normal_shipping', context) ?? ''),
+              style:
+                  const TextStyle(fontWeight: FontWeight.bold))),
+      if (isSigma) ...[
+        const SizedBox(
+            width:
+                8),
+        Container(
+            padding: const EdgeInsets
+                .symmetric(
+                horizontal:
+                    8,
+                vertical:
+                    3),
+            decoration: BoxDecoration(
+                color: Theme.of(context)
+                    .primaryColor,
+                borderRadius: BorderRadius.circular(
+                    20)),
+            child: Text(
+                getTranslated('recommended', context) ?? '',
+                style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700))),
+      ],
+    ]);
+  }
+
+  Text _buildPriceText(BuildContext context, double price) {
+    return Text(
+    PriceConverter
+        .convertPrice(
+            context,
+            price),
+    style: TextStyle(
+        fontWeight:
+            FontWeight
+                .bold,
+        color: Theme.of(
+                context)
+            .primaryColor));
+  }
+
+  Padding _buildAddressTypeWidgetPadding(BuildContext context, int index, AddressController locationProvider) {
+    return Padding(
+    padding: const EdgeInsets.symmetric(
+        horizontal:
+            Dimensions.paddingSizeDefault),
+    child: Container(
+        margin: const EdgeInsets.only(
+            top: Dimensions.paddingSizeSmall),
+        decoration: BoxDecoration(
+            borderRadius:
+                BorderRadius.circular(20),
+            color:
+                Theme.of(context).cardColor,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black
+                    .withValues(alpha: .045),
+                blurRadius: 14,
+                offset: const Offset(0, 6),
+              )
+            ],
+            border: index ==
+                    Provider.of<CheckoutController>(
+                            context)
+                        .addressIndex
+                ? Border.all(
+                    width: 2,
+                    color: Theme.of(context)
+                        .primaryColor)
+                : null),
+        child: AddressTypeWidget(
+            address: locationProvider
+                .addressList?[index])));
+  }
+
+  Padding _buildNoAddressPadding(BuildContext context) {
+    return Padding(
+    padding: EdgeInsets.only(
+        top: MediaQuery.of(context).size.height / 3),
+    child: Center(
+        child: Container(
+            alignment: Alignment.center,
+            margin: const EdgeInsets.only(
+                bottom: Dimensions.paddingSizeLarge),
+            child: const NoInternetOrDataScreenWidget(
+                isNoInternet: false,
+                message: 'no_address_found',
+                icon: Images.noAddress))));
   }
 }

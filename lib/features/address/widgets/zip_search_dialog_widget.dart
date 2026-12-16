@@ -34,42 +34,46 @@ class ZipSearchDialogWidget extends StatelessWidget {
                             blurRadius: 12,
                             offset: const Offset(3, 5))
                       ]),
-                  child: ListView.builder(
-                      itemCount: locationProvider.restrictedZipList.length,
-                      physics: const BouncingScrollPhysics(),
-                      itemBuilder: (ctx, index) {
-                        return InkWell(
-                            onTap: () {
-                              locationProvider.setZip(locationProvider
-                                  .restrictedZipList[index].zipcode!);
-                              locationProvider.getDeliveryRestrictedZipBySearch(
-                                  'xfbdhfdbgdfsbgsdfbgsgbsgfbsgbsfdgbsdgbsdgbsdf');
-                            },
-                            child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    vertical: Dimensions.paddingSizeSmall),
-                                child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.start,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                          locationProvider
-                                              .restrictedZipList[index]
-                                              .zipcode!,
-                                          style: textRegular.copyWith(
-                                              fontSize:
-                                                  Dimensions.fontSizeDefault)),
-                                      const SizedBox(
-                                        height: Dimensions.paddingSizeSmall,
-                                      ),
-                                      Divider(
-                                          height: .5,
-                                          color: Theme.of(context).hintColor)
-                                    ])));
-                      })),
+                  child: _buildLocationProviderListView(locationProvider, context)),
             )
           : const SizedBox.shrink();
+    });
+  }
+
+  ListView _buildLocationProviderListView(AddressController locationProvider, BuildContext context) {
+    return ListView.builder(
+    itemCount: locationProvider.restrictedZipList.length,
+    physics: const BouncingScrollPhysics(),
+    itemBuilder: (ctx, index) {
+      return InkWell(
+          onTap: () {
+            locationProvider.setZip(locationProvider
+                .restrictedZipList[index].zipcode!);
+            locationProvider.getDeliveryRestrictedZipBySearch(
+                'xfbdhfdbgdfsbgsdfbgsgbsgfbsgbsfdgbsdgbsdgbsdf');
+          },
+          child: Container(
+              padding: const EdgeInsets.symmetric(
+                  vertical: Dimensions.paddingSizeSmall),
+              child: Column(
+                  mainAxisAlignment: MainAxisAlignment.start,
+                  crossAxisAlignment:
+                      CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                        locationProvider
+                            .restrictedZipList[index]
+                            .zipcode!,
+                        style: textRegular.copyWith(
+                            fontSize:
+                                Dimensions.fontSizeDefault)),
+                    const SizedBox(
+                      height: Dimensions.paddingSizeSmall,
+                    ),
+                    Divider(
+                        height: .5,
+                        color: Theme.of(context).hintColor)
+                  ])));
     });
   }
 }

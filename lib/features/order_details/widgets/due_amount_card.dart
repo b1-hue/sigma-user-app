@@ -68,29 +68,33 @@ class AmountDueCard extends StatelessWidget {
 
 
             if(showButton!)
-              InkWell(
-                onTap: () => onTap!(),
-                child: Container(
-                  height: Dimensions.paddingSizeButton,
-                  width: 150,
-                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).primaryColor,
-                    borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                  ),
-                  child: Center(
-                    child: Text(
-                      buttonText!,
-                      style: titilliumBold.copyWith(
-                        color: Colors.white,
-                        fontSize: Dimensions.fontSizeLarge,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+              _buildInkWell(context),
 
           ],
+        ),
+      ),
+    );
+  }
+
+  InkWell _buildInkWell(BuildContext context) {
+    return InkWell(
+      onTap: () => onTap!(),
+      child: Container(
+        height: Dimensions.paddingSizeButton,
+        width: 150,
+        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
+        decoration: BoxDecoration(
+          color: Theme.of(context).primaryColor,
+          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+        ),
+        child: Center(
+          child: Text(
+            buttonText!,
+            style: titilliumBold.copyWith(
+              color: Colors.white,
+              fontSize: Dimensions.fontSizeLarge,
+            ),
+          ),
         ),
       ),
     );

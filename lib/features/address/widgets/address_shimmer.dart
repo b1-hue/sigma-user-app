@@ -28,64 +28,72 @@ class AddressShimmerWidget extends StatelessWidget {
                       spreadRadius: 1,
                       blurRadius: 5)
                 ]),
-            child: Shimmer.fromColors(
-              baseColor: Theme.of(context).cardColor,
-              highlightColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-              enabled: true,
-              child: Padding(
-                padding:
-                    const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
-                child: Row(children: [
-                  const CircleAvatar(radius: 30, child: Icon(Icons.person)),
-                  Expanded(
-                      child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: Dimensions.paddingSizeSmall),
-                          child: Column(children: [
-                            Container(
-                              height: 15,
-                              color: Provider.of<ThemeController>(context)
-                                      .darkTheme
-                                  ? Theme.of(context)
-                                      .primaryColor
-                                      .withValues(alpha: .05)
-                                  : Theme.of(context).cardColor,
-                            ),
-                            const SizedBox(
-                                height: Dimensions.paddingSizeExtraSmall),
-                            Container(
-                              height: 15,
-                              color: Provider.of<ThemeController>(context)
-                                      .darkTheme
-                                  ? Theme.of(context)
-                                      .primaryColor
-                                      .withValues(alpha: .05)
-                                  : Theme.of(context).cardColor,
-                            )
-                          ]))),
-                  Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                            height: 10,
-                            width: 30,
-                            color: Theme.of(context)
-                                .colorScheme
-                                .secondaryContainer),
-                        const SizedBox(height: Dimensions.paddingSizeSmall),
-                        Container(
-                            height: 15,
-                            width: 15,
-                            decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Theme.of(context).primaryColor)),
-                      ])
-                ]),
-              ),
-            ),
+            child: _buildPersonShimmer(context),
           ),
         );
       },
     );
+  }
+
+  Shimmer _buildPersonShimmer(BuildContext context) {
+    return Shimmer.fromColors(
+      baseColor: Theme.of(context).cardColor,
+      highlightColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+      enabled: true,
+      child: Padding(
+        padding:
+            const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
+        child: Row(children: [
+          const CircleAvatar(radius: 30, child: Icon(Icons.person)),
+          _buildExpanded(context),
+          Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                    height: 10,
+                    width: 30,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .secondaryContainer),
+                const SizedBox(height: Dimensions.paddingSizeSmall),
+                Container(
+                    height: 15,
+                    width: 15,
+                    decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Theme.of(context).primaryColor)),
+              ])
+        ]),
+      ),
+    );
+  }
+
+  Expanded _buildExpanded(BuildContext context) {
+    return Expanded(
+    child: Padding(
+        padding: const EdgeInsets.symmetric(
+            horizontal: Dimensions.paddingSizeSmall),
+        child: Column(children: [
+          Container(
+            height: 15,
+            color: Provider.of<ThemeController>(context)
+                    .darkTheme
+                ? Theme.of(context)
+                    .primaryColor
+                    .withValues(alpha: .05)
+                : Theme.of(context).cardColor,
+          ),
+          const SizedBox(
+              height: Dimensions.paddingSizeExtraSmall),
+          Container(
+            height: 15,
+            color: Provider.of<ThemeController>(context)
+                    .darkTheme
+                ? Theme.of(context)
+                    .primaryColor
+                    .withValues(alpha: .05)
+                : Theme.of(context).cardColor,
+          )
+        ])));
   }
 }

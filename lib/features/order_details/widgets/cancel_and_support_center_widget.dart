@@ -32,39 +32,7 @@ class CancelAndSupportWidget extends StatelessWidget {
               color: Theme.of(context).cardColor,
               boxShadow: [BoxShadow(color: Theme.of(context).hintColor.withValues(alpha:0.2), spreadRadius:1.5, blurRadius: 3)],
             ),
-            child: Row(
-              children: [
-                CustomAssetImageWidget(Images.supportIcon, width: 35, height: 35),
-                const SizedBox(width: Dimensions.paddingSizeSmall),
-                Expanded(
-                  child: RichText(
-                    textAlign: TextAlign.start,
-                    maxLines: 2,
-                    text: TextSpan(children: [
-                      TextSpan(
-                        text: getTranslated('having_trouble_or_can', context),
-                        style: titilliumRegular.copyWith(
-                          color: Theme.of(context).textTheme.titleMedium?.color,
-                          fontSize: Dimensions.fontSizeDefault,
-                        ),
-                      ),
-
-                      TextSpan(
-                        text: getTranslated('contact_support', context),
-                        style: titilliumRegular.copyWith(
-                          color: Theme.of(context).textTheme.bodyLarge?.color,
-                          fontSize: Dimensions.fontSizeDefault,
-                        ),
-                      ),
-
-                    ]),
-                  ),
-                ),
-
-                const SizedBox(width: Dimensions.paddingSizeDefault),
-                CustomAssetImageWidget(Images.supportMessageIcon, width: 35, height: 35),
-              ],
-            ),
+            child: _buildHavingTroubleOrCanRow(context),
           ),
         ),
 
@@ -72,30 +40,70 @@ class CancelAndSupportWidget extends StatelessWidget {
       if(!showSupport)...[
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeSmall),
-          child: Column(
-            children: [
-              (orderModel != null && Provider.of<AuthController>(context, listen: false).isLoggedIn() &&
-                  orderModel!.customerId! == int.parse(Provider.of<ProfileController>(context, listen: false).userID) &&
-                  orderModel!.orderStatus == 'delivered' && orderModel!.orderType != "POS") ?
-              CustomButton(textColor:  Theme.of(context).colorScheme.secondaryContainer,
-                  backgroundColor: Theme.of(context).primaryColor,
-                  buttonText: getTranslated('re_order', context),
-                  onTap: () => Provider.of<ReOrderController>(context, listen: false).reorder(orderId: orderModel?.id.toString())):
-
-              (Provider.of<AuthController>(context, listen: false).isLoggedIn() &&
-                  orderModel!.customerId! == int.parse(Provider.of<ProfileController>(context, listen: false).userID) &&
-                  orderModel!.orderType != "POS" && (orderModel!.orderStatus != 'canceled' &&
-                  orderModel!.orderStatus != 'returned'  && orderModel!.orderStatus != 'fail_to_delivered' )) ?
-
-              CustomButton(buttonText: getTranslated('TRACK_ORDER', context),
-                onTap: () => CustomerOrderSummary.showTracking(context, orderModel!),
-              ) : const SizedBox(),
-
-            ],
-          ),
+          child: _buildReOrderColumn(context),
         ),
         const SizedBox(width: Dimensions.paddingSizeSmall),
       ],
+
+      ],
+    );
+  }
+
+  Row _buildHavingTroubleOrCanRow(BuildContext context) {
+    return Row(
+      children: [
+        CustomAssetImageWidget(Images.supportIcon, width: 35, height: 35),
+        const SizedBox(width: Dimensions.paddingSizeSmall),
+        Expanded(
+          child: RichText(
+            textAlign: TextAlign.start,
+            maxLines: 2,
+            text: TextSpan(children: [
+              TextSpan(
+                text: getTranslated('having_trouble_or_can', context),
+                style: titilliumRegular.copyWith(
+                  color: Theme.of(context).textTheme.titleMedium?.color,
+                  fontSize: Dimensions.fontSizeDefault,
+                ),
+              ),
+
+              TextSpan(
+                text: getTranslated('contact_support', context),
+                style: titilliumRegular.copyWith(
+                  color: Theme.of(context).textTheme.bodyLarge?.color,
+                  fontSize: Dimensions.fontSizeDefault,
+                ),
+              ),
+
+            ]),
+          ),
+        ),
+
+        const SizedBox(width: Dimensions.paddingSizeDefault),
+        CustomAssetImageWidget(Images.supportMessageIcon, width: 35, height: 35),
+      ],
+    );
+  }
+
+  Column _buildReOrderColumn(BuildContext context) {
+    return Column(
+      children: [
+        (orderModel != null && Provider.of<AuthController>(context, listen: false).isLoggedIn() &&
+            orderModel!.customerId! == int.parse(Provider.of<ProfileController>(context, listen: false).userID) &&
+            orderModel!.orderStatus == 'delivered' && orderModel!.orderType != "POS") ?
+        CustomButton(textColor:  Theme.of(context).colorScheme.secondaryContainer,
+            backgroundColor: Theme.of(context).primaryColor,
+            buttonText: getTranslated('re_order', context),
+            onTap: () => Provider.of<ReOrderController>(context, listen: false).reorder(orderId: orderModel?.id.toString())):
+
+        (Provider.of<AuthController>(context, listen: false).isLoggedIn() &&
+            orderModel!.customerId! == int.parse(Provider.of<ProfileController>(context, listen: false).userID) &&
+            orderModel!.orderType != "POS" && (orderModel!.orderStatus != 'canceled' &&
+            orderModel!.orderStatus != 'returned'  && orderModel!.orderStatus != 'fail_to_delivered' )) ?
+
+        CustomButton(buttonText: getTranslated('TRACK_ORDER', context),
+          onTap: () => CustomerOrderSummary.showTracking(context, orderModel!),
+        ) : const SizedBox(),
 
       ],
     );

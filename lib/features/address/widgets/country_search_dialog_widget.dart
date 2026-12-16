@@ -34,41 +34,45 @@ class CountrySearchDialogWidget extends StatelessWidget {
                           blurRadius: 12,
                           offset: const Offset(3, 5))
                     ]),
-                child: ListView.builder(
-                    itemCount: locationProvider.restrictedCountryList.length,
-                    physics: const BouncingScrollPhysics(),
-                    itemBuilder: (ctx, index) {
-                      return InkWell(
-                          onTap: () {
-                            locationProvider.setCountry(
-                                locationProvider.restrictedCountryList[index]);
-                            locationProvider.getDeliveryRestrictedCountryBySearch(
-                                'xfbdhfdbgdfsbgsdfbgsgbsgfbsgbsfdgbsdgbsdgbsdf');
-                          },
-                          child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  vertical: Dimensions.paddingSizeSmall),
-                              child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.start,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                        locationProvider
-                                            .restrictedCountryList[index],
-                                        style: textRegular.copyWith(
-                                            fontSize:
-                                                Dimensions.fontSizeDefault)),
-                                    const SizedBox(
-                                      height: Dimensions.paddingSizeSmall,
-                                    ),
-                                    Divider(
-                                        height: .5,
-                                        color: Theme.of(context).hintColor)
-                                  ])));
-                    }),
+                child: _buildLocationProviderListView(locationProvider, context),
               ),
             )
           : const SizedBox.shrink();
+    });
+  }
+
+  ListView _buildLocationProviderListView(AddressController locationProvider, BuildContext context) {
+    return ListView.builder(
+    itemCount: locationProvider.restrictedCountryList.length,
+    physics: const BouncingScrollPhysics(),
+    itemBuilder: (ctx, index) {
+      return InkWell(
+          onTap: () {
+            locationProvider.setCountry(
+                locationProvider.restrictedCountryList[index]);
+            locationProvider.getDeliveryRestrictedCountryBySearch(
+                'xfbdhfdbgdfsbgsdfbgsgbsgfbsgbsfdgbsdgbsdgbsdf');
+          },
+          child: Container(
+              padding: const EdgeInsets.symmetric(
+                  vertical: Dimensions.paddingSizeSmall),
+              child: Column(
+                  mainAxisAlignment: MainAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                        locationProvider
+                            .restrictedCountryList[index],
+                        style: textRegular.copyWith(
+                            fontSize:
+                                Dimensions.fontSizeDefault)),
+                    const SizedBox(
+                      height: Dimensions.paddingSizeSmall,
+                    ),
+                    Divider(
+                        height: .5,
+                        color: Theme.of(context).hintColor)
+                  ])));
     });
   }
 }

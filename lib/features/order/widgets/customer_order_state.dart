@@ -137,44 +137,48 @@ class CustomerOrderState extends StatelessWidget {
         decoration: BoxDecoration(
             color: colors.secondaryContainer,
             borderRadius: BorderRadius.circular(12)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Icon(preparing ? Icons.inventory_2_outlined : Icons.schedule_rounded,
-                color: colors.onSecondaryContainer),
-            const SizedBox(width: 10),
-            Expanded(
-                child: Text(message,
-                    style: TextStyle(
-                        color: colors.onSecondaryContainer,
-                        fontWeight: FontWeight.w600)))
-          ]),
-          if (reasons.contains('order_payment_rejected') && order.id != null)
-            TextButton.icon(
-                onPressed: () async {
-                  final submitted = await Navigator.of(context).push<bool>(
-                      MaterialPageRoute(
-                          builder: (_) => OrderPaymentRetryScreen(
-                              orderId: order.id!,
-                              amount: order.orderAmount ?? 0)));
-                  if (submitted == true && context.mounted) {
-                    await _refresh(context);
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                        content: Text('الدفع قيد المراجعة. حدّث تفاصيل الطلب لمتابعة الحالة.')));
-                  }
-                },
-                icon: const Icon(Icons.upload_file_outlined),
-                label: const Text('إعادة تقديم إثبات الدفع')),
-          if (order.purchaseEligibility?['next_action'] == 'choose_package')
-            TextButton.icon(
-                onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                        builder: (_) => const MonthlySubscriptionScreen())),
-                icon: const Icon(Icons.calendar_month_outlined),
-                label: const Text('الباقات')),
-        ]),
+        child: _buildIdColumn(preparing, colors, message, reasons, context),
       ),
       _cancelSection(context),
+    ]);
+  }
+
+  Column _buildIdColumn(bool preparing, ColorScheme colors, String message, List<String> reasons, BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Icon(preparing ? Icons.inventory_2_outlined : Icons.schedule_rounded,
+            color: colors.onSecondaryContainer),
+        const SizedBox(width: 10),
+        Expanded(
+            child: Text(message,
+                style: TextStyle(
+                    color: colors.onSecondaryContainer,
+                    fontWeight: FontWeight.w600)))
+      ]),
+      if (reasons.contains('order_payment_rejected') && order.id != null)
+        TextButton.icon(
+            onPressed: () async {
+              final submitted = await Navigator.of(context).push<bool>(
+                  MaterialPageRoute(
+                      builder: (_) => OrderPaymentRetryScreen(
+                          orderId: order.id!,
+                          amount: order.orderAmount ?? 0)));
+              if (submitted == true && context.mounted) {
+                await _refresh(context);
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                    content: Text('الدفع قيد المراجعة. حدّث تفاصيل الطلب لمتابعة الحالة.')));
+              }
+            },
+            icon: const Icon(Icons.upload_file_outlined),
+            label: const Text('إعادة تقديم إثبات الدفع')),
+      if (order.purchaseEligibility?['next_action'] == 'choose_package')
+        TextButton.icon(
+            onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                    builder: (_) => const MonthlySubscriptionScreen())),
+            icon: const Icon(Icons.calendar_month_outlined),
+            label: const Text('الباقات')),
     ]);
   }
 }

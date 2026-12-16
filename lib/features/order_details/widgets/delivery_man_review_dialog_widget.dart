@@ -81,75 +81,13 @@ class _DeliveryManReviewDialogWidgetState extends State<DeliveryManReviewDialogW
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
               
-                Align(alignment: Alignment.topRight,
-                  child: InkWell(
-                    onTap: () => Navigator.pop(context),
-                    child: Container(
-                      padding: const EdgeInsets.all(3),
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha:0.20)),
-                      child: Icon(Icons.clear, color: Theme.of(context).cardColor, size: Dimensions.paddingSizeDefault),
-                    ),
-                  ),
-                ),
+                _buildClearAlign(context),
               
                 Padding(
                   padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
                   child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               
-                    Container(
-                      padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: Theme.of(context).hintColor.withValues(alpha: 0.30), width: 1),
-                        borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-                      ),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(getTranslated('delivery_man', context)!, style: textRegular.copyWith(
-                          fontSize: Dimensions.fontSizeSmall,
-                          color: Theme.of(context).hintColor,
-                        )),
-                        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-              
-                        Row(children: [
-              
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(Dimensions.paddingSizeLarge),
-                            child: FadeInImage.assetNetwork(
-                              placeholder: Images.placeholder, fit: BoxFit.scaleDown, width: Dimensions.paddingSizeButton, height: Dimensions.paddingSizeButton,
-                              image: '${widget.deliveryMan?.imageFullUrl?.path}',
-                              imageErrorBuilder: (c, o, s) => Image.asset(
-                                Images.placeholder,
-                                fit: BoxFit.cover,
-                                width: Dimensions.paddingSizeButton,
-                                height: Dimensions.paddingSizeButton,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-              
-                          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              
-                            Text('${widget.deliveryMan?.fName} ${widget.deliveryMan?.lName}', style:  textMedium.copyWith(fontSize: Dimensions.fontSizeDefault)),
-              
-                            /// Delivery assign design skipped
-                            Text.rich(TextSpan(children: [
-                              TextSpan(text: '${getTranslated('assign', context)!} : ', style: textRegular.copyWith(
-                                fontSize: Dimensions.fontSizeSmall,
-                                color: Theme.of(context).hintColor,
-                              )),
-              
-              
-                              TextSpan(text: DateConverter.localToIsoString(DateTime.tryParse(widget.deliverymanAssignedAt ?? '') ?? DateTime.now()), style: textRegular.copyWith(
-                                fontSize: Dimensions.fontSizeSmall,
-                                color: Theme.of(context).textTheme.bodyLarge?.color,
-                              )),
-              
-                            ])),
-              
-                          ])),
-              
-                        ]),
-                      ]),
-                    ),
+                    _buildDeliveryManContainer(context),
                     const SizedBox(height: Dimensions.paddingSizeButton),
               
                     Center(child: Text(getTranslated('rate_the_quality', context)!, style: textMedium.copyWith(
@@ -159,29 +97,7 @@ class _DeliveryManReviewDialogWidgetState extends State<DeliveryManReviewDialogW
                     const SizedBox(height: Dimensions.paddingSizeSmall),
               
                     Center(child: SizedBox(height: 60,
-                      child: ListView.builder(
-                          itemCount: 5,
-                          shrinkWrap: true,
-                          scrollDirection: Axis.horizontal,
-                          itemBuilder: (context, index) {
-                            return InkWell(
-                              onTap: () => reviewController.setRating(index+1),
-                              child: Column(children: [
-                                Icon(
-                                  reviewController.rating < (index+1) ? Icons.star_outline_rounded : Icons.star_rate_rounded,
-                                  size: 40,
-                                  color: reviewController.rating < (index+1) ? Theme.of(context).primaryColor.withValues(alpha:0.125) : Theme.of(context).primaryColor,
-                                ),
-              
-                                if(reviewController.rating > 0 && index == (reviewController.rating-1))
-                                  Text(getTranslated(AppConstants.reviewList[reviewController.rating-1], context)!, style: textRegular.copyWith(
-                                    fontSize: Dimensions.fontSizeExtraSmall,
-                                    color: Theme.of(context).primaryColor,
-                                  )),
-                              ]),
-                            );
-                          }
-                      ),
+                      child: _buildStarOutlineRoundedListView(reviewController),
                     )),
                     const SizedBox(height: Dimensions.paddingSizeLarge),
               
@@ -319,44 +235,7 @@ class _DeliveryManReviewDialogWidgetState extends State<DeliveryManReviewDialogW
                     const SizedBox(height: Dimensions.paddingSizeLarge),
               
               
-                    Consumer<ReviewController>(builder: (context, reviewController,_) => Consumer<OrderDetailsController>(
-                        builder: (context, orderDetailsController, _) {
-                          return CustomButton(
-                            isLoading: reviewController.isLoading,
-                            buttonText: getTranslated('submit', context),
-                            onTap: () {
-                              if(reviewController.rating == 0) {
-                                reviewController.setErrorText('${getTranslated('add_a_rating', context)}');
-                              }else if(_controller.text.isEmpty) {
-                                reviewController.setErrorText('${getTranslated('write_a_review', context)}');
-                              }else if(isReviewUnchanged(reviewController)) {
-                                reviewController.setErrorText('${getTranslated('modify_review_before_resubmitting', context)}');
-                              }else {
-                                reviewController.setErrorText('');
-              
-                                reviewController.submitDeliveryManReview(orderId: widget.orderId ?? '', comment: _controller.text).then((value) async {
-                                  if(value.isSuccess) {
-                                    await orderDetailsController.getOrderDetails(widget.orderId ?? '');
-                                    if(context.mounted) {
-                                      Navigator.pop(context);
-                                      widget.callback!();
-              
-                                      FocusScopeNode currentFocus = FocusScope.of(context);
-                                      if (!currentFocus.hasPrimaryFocus) {
-                                        currentFocus.unfocus();
-                                      }
-              
-                                      _controller.clear();
-                                    }
-                                  }else {
-                                    reviewController.setErrorText(value.message);
-                                  }
-                                });
-                              }
-                            },
-                          );
-                        }
-                    )),
+                    _buildSubmitConsumer(),
                   ]),
                 ),
               ]),
@@ -364,6 +243,147 @@ class _DeliveryManReviewDialogWidgetState extends State<DeliveryManReviewDialogW
           );
         }
     );
+  }
+
+  Align _buildClearAlign(BuildContext context) {
+    return Align(alignment: Alignment.topRight,
+      child: InkWell(
+        onTap: () => Navigator.pop(context),
+        child: Container(
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(shape: BoxShape.circle, color: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha:0.20)),
+          child: Icon(Icons.clear, color: Theme.of(context).cardColor, size: Dimensions.paddingSizeDefault),
+        ),
+      ),
+    );
+  }
+
+  Container _buildDeliveryManContainer(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+      decoration: BoxDecoration(
+        border: Border.all(color: Theme.of(context).hintColor.withValues(alpha: 0.30), width: 1),
+        borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(getTranslated('delivery_man', context)!, style: textRegular.copyWith(
+          fontSize: Dimensions.fontSizeSmall,
+          color: Theme.of(context).hintColor,
+        )),
+        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+
+        Row(children: [
+
+          ClipRRect(
+            borderRadius: BorderRadius.circular(Dimensions.paddingSizeLarge),
+            child: FadeInImage.assetNetwork(
+              placeholder: Images.placeholder, fit: BoxFit.scaleDown, width: Dimensions.paddingSizeButton, height: Dimensions.paddingSizeButton,
+              image: '${widget.deliveryMan?.imageFullUrl?.path}',
+              imageErrorBuilder: (c, o, s) => Image.asset(
+                Images.placeholder,
+                fit: BoxFit.cover,
+                width: Dimensions.paddingSizeButton,
+                height: Dimensions.paddingSizeButton,
+              ),
+            ),
+          ),
+          const SizedBox(width: Dimensions.paddingSizeExtraSmall),
+
+          Expanded(child: _buildAssignColumn(context)),
+
+        ]),
+      ]),
+    );
+  }
+
+  Column _buildAssignColumn(BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+
+      Text('${widget.deliveryMan?.fName} ${widget.deliveryMan?.lName}', style:  textMedium.copyWith(fontSize: Dimensions.fontSizeDefault)),
+
+      /// Delivery assign design skipped
+      Text.rich(TextSpan(children: [
+        TextSpan(text: '${getTranslated('assign', context)!} : ', style: textRegular.copyWith(
+          fontSize: Dimensions.fontSizeSmall,
+          color: Theme.of(context).hintColor,
+        )),
+
+
+        TextSpan(text: DateConverter.localToIsoString(DateTime.tryParse(widget.deliverymanAssignedAt ?? '') ?? DateTime.now()), style: textRegular.copyWith(
+          fontSize: Dimensions.fontSizeSmall,
+          color: Theme.of(context).textTheme.bodyLarge?.color,
+        )),
+
+      ])),
+
+    ]);
+  }
+
+  ListView _buildStarOutlineRoundedListView(ReviewController reviewController) {
+    return ListView.builder(
+        itemCount: 5,
+        shrinkWrap: true,
+        scrollDirection: Axis.horizontal,
+        itemBuilder: (context, index) {
+          return InkWell(
+            onTap: () => reviewController.setRating(index+1),
+            child: Column(children: [
+              Icon(
+                reviewController.rating < (index+1) ? Icons.star_outline_rounded : Icons.star_rate_rounded,
+                size: 40,
+                color: reviewController.rating < (index+1) ? Theme.of(context).primaryColor.withValues(alpha:0.125) : Theme.of(context).primaryColor,
+              ),
+
+              if(reviewController.rating > 0 && index == (reviewController.rating-1))
+                Text(getTranslated(AppConstants.reviewList[reviewController.rating-1], context)!, style: textRegular.copyWith(
+                  fontSize: Dimensions.fontSizeExtraSmall,
+                  color: Theme.of(context).primaryColor,
+                )),
+            ]),
+          );
+        }
+    );
+  }
+
+  Consumer<ReviewController> _buildSubmitConsumer() {
+    return Consumer<ReviewController>(builder: (context, reviewController,_) => Consumer<OrderDetailsController>(
+        builder: (context, orderDetailsController, _) {
+          return CustomButton(
+            isLoading: reviewController.isLoading,
+            buttonText: getTranslated('submit', context),
+            onTap: () {
+              if(reviewController.rating == 0) {
+                reviewController.setErrorText('${getTranslated('add_a_rating', context)}');
+              }else if(_controller.text.isEmpty) {
+                reviewController.setErrorText('${getTranslated('write_a_review', context)}');
+              }else if(isReviewUnchanged(reviewController)) {
+                reviewController.setErrorText('${getTranslated('modify_review_before_resubmitting', context)}');
+              }else {
+                reviewController.setErrorText('');
+
+                reviewController.submitDeliveryManReview(orderId: widget.orderId ?? '', comment: _controller.text).then((value) async {
+                  if(value.isSuccess) {
+                    await orderDetailsController.getOrderDetails(widget.orderId ?? '');
+                    if(context.mounted) {
+                      Navigator.pop(context);
+                      widget.callback!();
+
+                      FocusScopeNode currentFocus = FocusScope.of(context);
+                      if (!currentFocus.hasPrimaryFocus) {
+                        currentFocus.unfocus();
+                      }
+
+                      _controller.clear();
+                    }
+                  }else {
+                    reviewController.setErrorText(value.message);
+                  }
+                });
+              }
+            },
+          );
+        }
+    ));
   }
 
   bool isReviewUnchanged(ReviewController reviewController) => widget.existingDeliveryManReview != null && widget.existingDeliveryManReview?.rating == reviewController.rating && widget.existingDeliveryManReview?.comment == _controller.text;

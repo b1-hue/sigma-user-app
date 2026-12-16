@@ -71,73 +71,21 @@ class PaymentMethodBottomSheetWidget extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               if (hasPurchaseBalance)
-                                _PaymentOptionTile(
-                                  icon: Icons.account_balance_wallet_outlined,
-                                  title: getTranslated(
-                                          'purchase_wallet', context) ??
-                                      '',
-                                  selected: checkoutController.isWalletChecked,
-                                  onTap:
-                                      checkoutController.selectPurchaseWallet,
-                                ),
+                                _buildPurchaseWalletPaymentOptionTile(context, checkoutController),
                               if (hasPurchaseBalance &&
                                   (walletIndex >= 0 || instaPayIndex >= 0))
                                 const SizedBox(
                                     height: Dimensions.paddingSizeSmall),
                               if (walletIndex >= 0)
-                                _PaymentOptionTile(
-                                  icon: Icons.phone_android_rounded,
-                                  title: getTranslated(
-                                          'electronic_wallet_payment',
-                                          context) ??
-                                      '',
-                                  subtitle: getTranslated(
-                                          'transfer_form_after_selection',
-                                          context) ??
-                                      '',
-                                  selected:
-                                      checkoutController.isOfflineChecked &&
-                                          checkoutController
-                                                  .selectedTransferChannel ==
-                                              'wallet',
-                                  onTap: () => checkoutController
-                                      .selectOfflineTransferChannel(
-                                          'wallet', walletIndex),
-                                ),
+                                _buildElectronicWalletPaymentPaymentOptionTile(context, checkoutController, walletIndex),
                               if (walletIndex >= 0 && instaPayIndex >= 0)
                                 const SizedBox(
                                     height: Dimensions.paddingSizeSmall),
                               if (instaPayIndex >= 0)
-                                _PaymentOptionTile(
-                                  icon: Icons.account_balance_rounded,
-                                  title: getTranslated(
-                                          'instapay_payment', context) ??
-                                      '',
-                                  subtitle: getTranslated(
-                                          'transfer_form_after_selection',
-                                          context) ??
-                                      '',
-                                  selected:
-                                      checkoutController.isOfflineChecked &&
-                                          checkoutController
-                                                  .selectedTransferChannel ==
-                                              'instapay',
-                                  onTap: () => checkoutController
-                                      .selectOfflineTransferChannel(
-                                          'instapay', instaPayIndex),
-                                ),
+                                _buildInstapayPaymentPaymentOptionTile(context, checkoutController, instaPayIndex),
                               if (checkoutController.hasValidSelectedTransferMethod) ...[
                                 const SizedBox(height: Dimensions.paddingSizeDefault),
-                                TransferRecipientCard(
-                                  channel: checkoutController.selectedTransferChannel,
-                                  details: [
-                                    for (final field in methods[checkoutController
-                                            .offlineMethodSelectedIndex]
-                                        .methodFields ?? const <MethodFields>[])
-                                      TransferRecipientDetail(
-                                          field.inputName ?? '', field.inputData ?? ''),
-                                  ],
-                                ),
+                                _buildCheckoutControllerTransferRecipientCard(checkoutController, methods),
                               ],
                             ]),
                       )
@@ -148,22 +96,94 @@ class PaymentMethodBottomSheetWidget extends StatelessWidget {
               const SizedBox(height: Dimensions.paddingSizeSmall),
               SizedBox(
                 width: double.infinity,
-                child: FilledButton(
-                  onPressed: canContinue ? () => Navigator.of(context).pop(true) : null,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                  ),
-                  child: Text(Directionality.of(context) == TextDirection.rtl
-                      ? 'إكمال الدفع'
-                      : 'Complete payment'),
-                ),
+                child: _buildCanContinueFilledButton(canContinue, context),
               ),
             ],
           ),
         );
       },
+    );
+  }
+
+  _PaymentOptionTile _buildPurchaseWalletPaymentOptionTile(BuildContext context, CheckoutController checkoutController) {
+    return _PaymentOptionTile(
+      icon: Icons.account_balance_wallet_outlined,
+      title: getTranslated(
+              'purchase_wallet', context) ??
+          '',
+      selected: checkoutController.isWalletChecked,
+      onTap:
+          checkoutController.selectPurchaseWallet,
+    );
+  }
+
+  _PaymentOptionTile _buildElectronicWalletPaymentPaymentOptionTile(BuildContext context, CheckoutController checkoutController, int walletIndex) {
+    return _PaymentOptionTile(
+      icon: Icons.phone_android_rounded,
+      title: getTranslated(
+              'electronic_wallet_payment',
+              context) ??
+          '',
+      subtitle: getTranslated(
+              'transfer_form_after_selection',
+              context) ??
+          '',
+      selected:
+          checkoutController.isOfflineChecked &&
+              checkoutController
+                      .selectedTransferChannel ==
+                  'wallet',
+      onTap: () => checkoutController
+          .selectOfflineTransferChannel(
+              'wallet', walletIndex),
+    );
+  }
+
+  _PaymentOptionTile _buildInstapayPaymentPaymentOptionTile(BuildContext context, CheckoutController checkoutController, int instaPayIndex) {
+    return _PaymentOptionTile(
+      icon: Icons.account_balance_rounded,
+      title: getTranslated(
+              'instapay_payment', context) ??
+          '',
+      subtitle: getTranslated(
+              'transfer_form_after_selection',
+              context) ??
+          '',
+      selected:
+          checkoutController.isOfflineChecked &&
+              checkoutController
+                      .selectedTransferChannel ==
+                  'instapay',
+      onTap: () => checkoutController
+          .selectOfflineTransferChannel(
+              'instapay', instaPayIndex),
+    );
+  }
+
+  TransferRecipientCard _buildCheckoutControllerTransferRecipientCard(CheckoutController checkoutController, List<OfflineMethods> methods) {
+    return TransferRecipientCard(
+      channel: checkoutController.selectedTransferChannel,
+      details: [
+        for (final field in methods[checkoutController
+                .offlineMethodSelectedIndex]
+            .methodFields ?? const <MethodFields>[])
+          TransferRecipientDetail(
+              field.inputName ?? '', field.inputData ?? ''),
+      ],
+    );
+  }
+
+  FilledButton _buildCanContinueFilledButton(bool canContinue, BuildContext context) {
+    return FilledButton(
+      onPressed: canContinue ? () => Navigator.of(context).pop(true) : null,
+      style: FilledButton.styleFrom(
+        minimumSize: const Size.fromHeight(52),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+      ),
+      child: Text(Directionality.of(context) == TextDirection.rtl
+          ? 'إكمال الدفع'
+          : 'Complete payment'),
     );
   }
 
@@ -204,43 +224,47 @@ class _PaymentOptionTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           child: Padding(
             padding: const EdgeInsets.all(12),
-            child: Row(children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: Theme.of(context).primaryColor.withValues(alpha: .1),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(icon, color: Theme.of(context).primaryColor),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                  child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: textBold),
-                  if (subtitle != null) ...[
-                    const SizedBox(height: 3),
-                    Text(subtitle!,
-                        style: textRegular.copyWith(
-                          color: Theme.of(context).hintColor,
-                          fontSize: Dimensions.fontSizeSmall,
-                        )),
-                  ],
-                ],
-              )),
-              Icon(
-                  selected
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_off,
-                  color: selected
-                      ? Theme.of(context).primaryColor
-                      : Theme.of(context).hintColor),
-            ]),
+            child: _buildRadioButtonCheckedRow(context),
           ),
         ),
       );
+
+  Row _buildRadioButtonCheckedRow(BuildContext context) {
+    return Row(children: [
+      Container(
+        width: 46,
+        height: 46,
+        decoration: BoxDecoration(
+          color: Theme.of(context).primaryColor.withValues(alpha: .1),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Icon(icon, color: Theme.of(context).primaryColor),
+      ),
+      const SizedBox(width: 12),
+      Expanded(
+          child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: textBold),
+          if (subtitle != null) ...[
+            const SizedBox(height: 3),
+            Text(subtitle!,
+                style: textRegular.copyWith(
+                  color: Theme.of(context).hintColor,
+                  fontSize: Dimensions.fontSizeSmall,
+                )),
+          ],
+        ],
+      )),
+      Icon(
+          selected
+              ? Icons.radio_button_checked
+              : Icons.radio_button_off,
+          color: selected
+              ? Theme.of(context).primaryColor
+              : Theme.of(context).hintColor),
+    ]);
+  }
 }
 
 bool isPrepaidMethodAvailable(ConfigModel? configModel,

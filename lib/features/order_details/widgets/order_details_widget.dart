@@ -64,50 +64,18 @@ class _OrderDetailsWidgetState extends State<OrderDetailsWidget> {
           const SizedBox(height: Dimensions.paddingSizeLarge),
 
           Row(mainAxisAlignment: MainAxisAlignment.start, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-                border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:.125))
-              ),
-              child: ClipRRect(borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-                child: Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-                ),
-                child: CustomImageWidget(image: '${widget.orderDetailsModel.productDetails?.thumbnailFullUrl?.path}', width: 50, height: 50),
-                ),
-              ),
-            ),
+            _buildOrderDetailsModelContainer(context),
             const SizedBox(width: Dimensions.paddingSizeSmall),
 
             Expanded(flex: 3,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Expanded(child: InkWell(
-                    onTap: () {
-                      RouterHelper.getProductDetailsRoute(action: RouteAction.push, productId: widget.orderDetailsModel.productDetails!.id! , slug: widget.orderDetailsModel.productDetails!.slug);
-                    },
-                    child: Text(
-                      widget.orderDetailsModel.productDetails?.name ?? '',
-                      style: textRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color),
-                      maxLines: 2, overflow: TextOverflow.ellipsis,
-                    ),
-                  )),
-                  const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                ]),
+                _buildOrderDetailsModelRow(context),
                 const SizedBox(height: Dimensions.marginSizeExtraSmall),
 
 
                 (widget.orderDetailsModel.variant != null && widget.orderDetailsModel.variant!.isNotEmpty) ?
                 Padding(padding: const EdgeInsets.only(top: 0),
-                  child: Row(children: [
-                    Text('${getTranslated('variations', context)}: ',
-                        style: titilliumSemiBold.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color)),
-
-                    Flexible(child: Text(widget.orderDetailsModel.variant!,
-                        style: textRegular.copyWith(fontSize: Dimensions.fontSizeSmall,
-                          color: Theme.of(context).disabledColor,))
-                    ),
-
-                  ]),
+                  child: _buildVariationsRow(context),
                 ) : const SizedBox(),
                 const SizedBox(height: Dimensions.marginSizeExtraSmall),
 
@@ -146,69 +114,12 @@ class _OrderDetailsWidgetState extends State<OrderDetailsWidget> {
             const SizedBox(width: Dimensions.paddingSizeSmall),
 
 
-            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              widget.orderDetailsModel.productDetails?.productType =='digital' && widget.paymentStatus == 'paid' ?
-              Consumer<OrderDetailsController>(
-                builder: (context, orderProvider, _) {
-                  return InkWell(onTap : () async {
-                    if(widget.orderDetailsModel.productDetails!.digitalProductType == 'ready_after_sell' &&
-                        widget.orderDetailsModel.digitalFileAfterSell == null) {
-                      showCustomSnackBarWidget(getTranslated('product_not_uploaded_yet', context), context, snackBarType: SnackBarType.success);
-                    } else {
-                      if(Provider.of<AuthController>(context, listen: false).isLoggedIn() && widget.isGuest == 0){
-                        _downloadProduct();
-                      }else{
-                        orderProvider.downloadDigitalProduct(orderDetailsId: widget.orderDetailsModel.id!).then((value){
-                          if(value.response?.statusCode == 200){
-
-                          }
-                        });
-                      }
-                    }
-                  },
-                    child: Align(alignment: Alignment.centerRight,
-                      child: Builder(
-                        builder: (context) {
-                          return Container(
-                            padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeEight),
-                            decoration: BoxDecoration(borderRadius: BorderRadius.circular(5),
-                              color: Theme.of(context).primaryColor.withValues(alpha: 0.10)),
-                            alignment: Alignment.center,
-                            child: (orderProvider.isDownloaodLoading &&  orderProvider.downloaodIndex == widget.index) ?
-                            SizedBox(height: 15,  width: 15, child: CircularProgressIndicator(color: Theme.of(context).primaryColor, strokeWidth: 2)) :
-                            Center(child:  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                              CustomAssetImageWidget(Images.productDownloadIcon, height: 15, width: 15, color: Theme.of(context).primaryColor),
-                            ]))
-                          );
-                        }
-                      )
-                    ),
-                  );
-                }
-              ) : const SizedBox(),
-
-              SizedBox(height: (widget.orderDetailsModel.productDetails != null &&
-                  widget.orderDetailsModel.productDetails?.productType =='digital' && widget.paymentStatus == 'paid') ?
-              Dimensions.paddingSizeSmall : 0),
-
-
-            ]),
+            _buildOrderDetailsModelColumn(),
           ]),
 
 
 
-          Consumer<OrderController>(
-            builder: (context, orderController, _) {
-              return  widget.orderDetailsModel.order?.status == 'delivered' && widget.orderType != "POS" ?
-              ReviewButtonWidget(
-                orderDetailsModel: widget.orderDetailsModel,
-                orderId: widget.orderId,
-                orderType: widget.orderType,
-                callback: widget.callback,
-                index: widget.index,
-              ) : const SizedBox.shrink();
-            }
-          ),
+          _buildOrderDetailsModelConsumer(),
 
           if(widget.orderDetailsModel.order?.status == 'delivered' && widget.orderType != "POS")
             const SizedBox(height: Dimensions.paddingSizeSmall),
@@ -217,40 +128,157 @@ class _OrderDetailsWidgetState extends State<OrderDetailsWidget> {
 
         ]),
 
-        if(widget.orderDetailsModel.discount! > 0 && (widget.orderDetailsModel.productDetails?.discount != null || widget.orderDetailsModel.productDetails?.clearanceSale != null)) Positioned(
-          top: 25,
-          left: isLtr ? 0 : null,
-          right: isLtr ? null : 20,
-          child: Container(
-            height: 20,
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraExtraSmall),
-            decoration: BoxDecoration(
-              color: Theme.of(context).primaryColor,
-              borderRadius: BorderRadius.horizontal(
-                right: Radius.circular(isLtr ? Dimensions.paddingSizeExtraSmall : 0),
-                left: Radius.circular(isLtr ? 0 : Dimensions.paddingSizeExtraSmall),
-              ),
-            ),
-            child: CustomDirectionalityWidget(
-              child: Text(
-                widget.orderDetailsModel.productDetails?.clearanceSale != null ?
-                PriceConverter.percentageCalculation(context, (widget.orderDetailsModel.price! * widget.orderDetailsModel.qty!), widget.orderDetailsModel.productDetails?.clearanceSale?.discountAmount, widget.orderDetailsModel.productDetails?.clearanceSale?.discountType) :
-                PriceConverter.percentageCalculation(
-                  context, (widget.orderDetailsModel.price! * widget.orderDetailsModel.qty!),
-                  widget.orderDetailsModel.productDetails?.discount,
-                  widget.orderDetailsModel.productDetails?.discountType,
-                ),
-                style: titilliumRegular.copyWith(
-                  fontSize: Dimensions.fontSizeExtraSmall,
-                  color:  Theme.of(context).colorScheme.secondaryContainer,
-                ),
-              ),
-            ),
-          ),
-        )
+        if(widget.orderDetailsModel.discount! > 0 && (widget.orderDetailsModel.productDetails?.discount != null || widget.orderDetailsModel.productDetails?.clearanceSale != null)) _buildOrderDetailsModelPositioned(isLtr, context)
 
       ],
+      ),
+    );
+  }
+
+  Container _buildOrderDetailsModelContainer(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
+        border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:.125))
+      ),
+      child: ClipRRect(borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
+        child: Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
+        ),
+        child: CustomImageWidget(image: '${widget.orderDetailsModel.productDetails?.thumbnailFullUrl?.path}', width: 50, height: 50),
+        ),
+      ),
+    );
+  }
+
+  Row _buildOrderDetailsModelRow(BuildContext context) {
+    return Row(children: [
+      Expanded(child: InkWell(
+        onTap: () {
+          RouterHelper.getProductDetailsRoute(action: RouteAction.push, productId: widget.orderDetailsModel.productDetails!.id! , slug: widget.orderDetailsModel.productDetails!.slug);
+        },
+        child: Text(
+          widget.orderDetailsModel.productDetails?.name ?? '',
+          style: textRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color),
+          maxLines: 2, overflow: TextOverflow.ellipsis,
+        ),
+      )),
+      const SizedBox(width: Dimensions.paddingSizeExtraSmall),
+    ]);
+  }
+
+  Row _buildVariationsRow(BuildContext context) {
+    return Row(children: [
+      Text('${getTranslated('variations', context)}: ',
+          style: titilliumSemiBold.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color)),
+
+      Flexible(child: Text(widget.orderDetailsModel.variant!,
+          style: textRegular.copyWith(fontSize: Dimensions.fontSizeSmall,
+            color: Theme.of(context).disabledColor,))
+      ),
+
+    ]);
+  }
+
+  Column _buildOrderDetailsModelColumn() {
+    return Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+      widget.orderDetailsModel.productDetails?.productType =='digital' && widget.paymentStatus == 'paid' ?
+      _buildProductNotUploadedYetConsumer() : const SizedBox(),
+
+      SizedBox(height: (widget.orderDetailsModel.productDetails != null &&
+          widget.orderDetailsModel.productDetails?.productType =='digital' && widget.paymentStatus == 'paid') ?
+      Dimensions.paddingSizeSmall : 0),
+
+
+    ]);
+  }
+
+  Consumer<OrderDetailsController> _buildProductNotUploadedYetConsumer() {
+    return Consumer<OrderDetailsController>(
+      builder: (context, orderProvider, _) {
+        return InkWell(onTap : () async {
+          if(widget.orderDetailsModel.productDetails!.digitalProductType == 'ready_after_sell' &&
+              widget.orderDetailsModel.digitalFileAfterSell == null) {
+            showCustomSnackBarWidget(getTranslated('product_not_uploaded_yet', context), context, snackBarType: SnackBarType.success);
+          } else {
+            if(Provider.of<AuthController>(context, listen: false).isLoggedIn() && widget.isGuest == 0){
+              _downloadProduct();
+            }else{
+              orderProvider.downloadDigitalProduct(orderDetailsId: widget.orderDetailsModel.id!).then((value){
+                if(value.response?.statusCode == 200){
+
+                }
+              });
+            }
+          }
+        },
+          child: Align(alignment: Alignment.centerRight,
+            child: Builder(
+              builder: (context) {
+                return Container(
+                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeEight),
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(5),
+                    color: Theme.of(context).primaryColor.withValues(alpha: 0.10)),
+                  alignment: Alignment.center,
+                  child: (orderProvider.isDownloaodLoading &&  orderProvider.downloaodIndex == widget.index) ?
+                  SizedBox(height: 15,  width: 15, child: CircularProgressIndicator(color: Theme.of(context).primaryColor, strokeWidth: 2)) :
+                  Center(child:  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    CustomAssetImageWidget(Images.productDownloadIcon, height: 15, width: 15, color: Theme.of(context).primaryColor),
+                  ]))
+                );
+              }
+            )
+          ),
+        );
+      }
+    );
+  }
+
+  Consumer<OrderController> _buildOrderDetailsModelConsumer() {
+    return Consumer<OrderController>(
+      builder: (context, orderController, _) {
+        return  widget.orderDetailsModel.order?.status == 'delivered' && widget.orderType != "POS" ?
+        ReviewButtonWidget(
+          orderDetailsModel: widget.orderDetailsModel,
+          orderId: widget.orderId,
+          orderType: widget.orderType,
+          callback: widget.callback,
+          index: widget.index,
+        ) : const SizedBox.shrink();
+      }
+    );
+  }
+
+  Positioned _buildOrderDetailsModelPositioned(bool isLtr, BuildContext context) {
+    return Positioned(
+      top: 25,
+      left: isLtr ? 0 : null,
+      right: isLtr ? null : 20,
+      child: Container(
+        height: 20,
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraExtraSmall),
+        decoration: BoxDecoration(
+          color: Theme.of(context).primaryColor,
+          borderRadius: BorderRadius.horizontal(
+            right: Radius.circular(isLtr ? Dimensions.paddingSizeExtraSmall : 0),
+            left: Radius.circular(isLtr ? 0 : Dimensions.paddingSizeExtraSmall),
+          ),
+        ),
+        child: CustomDirectionalityWidget(
+          child: Text(
+            widget.orderDetailsModel.productDetails?.clearanceSale != null ?
+            PriceConverter.percentageCalculation(context, (widget.orderDetailsModel.price! * widget.orderDetailsModel.qty!), widget.orderDetailsModel.productDetails?.clearanceSale?.discountAmount, widget.orderDetailsModel.productDetails?.clearanceSale?.discountType) :
+            PriceConverter.percentageCalculation(
+              context, (widget.orderDetailsModel.price! * widget.orderDetailsModel.qty!),
+              widget.orderDetailsModel.productDetails?.discount,
+              widget.orderDetailsModel.productDetails?.discountType,
+            ),
+            style: titilliumRegular.copyWith(
+              fontSize: Dimensions.fontSizeExtraSmall,
+              color:  Theme.of(context).colorScheme.secondaryContainer,
+            ),
+          ),
+        ),
       ),
     );
   }

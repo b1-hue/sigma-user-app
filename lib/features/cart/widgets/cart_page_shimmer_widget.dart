@@ -89,15 +89,7 @@ class CartPageShimmerWidget extends StatelessWidget {
                           ]),
                         ),
                       ),
-                      Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Container(height: 10, width: 30, color:  Theme.of(context).colorScheme.secondaryContainer),
-                        const SizedBox(height: Dimensions.paddingSizeSmall),
-                        Container(
-                          height: 15,
-                          width: 15,
-                          decoration: BoxDecoration(shape: BoxShape.circle, color: Theme.of(context).primaryColor),
-                        ),
-                      ])
+                      _buildSecondaryContainerColumn(context)
                     ]),
                   ],
                 ),
@@ -107,5 +99,17 @@ class CartPageShimmerWidget extends StatelessWidget {
         );
       },
     );
+  }
+
+  Column _buildSecondaryContainerColumn(BuildContext context) {
+    return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+      Container(height: 10, width: 30, color:  Theme.of(context).colorScheme.secondaryContainer),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+      Container(
+        height: 15,
+        width: 15,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: Theme.of(context).primaryColor),
+      ),
+    ]);
   }
 }

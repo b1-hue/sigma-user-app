@@ -112,106 +112,14 @@ class _OrderWidgetState extends State<OrderWidget> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(width: 1, color: Theme.of(context).primaryColor.withValues(alpha: 0.15)),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: CustomImageWidget(
-                  width: 65,
-                  height: 65,
-                  fit: BoxFit.cover,
-                  placeholder: Images.placeholder,
-                  image: widget.orderModel?.sellerIs == 'admin'
-                    ? Provider.of<SplashController>(context, listen: false).configModel ?.inHouseShop?.imageFullUrl?.path ?? ''
-                    : '${widget.orderModel?.seller?.shop?.imageFullUrl?.path}',
-                ),
-              ),
-            ),
+            _buildOrderModelContainer(context),
             const SizedBox(width: Dimensions.paddingSizeExtraSmall),
 
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${getTranslated('order', context)!} #${widget.orderModel!.id}',
-                              style: textBold.copyWith(
-                                fontSize: Dimensions.fontSizeSmall,
-                                color: Theme.of(context).textTheme.bodyLarge?.color,
-                              ),
-                            ),
-
-
-                            if(widget.orderModel?.editedStatus == 1)
-                              Text('(${getTranslated('edited', context)})',
-                                style: textMedium.copyWith(color: Theme.of(context).textTheme.headlineMedium?.color,fontSize: Dimensions.fontSizeSmall),
-                              ),
-                            SizedBox(width: Dimensions.paddingSizeExtraSmall),
-
-                            if(widget.orderModel?.editedStatus == 1 && ((widget.orderModel?.editDueAmount ?? 0) > 0 || (widget.orderModel?.editReturnAmount ?? 0) > 0))
-                              JustTheTooltip(
-                                backgroundColor: Colors.black87,
-                                controller: tooltipController,
-                                preferredDirection: AxisDirection.up,
-                                tailLength: 10,
-                                tailBaseWidth: 20,
-                                content: Container(width: 250,
-                                  padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                                  child: Text(
-                                    (widget.orderModel?.editDueAmount ?? 0) > 0 ? getTranslated('you_will_pay_due_the_amount', context)! :
-                                    (widget.orderModel?.editReturnAmount ?? 0) > 0 ? getTranslated('admin_return_the_excess_amount_to_you', context)! : '',
-                                    style: titleRegular.copyWith(color: Colors.white, fontSize: Dimensions.fontSizeDefault)
-                                  )
-                                ),
-                                child: InkWell(
-                                  onTap: ()=>  tooltipController.showTooltip(),
-                                  child: CustomAssetImageWidget(
-                                    (widget.orderModel?.editDueAmount ?? 0) > 0 ?
-                                    Images.orderDueAmountIcon : (widget.orderModel?.editReturnAmount ?? 0) > 0 ? Images.orderReturnAmountIcon : Images.placeholder,
-                                    height: 16, width: 16
-                                  ),
-                                ),
-                              ),
-
-                          ],
-                        )
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: Dimensions.paddingSizeEight,
-                          vertical: Dimensions.paddingSizeExtraSmall,
-                        ),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(50),
-                          color: _getStatusBgColor(context, widget.orderModel!.orderStatus),
-                        ),
-                        child: Text(
-                          widget.orderModel?.customerStatusLabel ?? (widget.orderModel?.customerFulfillmentStatus == 'preparing' && widget.orderModel?.orderStatus == 'pending'
-                              ? 'قيد التجهيز'
-                              : (getTranslated(
-                                      widget.orderModel!.orderStatus == 'pending'
-                                          ? 'RUNNING'
-                                          : widget.orderModel!.orderStatus,
-                                      context) ??
-                                  '')),
-                          style: textBold.copyWith(
-                            fontSize: Dimensions.fontSizeSmall,
-                            color: _getStatusTextColor(context, widget.orderModel!.orderStatus),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                  _buildOrderModelRow(context),
 
                   Text(
                     DateConverter.localDateToIsoStringAMPMOrder(DateTime.parse(widget.orderModel!.createdAt!)),
@@ -235,20 +143,7 @@ class _OrderWidgetState extends State<OrderWidget> {
 
 
 
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            '${widget.orderModel?.orderDetailsCount ?? 0} ',
-                            style: textBold.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color,),
-                          ),
-
-                          Text(
-                            '${getTranslated('products', context)}',
-                            style: textMedium.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color,),
-                          ),
-                        ],
-                      ),
+                      _buildProductsRow(context),
 
 
 
@@ -261,6 +156,131 @@ class _OrderWidgetState extends State<OrderWidget> {
           ],
         ),
       ),
+    );
+  }
+
+  Container _buildOrderModelContainer(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(width: 1, color: Theme.of(context).primaryColor.withValues(alpha: 0.15)),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: CustomImageWidget(
+          width: 65,
+          height: 65,
+          fit: BoxFit.cover,
+          placeholder: Images.placeholder,
+          image: widget.orderModel?.sellerIs == 'admin'
+            ? Provider.of<SplashController>(context, listen: false).configModel ?.inHouseShop?.imageFullUrl?.path ?? ''
+            : '${widget.orderModel?.seller?.shop?.imageFullUrl?.path}',
+        ),
+      ),
+    );
+  }
+
+  Row _buildOrderModelRow(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Expanded(
+          child: _buildOrderRow(context)
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Dimensions.paddingSizeEight,
+            vertical: Dimensions.paddingSizeExtraSmall,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(50),
+            color: _getStatusBgColor(context, widget.orderModel!.orderStatus),
+          ),
+          child: Text(
+            widget.orderModel?.customerStatusLabel ?? (widget.orderModel?.customerFulfillmentStatus == 'preparing' && widget.orderModel?.orderStatus == 'pending'
+                ? 'قيد التجهيز'
+                : (getTranslated(
+                        widget.orderModel!.orderStatus == 'pending'
+                            ? 'RUNNING'
+                            : widget.orderModel!.orderStatus,
+                        context) ??
+                    '')),
+            style: textBold.copyWith(
+              fontSize: Dimensions.fontSizeSmall,
+              color: _getStatusTextColor(context, widget.orderModel!.orderStatus),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Row _buildOrderRow(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.start,
+      children: [
+        Text(
+          '${getTranslated('order', context)!} #${widget.orderModel!.id}',
+          style: textBold.copyWith(
+            fontSize: Dimensions.fontSizeSmall,
+            color: Theme.of(context).textTheme.bodyLarge?.color,
+          ),
+        ),
+
+
+        if(widget.orderModel?.editedStatus == 1)
+          Text('(${getTranslated('edited', context)})',
+            style: textMedium.copyWith(color: Theme.of(context).textTheme.headlineMedium?.color,fontSize: Dimensions.fontSizeSmall),
+          ),
+        SizedBox(width: Dimensions.paddingSizeExtraSmall),
+
+        if(widget.orderModel?.editedStatus == 1 && ((widget.orderModel?.editDueAmount ?? 0) > 0 || (widget.orderModel?.editReturnAmount ?? 0) > 0))
+          _buildYouWillPayDueTheAmountJustTheTooltip(context),
+
+      ],
+    );
+  }
+
+  JustTheTooltip _buildYouWillPayDueTheAmountJustTheTooltip(BuildContext context) {
+    return JustTheTooltip(
+      backgroundColor: Colors.black87,
+      controller: tooltipController,
+      preferredDirection: AxisDirection.up,
+      tailLength: 10,
+      tailBaseWidth: 20,
+      content: Container(width: 250,
+        padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+        child: Text(
+          (widget.orderModel?.editDueAmount ?? 0) > 0 ? getTranslated('you_will_pay_due_the_amount', context)! :
+          (widget.orderModel?.editReturnAmount ?? 0) > 0 ? getTranslated('admin_return_the_excess_amount_to_you', context)! : '',
+          style: titleRegular.copyWith(color: Colors.white, fontSize: Dimensions.fontSizeDefault)
+        )
+      ),
+      child: InkWell(
+        onTap: ()=>  tooltipController.showTooltip(),
+        child: CustomAssetImageWidget(
+          (widget.orderModel?.editDueAmount ?? 0) > 0 ?
+          Images.orderDueAmountIcon : (widget.orderModel?.editReturnAmount ?? 0) > 0 ? Images.orderReturnAmountIcon : Images.placeholder,
+          height: 16, width: 16
+        ),
+      ),
+    );
+  }
+
+  Row _buildProductsRow(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          '${widget.orderModel?.orderDetailsCount ?? 0} ',
+          style: textBold.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color,),
+        ),
+
+        Text(
+          '${getTranslated('products', context)}',
+          style: textMedium.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color,),
+        ),
+      ],
     );
   }
 

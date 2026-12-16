@@ -44,43 +44,7 @@ class _SavedBillingAddressListScreenState
               children: [
                 locationProvider.addressList != null
                     ? locationProvider.addressList!.isNotEmpty
-                        ? ListView.builder(
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: locationProvider.addressList?.length,
-                            shrinkWrap: true,
-                            itemBuilder: (context, index) {
-                              return InkWell(
-                                  onTap: () {
-                                    Provider.of<CheckoutController>(context,
-                                            listen: false)
-                                        .setBillingAddressIndex(index);
-                                    Navigator.pop(context);
-                                  },
-                                  child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal:
-                                              Dimensions.paddingSizeDefault),
-                                      child: Container(
-                                          margin: const EdgeInsets.only(
-                                              top: Dimensions.paddingSizeSmall),
-                                          decoration: BoxDecoration(
-                                            borderRadius:
-                                                BorderRadius.circular(10),
-                                            color: Theme.of(context).cardColor,
-                                            border: index ==
-                                                    Provider.of<CheckoutController>(
-                                                            context)
-                                                        .billingAddressIndex
-                                                ? Border.all(
-                                                    width: 2,
-                                                    color: Theme.of(context)
-                                                        .primaryColor)
-                                                : null,
-                                          ),
-                                          child: AddressTypeWidget(
-                                              address: locationProvider
-                                                  .addressList?[index]))));
-                            })
+                        ? _buildLocationProviderListView(locationProvider)
                         : Padding(
                             padding: EdgeInsets.only(
                                 top: MediaQuery.of(context).size.height / 3),
@@ -101,5 +65,45 @@ class _SavedBillingAddressListScreenState
         },
       )),
     );
+  }
+
+  ListView _buildLocationProviderListView(AddressController locationProvider) {
+    return ListView.builder(
+    physics: const NeverScrollableScrollPhysics(),
+    itemCount: locationProvider.addressList?.length,
+    shrinkWrap: true,
+    itemBuilder: (context, index) {
+      return InkWell(
+          onTap: () {
+            Provider.of<CheckoutController>(context,
+                    listen: false)
+                .setBillingAddressIndex(index);
+            Navigator.pop(context);
+          },
+          child: Padding(
+              padding: const EdgeInsets.symmetric(
+                  horizontal:
+                      Dimensions.paddingSizeDefault),
+              child: Container(
+                  margin: const EdgeInsets.only(
+                      top: Dimensions.paddingSizeSmall),
+                  decoration: BoxDecoration(
+                    borderRadius:
+                        BorderRadius.circular(10),
+                    color: Theme.of(context).cardColor,
+                    border: index ==
+                            Provider.of<CheckoutController>(
+                                    context)
+                                .billingAddressIndex
+                        ? Border.all(
+                            width: 2,
+                            color: Theme.of(context)
+                                .primaryColor)
+                        : null,
+                  ),
+                  child: AddressTypeWidget(
+                      address: locationProvider
+                          .addressList?[index]))));
+    });
   }
 }

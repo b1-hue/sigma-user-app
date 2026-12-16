@@ -177,38 +177,7 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal:
-                                            Dimensions.paddingSizeDefault,
-                                        vertical: Dimensions.paddingSizeSmall),
-                                    decoration: BoxDecoration(
-                                      color: Theme.of(context)
-                                          .primaryColor
-                                          .withValues(alpha: .08),
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
-                                    child: Row(children: [
-                                      Text(
-                                        getTranslated(
-                                                'total_payable', context) ??
-                                            '',
-                                        style: textMedium.copyWith(
-                                            color: Theme.of(context).hintColor),
-                                      ),
-                                      const Spacer(),
-                                      Text(
-                                        PriceConverter.convertPrice(
-                                          context,
-                                          payableAmount,
-                                        ),
-                                        style: textBold.copyWith(
-                                          color: Theme.of(context).primaryColor,
-                                          fontSize: Dimensions.fontSizeLarge,
-                                        ),
-                                      ),
-                                    ]),
-                                  ),
+                                  _buildTotalPayableContainer(context, payableAmount),
                                   const SizedBox(
                                       height: Dimensions.paddingSizeSmall),
                                   CustomButton(
@@ -343,185 +312,252 @@ class CheckoutScreenState extends State<CheckoutScreen> {
               ? Center(
                   child: Padding(
                       padding: const EdgeInsets.all(24),
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(Icons.lock_outline_rounded, size: 40),
-                        const SizedBox(height: 16),
-                        const Text(
-                            'أكمل تفعيل الحساب والاشتراك الشهري للمتابعة إلى الشراء.',
-                            textAlign: TextAlign.center),
-                        const SizedBox(height: 20),
-                        FilledButton(
-                            onPressed: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                    builder: (_) =>
-                                        const MonthlySubscriptionScreen())),
-                            child: const Text('الباقات')),
-                        TextButton(
-                            onPressed: () => Navigator.of(context).pop(),
-                            child: const Text('العودة إلى السلة')),
-                        TextButton(
-                            onPressed: () async {
-                              setState(() => _canCheckout = null);
-                              final eligible = await context
-                                  .read<CheckoutController>()
-                                  .validatePurchaseEligibility();
-                              if (mounted) {
-                                setState(() => _canCheckout = eligible);
-                              }
-                            },
-                            child: const Text('إعادة التحقق')),
-                      ])))
+                      child: _buildLockOutlineRoundedColumn(context)))
               : Consumer<AuthController>(builder: (context, authProvider, _) {
-                  return Consumer<CheckoutController>(
-                      builder: (context, orderProvider, _) {
-                    return SigmaResponsiveContent(
-                        child: Column(
-                      children: [
-                        Expanded(
-                          child: ListView(
-                            physics: const BouncingScrollPhysics(),
-                            padding: const EdgeInsets.all(0),
-                            children: [
-                              CustomerCheckoutSteps(current: deliveryIsConfirmed ? 2 : 1),
-                              Padding(
-                                padding: const EdgeInsets.only(
-                                    bottom: Dimensions.paddingSizeDefault),
-                                child: ShippingDetailsWidget(
-                                  hasPhysical: widget.hasPhysical,
-                                  billingAddress: _billingAddress,
-                                  passwordFormKey: passwordFormKey,
-                                ),
-                              ),
-                              if (!deliveryIsConfirmed)
-                                Container(
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.all(
-                                      Dimensions.paddingSizeDefault),
-                                  decoration: BoxDecoration(
-                                    color: Theme.of(context).cardColor,
-                                    borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(
-                                        color: Theme.of(context)
-                                            .dividerColor
-                                            .withValues(alpha: .35)),
-                                  ),
-                                  margin: const EdgeInsets.symmetric(
-                                      horizontal:
-                                          Dimensions.paddingSizeDefault),
-                                  child: Text(
-                                    getTranslated('checkout_shipping_hint',
-                                            context) ??
-                                        '',
-                                    style: textRegular.copyWith(
-                                        color: Theme.of(context).hintColor),
-                                  ),
-                                ),
-                              SizedBox(height: Dimensions.paddingSizeSmall),
-                              Container(
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context).cardColor,
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(
-                                      color: Theme.of(context)
-                                          .dividerColor
-                                          .withValues(alpha: .35)),
-                                ),
-                                margin: const EdgeInsets.symmetric(
-                                    horizontal: Dimensions.paddingSizeDefault),
-                                padding: const EdgeInsets.fromLTRB(
-                                  Dimensions.paddingSizeDefault,
-                                  Dimensions.paddingSizeSmall,
-                                  Dimensions.paddingSizeDefault,
-                                  0,
-                                ),
-                                child: Text(
-                                  getTranslated('order_summary', context) ?? '',
-                                  style: textMedium.copyWith(
-                                    fontSize: Dimensions.fontSizeLarge,
-                                    color: Theme.of(context)
-                                        .textTheme
-                                        .bodyLarge
-                                        ?.color,
-                                  ),
-                                ),
-                              ),
-                              Container(
-                                margin: const EdgeInsets.symmetric(
-                                    horizontal: Dimensions.paddingSizeDefault),
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context).cardColor,
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                padding: const EdgeInsets.fromLTRB(
-                                    Dimensions.paddingSizeDefault,
-                                    0,
-                                    Dimensions.paddingSizeDefault,
-                                    Dimensions.paddingSizeSmall),
-                                child: Consumer<CheckoutController>(
-                                  builder:
-                                      (context, checkoutController, child) {
-                                    return Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        widget.quantity > 1
-                                            ? AmountWidget(
-                                                title:
-                                                    '${getTranslated('sub_total', context)} ${' (${widget.quantity} ${getTranslated('items', context)}) '}',
-                                                amount:
-                                                    PriceConverter.convertPrice(
-                                                        context,
-                                                        _order -
-                                                            widget.discount),
-                                              )
-                                            : AmountWidget(
-                                                title:
-                                                    '${getTranslated('sub_total', context)} ${'(${widget.quantity} ${getTranslated('item', context)})'}',
-                                                amount:
-                                                    PriceConverter.convertPrice(
-                                                        context, _order),
-                                              ),
-                                        AmountWidget(
-                                          title: getTranslated(
-                                              'shipping_fee', context),
-                                          amount: PriceConverter.convertPrice(
-                                              context, selectedShippingFee),
-                                        ),
-                                        if (!taxIncluded && tax > 0)
-                                          AmountWidget(
-                                            title: getTranslated('product_tax', context),
-                                            amount: PriceConverter.convertPrice(context, tax),
-                                          ),
-                                        Divider(
-                                            height: 5,
-                                            color: Theme.of(context).hintColor),
-                                        AmountWidget(
-                                          fontSize: Dimensions.fontSizeLarge,
-                                          isTitleBlack: true,
-                                          title:
-                                              '${getTranslated('total_payable', context)} ${taxIncluded ? getTranslated('inc_vat_tax', context) : ''}',
-                                          amount: PriceConverter.convertPrice(
-                                            context,
-                                            payableAmount,
-                                          ),
-                                        ),
-                                        SizedBox(
-                                            height:
-                                                Dimensions.paddingSizeSmall),
-                                      ],
-                                    );
-                                  },
-                                ),
-                              ),
-                              SizedBox(height: Dimensions.paddingSizeSmall),
-                              SizedBox(height: Dimensions.paddingSizeDefault),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ));
-                  });
+                  return _buildListViewConsumer(deliveryIsConfirmed, selectedShippingFee, taxIncluded, tax, payableAmount);
                 }),
+    );
+  }
+
+  Container _buildTotalPayableContainer(BuildContext context, double payableAmount) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+          horizontal:
+              Dimensions.paddingSizeDefault,
+          vertical: Dimensions.paddingSizeSmall),
+      decoration: BoxDecoration(
+        color: Theme.of(context)
+            .primaryColor
+            .withValues(alpha: .08),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(children: [
+        Text(
+          getTranslated(
+                  'total_payable', context) ??
+              '',
+          style: textMedium.copyWith(
+              color: Theme.of(context).hintColor),
+        ),
+        const Spacer(),
+        Text(
+          PriceConverter.convertPrice(
+            context,
+            payableAmount,
+          ),
+          style: textBold.copyWith(
+            color: Theme.of(context).primaryColor,
+            fontSize: Dimensions.fontSizeLarge,
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Column _buildLockOutlineRoundedColumn(BuildContext context) {
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      const Icon(Icons.lock_outline_rounded, size: 40),
+      const SizedBox(height: 16),
+      const Text(
+          'أكمل تفعيل الحساب والاشتراك الشهري للمتابعة إلى الشراء.',
+          textAlign: TextAlign.center),
+      const SizedBox(height: 20),
+      FilledButton(
+          onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                  builder: (_) =>
+                      const MonthlySubscriptionScreen())),
+          child: const Text('الباقات')),
+      TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('العودة إلى السلة')),
+      TextButton(
+          onPressed: () async {
+            setState(() => _canCheckout = null);
+            final eligible = await context
+                .read<CheckoutController>()
+                .validatePurchaseEligibility();
+            if (mounted) {
+              setState(() => _canCheckout = eligible);
+            }
+          },
+          child: const Text('إعادة التحقق')),
+    ]);
+  }
+
+  Consumer<CheckoutController> _buildListViewConsumer(bool deliveryIsConfirmed, double selectedShippingFee, bool taxIncluded, double tax, double payableAmount) {
+    return Consumer<CheckoutController>(
+        builder: (context, orderProvider, _) {
+      return SigmaResponsiveContent(
+          child: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.all(0),
+              children: [
+                CustomerCheckoutSteps(current: deliveryIsConfirmed ? 2 : 1),
+                _buildHasPhysicalPadding(),
+                if (!deliveryIsConfirmed)
+                  _buildCheckoutShippingHintContainer(context),
+                SizedBox(height: Dimensions.paddingSizeSmall),
+                _buildOrderSummaryContainer(context),
+                Container(
+                  margin: const EdgeInsets.symmetric(
+                      horizontal: Dimensions.paddingSizeDefault),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).cardColor,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  padding: const EdgeInsets.fromLTRB(
+                      Dimensions.paddingSizeDefault,
+                      0,
+                      Dimensions.paddingSizeDefault,
+                      Dimensions.paddingSizeSmall),
+                  child: _buildSubTotalConsumer(selectedShippingFee, taxIncluded, tax, payableAmount),
+                ),
+                SizedBox(height: Dimensions.paddingSizeSmall),
+                SizedBox(height: Dimensions.paddingSizeDefault),
+              ],
+            ),
+          ),
+        ],
+      ));
+    });
+  }
+
+  Padding _buildHasPhysicalPadding() {
+    return Padding(
+      padding: const EdgeInsets.only(
+          bottom: Dimensions.paddingSizeDefault),
+      child: ShippingDetailsWidget(
+        hasPhysical: widget.hasPhysical,
+        billingAddress: _billingAddress,
+        passwordFormKey: passwordFormKey,
+      ),
+    );
+  }
+
+  Container _buildCheckoutShippingHintContainer(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(
+          Dimensions.paddingSizeDefault),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+            color: Theme.of(context)
+                .dividerColor
+                .withValues(alpha: .35)),
+      ),
+      margin: const EdgeInsets.symmetric(
+          horizontal:
+              Dimensions.paddingSizeDefault),
+      child: Text(
+        getTranslated('checkout_shipping_hint',
+                context) ??
+            '',
+        style: textRegular.copyWith(
+            color: Theme.of(context).hintColor),
+      ),
+    );
+  }
+
+  Container _buildOrderSummaryContainer(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+            color: Theme.of(context)
+                .dividerColor
+                .withValues(alpha: .35)),
+      ),
+      margin: const EdgeInsets.symmetric(
+          horizontal: Dimensions.paddingSizeDefault),
+      padding: const EdgeInsets.fromLTRB(
+        Dimensions.paddingSizeDefault,
+        Dimensions.paddingSizeSmall,
+        Dimensions.paddingSizeDefault,
+        0,
+      ),
+      child: Text(
+        getTranslated('order_summary', context) ?? '',
+        style: textMedium.copyWith(
+          fontSize: Dimensions.fontSizeLarge,
+          color: Theme.of(context)
+              .textTheme
+              .bodyLarge
+              ?.color,
+        ),
+      ),
+    );
+  }
+
+  Consumer<CheckoutController> _buildSubTotalConsumer(double selectedShippingFee, bool taxIncluded, double tax, double payableAmount) {
+    return Consumer<CheckoutController>(
+      builder:
+          (context, checkoutController, child) {
+        return Column(
+          crossAxisAlignment:
+              CrossAxisAlignment.start,
+          children: [
+            widget.quantity > 1
+                ? _buildSubTotalAmountWidget(context)
+                : AmountWidget(
+                    title:
+                        '${getTranslated('sub_total', context)} ${'(${widget.quantity} ${getTranslated('item', context)})'}',
+                    amount:
+                        PriceConverter.convertPrice(
+                            context, _order),
+                  ),
+            AmountWidget(
+              title: getTranslated(
+                  'shipping_fee', context),
+              amount: PriceConverter.convertPrice(
+                  context, selectedShippingFee),
+            ),
+            if (!taxIncluded && tax > 0)
+              AmountWidget(
+                title: getTranslated('product_tax', context),
+                amount: PriceConverter.convertPrice(context, tax),
+              ),
+            Divider(
+                height: 5,
+                color: Theme.of(context).hintColor),
+            _buildTotalPayableAmountWidget(context, taxIncluded, payableAmount),
+            SizedBox(
+                height:
+                    Dimensions.paddingSizeSmall),
+          ],
+        );
+      },
+    );
+  }
+
+  AmountWidget _buildSubTotalAmountWidget(BuildContext context) {
+    return AmountWidget(
+      title:
+          '${getTranslated('sub_total', context)} ${' (${widget.quantity} ${getTranslated('items', context)}) '}',
+      amount:
+          PriceConverter.convertPrice(
+              context,
+              _order -
+                  widget.discount),
+    );
+  }
+
+  AmountWidget _buildTotalPayableAmountWidget(BuildContext context, bool taxIncluded, double payableAmount) {
+    return AmountWidget(
+      fontSize: Dimensions.fontSizeLarge,
+      isTitleBlack: true,
+      title:
+          '${getTranslated('total_payable', context)} ${taxIncluded ? getTranslated('inc_vat_tax', context) : ''}',
+      amount: PriceConverter.convertPrice(
+        context,
+        payableAmount,
+      ),
     );
   }
 
@@ -592,16 +628,7 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(children: [
-                    Container(
-                      width: 46,
-                      height: 46,
-                      decoration: BoxDecoration(
-                        color: theme.primaryColor.withValues(alpha: .10),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Icon(Icons.account_balance_wallet_outlined,
-                          color: theme.primaryColor),
-                    ),
+                    _buildAccountBalanceWalletOutlinedContainer(theme),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
@@ -668,6 +695,19 @@ class CheckoutScreenState extends State<CheckoutScreen> {
           ),
         );
       },
+    );
+  }
+
+  Container _buildAccountBalanceWalletOutlinedContainer(ThemeData theme) {
+    return Container(
+      width: 46,
+      height: 46,
+      decoration: BoxDecoration(
+        color: theme.primaryColor.withValues(alpha: .10),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Icon(Icons.account_balance_wallet_outlined,
+          color: theme.primaryColor),
     );
   }
 }

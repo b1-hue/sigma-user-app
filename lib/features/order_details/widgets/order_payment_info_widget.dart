@@ -33,20 +33,7 @@ class OrderPaymentInfoWidget extends StatelessWidget {
                 if(configModel?.orderVerification == 1 && orderProvider.orders!.orderType != 'POS')...[
                   Container(
                     color: Theme.of(context).cardColor,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          getTranslated('order_verification_code', context) ?? '',
-                          style: textRegular.copyWith(color: Theme.of(context).textTheme.titleMedium?.color)
-                        ),
-
-                        Text(
-                          orderProvider.orders?.verificationCode ?? '',
-                          style: robotoBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)
-                        ),
-                      ],
-                    ),
+                    child: _buildOrderVerificationCodeRow(context, orderProvider),
                   ),
 
                   if(configModel?.orderVerification == 1 && orderProvider.orders!.orderType != 'POS')
@@ -60,49 +47,14 @@ class OrderPaymentInfoWidget extends StatelessWidget {
                   const SizedBox(height: Dimensions.paddingSizeSmall),
 
 
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                        getTranslated('order_date_details', context) ?? '',
-                        style: textRegular.copyWith(color: Theme.of(context).textTheme.titleMedium?.color)
-                    ),
-
-                    Text(
-                      DateConverter.localDateToIsoStringAMPMOrder(DateTime.parse(orderProvider.orders!.createdAt!)),
-                      style: textMedium.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: Dimensions.fontSizeDefault)
-                    ),
-                  ],
-                ),
+                _buildOrderDateDetailsRow(context, orderProvider),
                 const SizedBox(height: Dimensions.paddingSizeSmall),
                 SizedBox(height: 1, child: Divider(thickness: .200, color: Theme.of(context).hintColor.withValues(alpha: 0.45))),
                 const SizedBox(height: Dimensions.paddingSizeSmall),
 
 
 
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      getTranslated('order_type', context) ?? '',
-                      style: textRegular.copyWith(color: Theme.of(context).textTheme.titleMedium?.color)
-                    ),
-
-                    Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                        color: Theme.of(context).primaryColor.withValues(alpha: 0.10),
-                      ),
-                      padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-                      child: Text(
-                          orderProvider.orders!.orderType == 'POS' ?
-                          getTranslated('pos_order_small', context) ?? '' :
-                          getTranslated('regular', context) ?? ' ',
-                          style: textMedium.copyWith(color: Theme.of(context).primaryColor, fontSize: Dimensions.fontSizeSmall)
-                      ),
-                    ),
-                  ],
-                ),
+                _buildOrderTypeRow(context, orderProvider),
                 const SizedBox(height: Dimensions.paddingSizeExtraSmall),
                 SizedBox(height: 1, child: Divider(thickness: .200, color: Theme.of(context).hintColor.withValues(alpha: 0.45))),
                 const SizedBox(height: Dimensions.paddingSizeSmall),
@@ -156,63 +108,7 @@ class OrderPaymentInfoWidget extends StatelessWidget {
 
 
                 if(orderProvider.orders?.bringChangeAmount != null && orderProvider.orders!.bringChangeAmount! > 0)...[
-                  Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                      boxShadow: [BoxShadow(color: Theme.of(context).hintColor.withValues(alpha:0.2), spreadRadius:3, blurRadius: 3)],
-                      color: Theme.of(context).cardColor,
-                    ),
-                    padding: EdgeInsets.all(Dimensions.paddingSizeDefault),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          getTranslated('change_request', context) ?? '',
-                          style: textBold.copyWith(color: Theme.of(context).textTheme.titleMedium?.color)
-                        ),
-                        SizedBox(height: Dimensions.paddingSizeSmall),
-
-                        Container(
-                          padding: EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall, horizontal: Dimensions.paddingSizeDefault),
-                          decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.onPrimary.withValues(alpha: .15),
-                              borderRadius: BorderRadius.circular(Dimensions.radiusSmall)
-                          ),
-                          child:  RichText(text: TextSpan(children: [
-                            TextSpan(text: getTranslated('please_bring', context),
-                              style: titilliumRegular.copyWith(
-                                fontSize: Dimensions.fontSizeSmall,
-                                color: Theme.of(context).textTheme.titleLarge?.color,
-                                fontWeight: FontWeight.w400,
-                              ),
-                            ),
-
-
-                            TextSpan(text: '${PriceConverter.convertPrice(context, orderProvider.orders?.bringChangeAmount ?? 0)} ',
-                              style: titilliumBold.copyWith(
-                                fontSize: Dimensions.fontSizeSmall,
-                                color: Theme.of(context).textTheme.titleLarge?.color,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-
-                            TextSpan(text: getTranslated('in_change_when_making_the_delivery', context),
-                              style: titilliumRegular.copyWith(
-                                fontSize: Dimensions.fontSizeSmall,
-                                color: Theme.of(context).textTheme.titleLarge?.color,
-                                fontWeight: FontWeight.w400,
-                              ),
-                            ),
-
-                          ])
-                          ),
-                        )
-
-
-
-                      ],
-                    )
-                  ),
+                  _buildChangeRequestContainer(context, orderProvider),
                   SizedBox(height: Dimensions.paddingSizeDefault),
                 ]
 
@@ -221,6 +117,130 @@ class OrderPaymentInfoWidget extends StatelessWidget {
           ),
         );
       }
+    );
+  }
+
+  Row _buildOrderVerificationCodeRow(BuildContext context, OrderDetailsController orderProvider) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          getTranslated('order_verification_code', context) ?? '',
+          style: textRegular.copyWith(color: Theme.of(context).textTheme.titleMedium?.color)
+        ),
+
+        Text(
+          orderProvider.orders?.verificationCode ?? '',
+          style: robotoBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)
+        ),
+      ],
+    );
+  }
+
+  Row _buildOrderDateDetailsRow(BuildContext context, OrderDetailsController orderProvider) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+            getTranslated('order_date_details', context) ?? '',
+            style: textRegular.copyWith(color: Theme.of(context).textTheme.titleMedium?.color)
+        ),
+
+        Text(
+          DateConverter.localDateToIsoStringAMPMOrder(DateTime.parse(orderProvider.orders!.createdAt!)),
+          style: textMedium.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: Dimensions.fontSizeDefault)
+        ),
+      ],
+    );
+  }
+
+  Row _buildOrderTypeRow(BuildContext context, OrderDetailsController orderProvider) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          getTranslated('order_type', context) ?? '',
+          style: textRegular.copyWith(color: Theme.of(context).textTheme.titleMedium?.color)
+        ),
+
+        Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
+            color: Theme.of(context).primaryColor.withValues(alpha: 0.10),
+          ),
+          padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
+          child: Text(
+              orderProvider.orders!.orderType == 'POS' ?
+              getTranslated('pos_order_small', context) ?? '' :
+              getTranslated('regular', context) ?? ' ',
+              style: textMedium.copyWith(color: Theme.of(context).primaryColor, fontSize: Dimensions.fontSizeSmall)
+          ),
+        ),
+      ],
+    );
+  }
+
+  Container _buildChangeRequestContainer(BuildContext context, OrderDetailsController orderProvider) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
+        boxShadow: [BoxShadow(color: Theme.of(context).hintColor.withValues(alpha:0.2), spreadRadius:3, blurRadius: 3)],
+        color: Theme.of(context).cardColor,
+      ),
+      padding: EdgeInsets.all(Dimensions.paddingSizeDefault),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            getTranslated('change_request', context) ?? '',
+            style: textBold.copyWith(color: Theme.of(context).textTheme.titleMedium?.color)
+          ),
+          SizedBox(height: Dimensions.paddingSizeSmall),
+
+          _buildPleaseBringContainer(context, orderProvider)
+
+
+
+        ],
+      )
+    );
+  }
+
+  Container _buildPleaseBringContainer(BuildContext context, OrderDetailsController orderProvider) {
+    return Container(
+      padding: EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall, horizontal: Dimensions.paddingSizeDefault),
+      decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.onPrimary.withValues(alpha: .15),
+          borderRadius: BorderRadius.circular(Dimensions.radiusSmall)
+      ),
+      child:  RichText(text: TextSpan(children: [
+        TextSpan(text: getTranslated('please_bring', context),
+          style: titilliumRegular.copyWith(
+            fontSize: Dimensions.fontSizeSmall,
+            color: Theme.of(context).textTheme.titleLarge?.color,
+            fontWeight: FontWeight.w400,
+          ),
+        ),
+
+
+        TextSpan(text: '${PriceConverter.convertPrice(context, orderProvider.orders?.bringChangeAmount ?? 0)} ',
+          style: titilliumBold.copyWith(
+            fontSize: Dimensions.fontSizeSmall,
+            color: Theme.of(context).textTheme.titleLarge?.color,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+
+        TextSpan(text: getTranslated('in_change_when_making_the_delivery', context),
+          style: titilliumRegular.copyWith(
+            fontSize: Dimensions.fontSizeSmall,
+            color: Theme.of(context).textTheme.titleLarge?.color,
+            fontWeight: FontWeight.w400,
+          ),
+        ),
+
+      ])
+      ),
     );
   }
 }

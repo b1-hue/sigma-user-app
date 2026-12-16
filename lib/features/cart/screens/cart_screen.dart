@@ -1,3 +1,4 @@
+import 'package:flutter_sixvalley_ecommerce/features/shipping/domain/models/shipping_method_model.dart' show ShippingMethodModel;
 import 'package:flutter_sixvalley_ecommerce/features/checkout/widgets/customer_checkout_steps.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_sixvalley_ecommerce/theme/sigma_care_tokens.dart';
@@ -257,15 +258,7 @@ class CartScreenState extends State<CartScreen> {
                                             .configModel
                                             ?.systemTaxIncludeStatus ==
                                         1)
-                                      Padding(
-                                        padding: const EdgeInsetsDirectional.only(
-                                            start: 6),
-                                        child: Text(
-                                            '${getTranslated('inc_vat_tax', context)}',
-                                            style: const TextStyle(
-                                                fontSize: 12,
-                                                color: SigmaCare.muted)),
-                                      ),
+                                      _buildIncVatTaxPadding(context),
                                     const Spacer(),
                                     Text(
                                         PriceConverter.convertPrice(
@@ -452,37 +445,7 @@ class CartScreenState extends State<CartScreen> {
                                             );
                                           }
                                         },
-                                        child: Container(
-                                          height: 54,
-                                          decoration: BoxDecoration(
-                                              color: SigmaCare.primary,
-                                              borderRadius:
-                                                  BorderRadius.circular(
-                                                      SigmaCare.radiusCard)),
-                                          child: Row(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.center,
-                                              children: [
-                                                Text(
-                                                    getTranslated(
-                                                        'continue_to_payment',
-                                                        context)!,
-                                                    style: const TextStyle(
-                                                        fontSize: 15.5,
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                        color: Colors.white)),
-                                                const SizedBox(width: 8),
-                                                Icon(
-                                                    Directionality.of(
-                                                                context) ==
-                                                            TextDirection.rtl
-                                                        ? SigmaIcons.arrowLeft
-                                                        : SigmaIcons.arrowRight,
-                                                    size: 18,
-                                                    color: Colors.white),
-                                              ]),
-                                        ),
+                                        child: _buildContinueToPaymentContainer(context),
                                       ),
                                     ),
                                   ],
@@ -646,41 +609,13 @@ class CartScreenState extends State<CartScreen> {
                                                                         child: Column(
                                                                           children: [
                                                                             Row(children: [
-                                                                              Container(
-                                                                                height: 34,
-                                                                                width: 34,
-                                                                                margin: const EdgeInsetsDirectional.only(end: 8),
-                                                                                decoration: BoxDecoration(
-                                                                                  color: Theme.of(context).primaryColor.withValues(alpha: .10),
-                                                                                  borderRadius: BorderRadius.circular(11),
-                                                                                ),
-                                                                                child: Icon(Icons.shopping_bag_outlined, size: 19, color: Theme.of(context).primaryColor),
-                                                                              ),
+                                                                              _buildShoppingBagOutlinedContainer(context),
                                                                               Flexible(
                                                                                 child: InkWell(child: Text(getTranslated('products', context) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.start, style: textBold.copyWith(fontWeight: FontWeight.w500, fontSize: Dimensions.fontSizeLarge, color: Provider.of<ThemeController>(context, listen: false).darkTheme ? Theme.of(context).hintColor : Theme.of(context).textTheme.bodyLarge?.color))),
                                                                               ),
                                                                               Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraSmall), child: Text('(${cartProductList.fold<int>(0, (sum, group) => sum + group.length)})', style: textBold.copyWith(color: Provider.of<ThemeController>(context, listen: false).darkTheme ? Theme.of(context).hintColor : Theme.of(context).primaryColor, fontSize: Dimensions.fontSizeLarge))),
                                                                               if (shopClose)
-                                                                                JustTheTooltip(
-                                                                                  backgroundColor: Colors.black87,
-                                                                                  controller: tooltipController,
-                                                                                  preferredDirection: AxisDirection.down,
-                                                                                  tailLength: 10,
-                                                                                  tailBaseWidth: 20,
-                                                                                  content: Container(width: 150, padding: const EdgeInsets.all(Dimensions.paddingSizeSmall), child: Text(getTranslated('store_is_closed', context)!, style: textRegular.copyWith(color: Colors.white, fontSize: Dimensions.fontSizeDefault))),
-                                                                                  child: InkWell(
-                                                                                    onTap: () => tooltipController.showTooltip(),
-                                                                                    child: Padding(
-                                                                                      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraSmall),
-                                                                                      child: SizedBox(
-                                                                                          width: 30,
-                                                                                          child: Image.asset(
-                                                                                            Images.warning,
-                                                                                            color: Theme.of(context).colorScheme.error,
-                                                                                          )),
-                                                                                    ),
-                                                                                  ),
-                                                                                )
+                                                                                _buildStoreIsClosedJustTheTooltip(context)
                                                                             ]),
                                                                           ],
                                                                         ))),
@@ -716,37 +651,7 @@ class CartScreenState extends State<CartScreen> {
                                                                       .shippingType ==
                                                                   'order_wise' &&
                                                               hasPhysical)
-                                                            Container(
-                                                              child: selectedMethod != null
-                                                                  ? Row(
-                                                                      crossAxisAlignment:
-                                                                          CrossAxisAlignment
-                                                                              .start,
-                                                                      children: [
-                                                                          Row(
-                                                                            children: [
-                                                                              Text(
-                                                                                '${getTranslated('shipping_cost', context) ?? ''} : ',
-                                                                                style: textRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: Dimensions.fontSizeSmall),
-                                                                              ),
-                                                                              Text(PriceConverter.convertPrice(context, selectedMethod.cost), style: textRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: Dimensions.fontSizeSmall), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end),
-                                                                            ],
-                                                                          ),
-                                                                          const SizedBox(
-                                                                              width: Dimensions.paddingSizeSmall),
-                                                                          Row(children: [
-                                                                            Text('${getTranslated('shipping_time', context) ?? ''} : ',
-                                                                                style: textRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: Dimensions.fontSizeSmall)),
-                                                                            Text(
-                                                                                '${selectedMethod.duration} ',
-                                                                                style: textRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: Dimensions.fontSizeSmall),
-                                                                                maxLines: 1,
-                                                                                overflow: TextOverflow.ellipsis,
-                                                                                textAlign: TextAlign.end)
-                                                                          ]),
-                                                                        ])
-                                                                  : const SizedBox(),
-                                                            ),
+                                                            _buildShippingCostContainer(selectedMethod, context),
 
                                                           // if(configProvider.configModel!.shippingMethod == 'sellerwise_shipping' && sellerGroupList[index].shippingType == 'order_wise' && hasPhysical)
                                                           //   SizedBox(height: Dimensions.paddingSizeSmall,),
@@ -755,63 +660,11 @@ class CartScreenState extends State<CartScreen> {
                                                                       index]
                                                                   .minimumOrderAmountInfo! >
                                                               totalCost)
-                                                            Padding(
-                                                                padding: const EdgeInsets
-                                                                    .symmetric(
-                                                                    horizontal:
-                                                                        0,
-                                                                    vertical:
-                                                                        0),
-                                                                child: Text(
-                                                                    '${getTranslated('minimum_order_amount_is', context)} '
-                                                                    '${PriceConverter.convertPrice(context, sellerGroupList[index].minimumOrderAmountInfo)}',
-                                                                    style: textRegular.copyWith(
-                                                                        color: Theme.of(context)
-                                                                            .colorScheme
-                                                                            .error,
-                                                                        fontSize:
-                                                                            12))),
+                                                            _buildMinimumOrderAmountIsPadding(context, sellerGroupList, index),
                                                         ],
                                                       ),
                                                     ),
-                                                  Container(
-                                                      padding: const EdgeInsets
-                                                          .only(
-                                                          bottom: 0),
-                                                      // decoration: BoxDecoration(color: Theme.of(context).cardColor),
-                                                      child: Column(
-                                                        children: [
-                                                          ListView.builder(
-                                                            physics:
-                                                                const NeverScrollableScrollPhysics(),
-                                                            shrinkWrap: true,
-                                                            padding:
-                                                                const EdgeInsets
-                                                                    .all(0),
-                                                            itemCount:
-                                                                cartProductList[
-                                                                        index]
-                                                                    .length,
-                                                            itemBuilder:
-                                                                (context, i) {
-                                                              return CartWidget(
-                                                                highLightColor:
-                                                                    _currentColor,
-                                                                cartModel:
-                                                                    cartProductList[
-                                                                        index][i],
-                                                                index:
-                                                                    cartProductIndexList[
-                                                                        index][i],
-                                                                fromCheckout: widget
-                                                                    .fromCheckout,
-                                                                isValidate:
-                                                                    validated,
-                                                              );
-                                                            },
-                                                          ),
-                                                        ],
-                                                      )),
+                                                  _buildListViewContainer(cartProductList, index, cartProductIndexList),
                                                   if (sellerGroupList[index]
                                                               .freeDeliveryOrderAmount
                                                               ?.status ==
@@ -820,123 +673,7 @@ class CartScreenState extends State<CartScreen> {
                                                       sellerGroupList[index]
                                                           .isGroupItemChecked! &&
                                                       !singleVendor)
-                                                    Container(
-                                                      padding: const EdgeInsets
-                                                          .fromLTRB(
-                                                        Dimensions
-                                                            .paddingSizeDefault,
-                                                        0,
-                                                        Dimensions
-                                                            .paddingSizeDefault,
-                                                        0,
-                                                      ),
-                                                      child: Container(
-                                                        decoration:
-                                                            BoxDecoration(
-                                                          color:
-                                                              Theme.of(context)
-                                                                  .cardColor,
-                                                          borderRadius: BorderRadius
-                                                              .circular(Dimensions
-                                                                  .paddingSizeExtraSmall),
-                                                        ),
-                                                        child: Container(
-                                                          decoration:
-                                                              BoxDecoration(
-                                                            color: Theme.of(
-                                                                    context)
-                                                                .primaryColor
-                                                                .withValues(
-                                                                    alpha:
-                                                                        0.03),
-                                                            borderRadius:
-                                                                BorderRadius.circular(
-                                                                    Dimensions
-                                                                        .paddingSizeExtraSmall),
-                                                          ),
-                                                          child: Row(
-                                                            mainAxisAlignment:
-                                                                MainAxisAlignment
-                                                                    .spaceBetween,
-                                                            children: [
-                                                              Padding(
-                                                                padding: const EdgeInsets
-                                                                    .only(
-                                                                    bottom: Dimensions
-                                                                        .paddingSizeSmall,
-                                                                    left: Dimensions
-                                                                        .paddingSizeDefault,
-                                                                    right: Dimensions
-                                                                        .paddingSizeDefault,
-                                                                    top: Dimensions
-                                                                        .paddingSizeSmall),
-                                                                child: Row(
-                                                                  children: [
-                                                                    if (sellerGroupList[index]
-                                                                            .freeDeliveryOrderAmount!
-                                                                            .amountNeed! >
-                                                                        0)
-                                                                      Padding(
-                                                                        padding: const EdgeInsets
-                                                                            .symmetric(
-                                                                            horizontal:
-                                                                                Dimensions.paddingSizeExtraSmall),
-                                                                        child: Text(
-                                                                            PriceConverter.convertPrice(context,
-                                                                                sellerGroupList[index].freeDeliveryOrderAmount!.amountNeed!),
-                                                                            style: textMedium.copyWith(color: Theme.of(context).primaryColor)),
-                                                                      ),
-                                                                    sellerGroupList[index].freeDeliveryOrderAmount!.percentage! <
-                                                                            100
-                                                                        ? Text(
-                                                                            '${getTranslated('add_more_for_free_delivery', context)}',
-                                                                            style:
-                                                                                textMedium.copyWith(color: Theme.of(context).textTheme.titleMedium?.color))
-                                                                        : Padding(
-                                                                            padding:
-                                                                                const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraSmall),
-                                                                            child:
-                                                                                Text('${getTranslated('you_got_free_delivery', context)}', style: textBold.copyWith(color: Theme.of(context).textTheme.titleMedium?.color)),
-                                                                          )
-                                                                  ],
-                                                                ),
-                                                              ),
-                                                              Padding(
-                                                                padding: EdgeInsets.symmetric(
-                                                                    horizontal:
-                                                                        Dimensions
-                                                                            .paddingSizeSmall),
-                                                                child:
-                                                                    CircularProgressWithLogo(
-                                                                  targetProgress:
-                                                                      sellerGroupList[index]
-                                                                              .freeDeliveryOrderAmount!
-                                                                              .percentage! /
-                                                                          100,
-                                                                  logoAsset: CustomAssetImageWidget(
-                                                                      Images
-                                                                          .freeDeliveryIcon,
-                                                                      color: sellerGroupList[index].freeDeliveryOrderAmount!.percentage! <
-                                                                              100
-                                                                          ? Theme.of(context)
-                                                                              .colorScheme
-                                                                              .onTertiaryContainer
-                                                                          : Theme.of(context)
-                                                                              .cardColor),
-                                                                  progressColor: Theme.of(
-                                                                          context)
-                                                                      .colorScheme
-                                                                      .onTertiaryContainer,
-                                                                  size: 30,
-                                                                  strokeWidth:
-                                                                      2,
-                                                                ),
-                                                              ),
-                                                            ],
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ),
+                                                    _buildSellerGroupListContainer2(context, sellerGroupList, index),
                                                 ]),
                                           ),
                                         );
@@ -950,131 +687,7 @@ class CartScreenState extends State<CartScreen> {
                                             configProvider.configModel!
                                                     .inhouseSelectedShippingType ==
                                                 'order_wise')
-                                        ? InkWell(
-                                            onTap: () {
-                                              showModalBottomSheet(
-                                                  context: context,
-                                                  isScrollControlled: true,
-                                                  backgroundColor:
-                                                      Colors.transparent,
-                                                  builder: (context) =>
-                                                      const ShippingMethodBottomSheetWidget(
-                                                          groupId:
-                                                              'all_cart_group',
-                                                          sellerIndex: 0,
-                                                          sellerId: 1));
-                                            },
-                                            child: Padding(
-                                              padding: const EdgeInsets
-                                                  .fromLTRB(
-                                                  Dimensions.paddingSizeDefault,
-                                                  Dimensions.paddingSizeSmall,
-                                                  Dimensions.paddingSizeDefault,
-                                                  Dimensions
-                                                      .paddingSizeDefault),
-                                              child: Container(
-                                                decoration: BoxDecoration(
-                                                    border: Border.all(
-                                                        width: 0.5,
-                                                        color: Colors.grey),
-                                                    borderRadius:
-                                                        const BorderRadius.all(
-                                                            Radius.circular(
-                                                                10))),
-                                                child: Padding(
-                                                  padding:
-                                                      const EdgeInsets.all(8.0),
-                                                  child: Row(
-                                                      mainAxisAlignment:
-                                                          MainAxisAlignment
-                                                              .spaceBetween,
-                                                      children: [
-                                                        Row(children: [
-                                                          SizedBox(
-                                                              width: 15,
-                                                              height: 15,
-                                                              child: Image.asset(
-                                                                  Images
-                                                                      .delivery,
-                                                                  color: Theme.of(
-                                                                          context)
-                                                                      .textTheme
-                                                                      .bodyLarge
-                                                                      ?.color)),
-                                                          const SizedBox(
-                                                              width: Dimensions
-                                                                  .paddingSizeExtraSmall),
-                                                          Text(
-                                                              getTranslated('choose_shipping_method',
-                                                                  context)!,
-                                                              style: textRegular.copyWith(
-                                                                  color: Theme.of(
-                                                                          context)
-                                                                      .textTheme
-                                                                      .bodyLarge
-                                                                      ?.color,
-                                                                  fontSize:
-                                                                      Dimensions
-                                                                          .fontSizeSmall),
-                                                              overflow:
-                                                                  TextOverflow
-                                                                      .ellipsis,
-                                                              maxLines: 1)
-                                                        ]),
-                                                        SizedBox(
-                                                            height: Dimensions
-                                                                .paddingSizeDefault),
-                                                        Row(
-                                                            mainAxisAlignment:
-                                                                MainAxisAlignment
-                                                                    .end,
-                                                            children: [
-                                                              Text(
-                                                                (shippingController
-                                                                                .shippingList ==
-                                                                            null ||
-                                                                        shippingController
-                                                                            .chosenShippingList.isEmpty ||
-                                                                        shippingController
-                                                                            .shippingList!
-                                                                            .isEmpty ||
-                                                                        shippingController.shippingList![0].shippingMethodList ==
-                                                                            null ||
-                                                                        shippingController.shippingList![0].shippingIndex ==
-                                                                            -1)
-                                                                    ? ''
-                                                                    : shippingController
-                                                                        .shippingList![
-                                                                            0]
-                                                                        .shippingMethodList![shippingController
-                                                                            .shippingList![0]
-                                                                            .shippingIndex!]
-                                                                        .title
-                                                                        .toString(),
-                                                                style: titilliumSemiBold.copyWith(
-                                                                    color: Theme.of(
-                                                                            context)
-                                                                        .hintColor),
-                                                                maxLines: 1,
-                                                                overflow:
-                                                                    TextOverflow
-                                                                        .ellipsis,
-                                                              ),
-                                                              const SizedBox(
-                                                                  width: Dimensions
-                                                                      .paddingSizeExtraSmall),
-                                                              Icon(
-                                                                  Icons
-                                                                      .keyboard_arrow_down,
-                                                                  color: Theme.of(
-                                                                          context)
-                                                                      .primaryColor),
-                                                            ]),
-                                                      ]),
-                                                ),
-                                              ),
-                                            ),
-                                          )
+                                        ? _buildShowModalBottomSheetInkWell(context, shippingController)
                                         : const SizedBox(),
                                   ],
                                 ),
@@ -1087,125 +700,7 @@ class CartScreenState extends State<CartScreen> {
                                 CartHelper().hasPhysical(cartProductList) &&
                                 sellerGroupList[0].isGroupItemChecked! &&
                                 singleVendor)
-                              Container(
-                                padding: const EdgeInsets.fromLTRB(
-                                  Dimensions.paddingSizeDefault,
-                                  Dimensions.paddingSizeSmall,
-                                  Dimensions.paddingSizeDefault,
-                                  0,
-                                ),
-                                color: Theme.of(context).cardColor,
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: Theme.of(context).cardColor,
-                                    borderRadius: BorderRadius.circular(
-                                        Dimensions.paddingSizeExtraSmall),
-                                  ),
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      color: Theme.of(context)
-                                          .primaryColor
-                                          .withValues(alpha: 0.03),
-                                      borderRadius: BorderRadius.circular(
-                                          Dimensions.paddingSizeExtraSmall),
-                                    ),
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Padding(
-                                          padding: const EdgeInsets.only(
-                                              bottom:
-                                                  Dimensions.paddingSizeSmall,
-                                              left:
-                                                  Dimensions.paddingSizeDefault,
-                                              right:
-                                                  Dimensions.paddingSizeDefault,
-                                              top: Dimensions.paddingSizeSmall),
-                                          child: Row(
-                                            children: [
-                                              if (sellerGroupList[0]
-                                                      .freeDeliveryOrderAmount!
-                                                      .amountNeed! >
-                                                  0)
-                                                Padding(
-                                                  padding: const EdgeInsets
-                                                      .symmetric(
-                                                      horizontal: Dimensions
-                                                          .paddingSizeExtraSmall),
-                                                  child: Text(
-                                                      PriceConverter.convertPrice(
-                                                          context,
-                                                          sellerGroupList[0]
-                                                              .freeDeliveryOrderAmount!
-                                                              .amountNeed!),
-                                                      style: textMedium.copyWith(
-                                                          color: Theme.of(
-                                                                  context)
-                                                              .primaryColor)),
-                                                ),
-                                              sellerGroupList[0]
-                                                          .freeDeliveryOrderAmount!
-                                                          .percentage! <
-                                                      100
-                                                  ? Text(
-                                                      '${getTranslated('add_more_for_free_delivery', context)}',
-                                                      style:
-                                                          textMedium.copyWith(
-                                                              color: Theme.of(
-                                                                      context)
-                                                                  .textTheme
-                                                                  .titleMedium
-                                                                  ?.color))
-                                                  : Padding(
-                                                      padding: const EdgeInsets
-                                                          .symmetric(
-                                                          horizontal: Dimensions
-                                                              .paddingSizeExtraSmall),
-                                                      child: Text(
-                                                          '${getTranslated('you_got_free_delivery', context)}',
-                                                          style: textBold.copyWith(
-                                                              color: Theme.of(
-                                                                      context)
-                                                                  .textTheme
-                                                                  .titleMedium
-                                                                  ?.color)),
-                                                    )
-                                            ],
-                                          ),
-                                        ),
-                                        Padding(
-                                          padding: EdgeInsets.symmetric(
-                                              horizontal:
-                                                  Dimensions.paddingSizeSmall),
-                                          child: CircularProgressWithLogo(
-                                            targetProgress: sellerGroupList[0]
-                                                    .freeDeliveryOrderAmount!
-                                                    .percentage! /
-                                                100,
-                                            logoAsset: CustomAssetImageWidget(
-                                                Images.freeDeliveryIcon,
-                                                color: sellerGroupList[0]
-                                                            .freeDeliveryOrderAmount!
-                                                            .percentage! <
-                                                        100
-                                                    ? Theme.of(context)
-                                                        .colorScheme
-                                                        .onTertiaryContainer
-                                                    : Theme.of(context)
-                                                        .cardColor),
-                                            progressColor: Theme.of(context)
-                                                .colorScheme
-                                                .onTertiaryContainer,
-                                            size: 30,
-                                            strokeWidth: 2,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
+                              _buildSellerGroupListContainer4(context, sellerGroupList),
                           ],
                         ))
                       : const Expanded(
@@ -1220,6 +715,592 @@ class CartScreenState extends State<CartScreen> {
         });
       });
     });
+  }
+
+  Padding _buildIncVatTaxPadding(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(
+          start: 6),
+      child: Text(
+          '${getTranslated('inc_vat_tax', context)}',
+          style: const TextStyle(
+              fontSize: 12,
+              color: SigmaCare.muted)),
+    );
+  }
+
+  Container _buildContinueToPaymentContainer(BuildContext context) {
+    return Container(
+      height: 54,
+      decoration: BoxDecoration(
+          color: SigmaCare.primary,
+          borderRadius:
+              BorderRadius.circular(
+                  SigmaCare.radiusCard)),
+      child: Row(
+          mainAxisAlignment:
+              MainAxisAlignment.center,
+          children: [
+            Text(
+                getTranslated(
+                    'continue_to_payment',
+                    context)!,
+                style: const TextStyle(
+                    fontSize: 15.5,
+                    fontWeight:
+                        FontWeight.w700,
+                    color: Colors.white)),
+            const SizedBox(width: 8),
+            Icon(
+                Directionality.of(
+                            context) ==
+                        TextDirection.rtl
+                    ? SigmaIcons.arrowLeft
+                    : SigmaIcons.arrowRight,
+                size: 18,
+                color: Colors.white),
+          ]),
+    );
+  }
+
+  Container _buildShoppingBagOutlinedContainer(BuildContext context) {
+    return Container(
+      height: 34,
+      width: 34,
+      margin: const EdgeInsetsDirectional.only(end: 8),
+      decoration: BoxDecoration(
+        color: Theme.of(context).primaryColor.withValues(alpha: .10),
+        borderRadius: BorderRadius.circular(11),
+      ),
+      child: Icon(Icons.shopping_bag_outlined, size: 19, color: Theme.of(context).primaryColor),
+    );
+  }
+
+  JustTheTooltip _buildStoreIsClosedJustTheTooltip(BuildContext context) {
+    return JustTheTooltip(
+      backgroundColor: Colors.black87,
+      controller: tooltipController,
+      preferredDirection: AxisDirection.down,
+      tailLength: 10,
+      tailBaseWidth: 20,
+      content: Container(width: 150, padding: const EdgeInsets.all(Dimensions.paddingSizeSmall), child: Text(getTranslated('store_is_closed', context)!, style: textRegular.copyWith(color: Colors.white, fontSize: Dimensions.fontSizeDefault))),
+      child: InkWell(
+        onTap: () => tooltipController.showTooltip(),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraSmall),
+          child: SizedBox(
+              width: 30,
+              child: Image.asset(
+                Images.warning,
+                color: Theme.of(context).colorScheme.error,
+              )),
+        ),
+      ),
+    );
+  }
+
+  Container _buildShippingCostContainer(ShippingMethodModel? selectedMethod, BuildContext context) {
+    return Container(
+      child: selectedMethod != null
+          ? Row(
+              crossAxisAlignment:
+                  CrossAxisAlignment
+                      .start,
+              children: [
+                  Row(
+                    children: [
+                      Text(
+                        '${getTranslated('shipping_cost', context) ?? ''} : ',
+                        style: textRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: Dimensions.fontSizeSmall),
+                      ),
+                      Text(PriceConverter.convertPrice(context, selectedMethod.cost), style: textRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: Dimensions.fontSizeSmall), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end),
+                    ],
+                  ),
+                  const SizedBox(
+                      width: Dimensions.paddingSizeSmall),
+                  Row(children: [
+                    Text('${getTranslated('shipping_time', context) ?? ''} : ',
+                        style: textRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: Dimensions.fontSizeSmall)),
+                    Text(
+                        '${selectedMethod.duration} ',
+                        style: textRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: Dimensions.fontSizeSmall),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end)
+                  ]),
+                ])
+          : const SizedBox(),
+    );
+  }
+
+  Padding _buildMinimumOrderAmountIsPadding(BuildContext context, List<CartModel> sellerGroupList, int index) {
+    return Padding(
+    padding: const EdgeInsets
+        .symmetric(
+        horizontal:
+            0,
+        vertical:
+            0),
+    child: Text(
+        '${getTranslated('minimum_order_amount_is', context)} '
+        '${PriceConverter.convertPrice(context, sellerGroupList[index].minimumOrderAmountInfo)}',
+        style: textRegular.copyWith(
+            color: Theme.of(context)
+                .colorScheme
+                .error,
+            fontSize:
+                12)));
+  }
+
+  Container _buildListViewContainer(List<List<CartModel>> cartProductList, int index, List<List<int>> cartProductIndexList) {
+    return Container(
+    padding: const EdgeInsets
+        .only(
+        bottom: 0),
+    // decoration: BoxDecoration(color: Theme.of(context).cardColor),
+    child: Column(
+      children: [
+        ListView.builder(
+          physics:
+              const NeverScrollableScrollPhysics(),
+          shrinkWrap: true,
+          padding:
+              const EdgeInsets
+                  .all(0),
+          itemCount:
+              cartProductList[
+                      index]
+                  .length,
+          itemBuilder:
+              (context, i) {
+            return CartWidget(
+              highLightColor:
+                  _currentColor,
+              cartModel:
+                  cartProductList[
+                      index][i],
+              index:
+                  cartProductIndexList[
+                      index][i],
+              fromCheckout: widget
+                  .fromCheckout,
+              isValidate:
+                  validated,
+            );
+          },
+        ),
+      ],
+    ));
+  }
+
+  Container _buildSellerGroupListContainer2(BuildContext context, List<CartModel> sellerGroupList, int index) {
+    return Container(
+      padding: const EdgeInsets
+          .fromLTRB(
+        Dimensions
+            .paddingSizeDefault,
+        0,
+        Dimensions
+            .paddingSizeDefault,
+        0,
+      ),
+      child: Container(
+        decoration:
+            BoxDecoration(
+          color:
+              Theme.of(context)
+                  .cardColor,
+          borderRadius: BorderRadius
+              .circular(Dimensions
+                  .paddingSizeExtraSmall),
+        ),
+        child: _buildSellerGroupListContainer(context, sellerGroupList, index),
+      ),
+    );
+  }
+
+  Container _buildSellerGroupListContainer(BuildContext context, List<CartModel> sellerGroupList, int index) {
+    return Container(
+      decoration:
+          BoxDecoration(
+        color: Theme.of(
+                context)
+            .primaryColor
+            .withValues(
+                alpha:
+                    0.03),
+        borderRadius:
+            BorderRadius.circular(
+                Dimensions
+                    .paddingSizeExtraSmall),
+      ),
+      child: Row(
+        mainAxisAlignment:
+            MainAxisAlignment
+                .spaceBetween,
+        children: [
+          Padding(
+            padding: const EdgeInsets
+                .only(
+                bottom: Dimensions
+                    .paddingSizeSmall,
+                left: Dimensions
+                    .paddingSizeDefault,
+                right: Dimensions
+                    .paddingSizeDefault,
+                top: Dimensions
+                    .paddingSizeSmall),
+            child: _buildAddMoreForFreeDeliveryRow(sellerGroupList, index, context),
+          ),
+          _buildCustomAssetImageWidgetPadding(sellerGroupList, index, context),
+        ],
+      ),
+    );
+  }
+
+  Row _buildAddMoreForFreeDeliveryRow(List<CartModel> sellerGroupList, int index, BuildContext context) {
+    return Row(
+      children: [
+        if (sellerGroupList[index]
+                .freeDeliveryOrderAmount!
+                .amountNeed! >
+            0)
+          Padding(
+            padding: const EdgeInsets
+                .symmetric(
+                horizontal:
+                    Dimensions.paddingSizeExtraSmall),
+            child: Text(
+                PriceConverter.convertPrice(context,
+                    sellerGroupList[index].freeDeliveryOrderAmount!.amountNeed!),
+                style: textMedium.copyWith(color: Theme.of(context).primaryColor)),
+          ),
+        sellerGroupList[index].freeDeliveryOrderAmount!.percentage! <
+                100
+            ? Text(
+                '${getTranslated('add_more_for_free_delivery', context)}',
+                style:
+                    textMedium.copyWith(color: Theme.of(context).textTheme.titleMedium?.color))
+            : Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraSmall),
+                child:
+                    Text('${getTranslated('you_got_free_delivery', context)}', style: textBold.copyWith(color: Theme.of(context).textTheme.titleMedium?.color)),
+              )
+      ],
+    );
+  }
+
+  Padding _buildCustomAssetImageWidgetPadding(List<CartModel> sellerGroupList, int index, BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.symmetric(
+          horizontal:
+              Dimensions
+                  .paddingSizeSmall),
+      child:
+          CircularProgressWithLogo(
+        targetProgress:
+            sellerGroupList[index]
+                    .freeDeliveryOrderAmount!
+                    .percentage! /
+                100,
+        logoAsset: CustomAssetImageWidget(
+            Images
+                .freeDeliveryIcon,
+            color: sellerGroupList[index].freeDeliveryOrderAmount!.percentage! <
+                    100
+                ? Theme.of(context)
+                    .colorScheme
+                    .onTertiaryContainer
+                : Theme.of(context)
+                    .cardColor),
+        progressColor: Theme.of(
+                context)
+            .colorScheme
+            .onTertiaryContainer,
+        size: 30,
+        strokeWidth:
+            2,
+      ),
+    );
+  }
+
+  InkWell _buildShowModalBottomSheetInkWell(BuildContext context, ShippingController shippingController) {
+    return InkWell(
+      onTap: () {
+        showModalBottomSheet(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor:
+                Colors.transparent,
+            builder: (context) =>
+                const ShippingMethodBottomSheetWidget(
+                    groupId:
+                        'all_cart_group',
+                    sellerIndex: 0,
+                    sellerId: 1));
+      },
+      child: Padding(
+        padding: const EdgeInsets
+            .fromLTRB(
+            Dimensions.paddingSizeDefault,
+            Dimensions.paddingSizeSmall,
+            Dimensions.paddingSizeDefault,
+            Dimensions
+                .paddingSizeDefault),
+        child: Container(
+          decoration: BoxDecoration(
+              border: Border.all(
+                  width: 0.5,
+                  color: Colors.grey),
+              borderRadius:
+                  const BorderRadius.all(
+                      Radius.circular(
+                          10))),
+          child: _buildShippingControllerPadding(context, shippingController),
+        ),
+      ),
+    );
+  }
+
+  Padding _buildShippingControllerPadding(BuildContext context, ShippingController shippingController) {
+    return Padding(
+      padding:
+          const EdgeInsets.all(8.0),
+      child: Row(
+          mainAxisAlignment:
+              MainAxisAlignment
+                  .spaceBetween,
+          children: [
+            _buildChooseShippingMethodRow(context),
+            SizedBox(
+                height: Dimensions
+                    .paddingSizeDefault),
+            Row(
+                mainAxisAlignment:
+                    MainAxisAlignment
+                        .end,
+                children: [
+                  _buildShippingControllerText(shippingController, context),
+                  const SizedBox(
+                      width: Dimensions
+                          .paddingSizeExtraSmall),
+                  Icon(
+                      Icons
+                          .keyboard_arrow_down,
+                      color: Theme.of(
+                              context)
+                          .primaryColor),
+                ]),
+          ]),
+    );
+  }
+
+  Row _buildChooseShippingMethodRow(BuildContext context) {
+    return Row(children: [
+      SizedBox(
+          width: 15,
+          height: 15,
+          child: Image.asset(
+              Images
+                  .delivery,
+              color: Theme.of(
+                      context)
+                  .textTheme
+                  .bodyLarge
+                  ?.color)),
+      const SizedBox(
+          width: Dimensions
+              .paddingSizeExtraSmall),
+      Text(
+          getTranslated('choose_shipping_method',
+              context)!,
+          style: textRegular.copyWith(
+              color: Theme.of(
+                      context)
+                  .textTheme
+                  .bodyLarge
+                  ?.color,
+              fontSize:
+                  Dimensions
+                      .fontSizeSmall),
+          overflow:
+              TextOverflow
+                  .ellipsis,
+          maxLines: 1)
+    ]);
+  }
+
+  Text _buildShippingControllerText(ShippingController shippingController, BuildContext context) {
+    return Text(
+      (shippingController
+                      .shippingList ==
+                  null ||
+              shippingController
+                  .chosenShippingList.isEmpty ||
+              shippingController
+                  .shippingList!
+                  .isEmpty ||
+              shippingController.shippingList![0].shippingMethodList ==
+                  null ||
+              shippingController.shippingList![0].shippingIndex ==
+                  -1)
+          ? ''
+          : shippingController
+              .shippingList![
+                  0]
+              .shippingMethodList![shippingController
+                  .shippingList![0]
+                  .shippingIndex!]
+              .title
+              .toString(),
+      style: titilliumSemiBold.copyWith(
+          color: Theme.of(
+                  context)
+              .hintColor),
+      maxLines: 1,
+      overflow:
+          TextOverflow
+              .ellipsis,
+    );
+  }
+
+  Container _buildSellerGroupListContainer4(BuildContext context, List<CartModel> sellerGroupList) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        Dimensions.paddingSizeDefault,
+        Dimensions.paddingSizeSmall,
+        Dimensions.paddingSizeDefault,
+        0,
+      ),
+      color: Theme.of(context).cardColor,
+      child: _buildSellerGroupListContainer3(context, sellerGroupList),
+    );
+  }
+
+  Container _buildSellerGroupListContainer3(BuildContext context, List<CartModel> sellerGroupList) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(
+            Dimensions.paddingSizeExtraSmall),
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Theme.of(context)
+              .primaryColor
+              .withValues(alpha: 0.03),
+          borderRadius: BorderRadius.circular(
+              Dimensions.paddingSizeExtraSmall),
+        ),
+        child: Row(
+          mainAxisAlignment:
+              MainAxisAlignment.spaceBetween,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(
+                  bottom:
+                      Dimensions.paddingSizeSmall,
+                  left:
+                      Dimensions.paddingSizeDefault,
+                  right:
+                      Dimensions.paddingSizeDefault,
+                  top: Dimensions.paddingSizeSmall),
+              child: _buildAddMoreForFreeDeliveryRow2(sellerGroupList, context),
+            ),
+            _buildFreeDeliveryIconPadding(sellerGroupList, context),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Row _buildAddMoreForFreeDeliveryRow2(List<CartModel> sellerGroupList, BuildContext context) {
+    return Row(
+      children: [
+        if (sellerGroupList[0]
+                .freeDeliveryOrderAmount!
+                .amountNeed! >
+            0)
+          _buildSellerGroupListPadding(context, sellerGroupList),
+        sellerGroupList[0]
+                    .freeDeliveryOrderAmount!
+                    .percentage! <
+                100
+            ? Text(
+                '${getTranslated('add_more_for_free_delivery', context)}',
+                style:
+                    textMedium.copyWith(
+                        color: Theme.of(
+                                context)
+                            .textTheme
+                            .titleMedium
+                            ?.color))
+            : Padding(
+                padding: const EdgeInsets
+                    .symmetric(
+                    horizontal: Dimensions
+                        .paddingSizeExtraSmall),
+                child: Text(
+                    '${getTranslated('you_got_free_delivery', context)}',
+                    style: textBold.copyWith(
+                        color: Theme.of(
+                                context)
+                            .textTheme
+                            .titleMedium
+                            ?.color)),
+              )
+      ],
+    );
+  }
+
+  Padding _buildSellerGroupListPadding(BuildContext context, List<CartModel> sellerGroupList) {
+    return Padding(
+      padding: const EdgeInsets
+          .symmetric(
+          horizontal: Dimensions
+              .paddingSizeExtraSmall),
+      child: Text(
+          PriceConverter.convertPrice(
+              context,
+              sellerGroupList[0]
+                  .freeDeliveryOrderAmount!
+                  .amountNeed!),
+          style: textMedium.copyWith(
+              color: Theme.of(
+                      context)
+                  .primaryColor)),
+    );
+  }
+
+  Padding _buildFreeDeliveryIconPadding(List<CartModel> sellerGroupList, BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.symmetric(
+          horizontal:
+              Dimensions.paddingSizeSmall),
+      child: CircularProgressWithLogo(
+        targetProgress: sellerGroupList[0]
+                .freeDeliveryOrderAmount!
+                .percentage! /
+            100,
+        logoAsset: CustomAssetImageWidget(
+            Images.freeDeliveryIcon,
+            color: sellerGroupList[0]
+                        .freeDeliveryOrderAmount!
+                        .percentage! <
+                    100
+                ? Theme.of(context)
+                    .colorScheme
+                    .onTertiaryContainer
+                : Theme.of(context)
+                    .cardColor),
+        progressColor: Theme.of(context)
+            .colorScheme
+            .onTertiaryContainer,
+        size: 30,
+        strokeWidth: 2,
+      ),
+    );
   }
 
   ({CartModel sellerCart, int? sellerIndex})? _getRequiredShippingCartModel(

@@ -47,18 +47,7 @@ class ShippingInfoWidget extends StatelessWidget {
               const SizedBox(height: Dimensions.paddingSizeSmall),
               SizedBox(
                 width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: order!.isConfirmingReceipt
-                      ? null
-                      : () => order!.confirmReceipt(order!.orders!.id!, context),
-                  icon: order!.isConfirmingReceipt
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.inventory_2_outlined),
-                  label: Text(getTranslated('confirm_receipt', context) ?? ''),
-                ),
+                child: _buildConfirmReceiptFilledButton(context),
               ),
             ],
 
@@ -72,6 +61,21 @@ class ShippingInfoWidget extends StatelessWidget {
                       style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color)),
                 ]),
           ]),
+    );
+  }
+
+  FilledButton _buildConfirmReceiptFilledButton(BuildContext context) {
+    return FilledButton.icon(
+      onPressed: order!.isConfirmingReceipt
+          ? null
+          : () => order!.confirmReceipt(order!.orders!.id!, context),
+      icon: order!.isConfirmingReceipt
+          ? const SizedBox.square(
+              dimension: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.inventory_2_outlined),
+      label: Text(getTranslated('confirm_receipt', context) ?? ''),
     );
   }
 }

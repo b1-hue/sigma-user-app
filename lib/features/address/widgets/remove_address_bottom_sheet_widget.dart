@@ -58,39 +58,43 @@ class RemoveFromAddressBottomSheet extends StatelessWidget {
                     color: Theme.of(context).textTheme.bodyLarge?.color)),
           ),
           const SizedBox(height: Dimensions.paddingSizeSmall),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-                horizontal: Dimensions.paddingSizeOverLarge),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                SizedBox(
-                    width: 120,
-                    child: CustomButton(
-                      buttonText: '${getTranslated('cancel', context)}',
-                      backgroundColor: Theme.of(context)
-                          .colorScheme
-                          .tertiaryContainer
-                          .withValues(alpha: .5),
-                      textColor: Theme.of(context).textTheme.bodyLarge?.color,
-                      onTap: () => Navigator.pop(context),
-                    )),
-                const SizedBox(
-                  width: Dimensions.paddingSizeDefault,
-                ),
-                SizedBox(
-                    width: 120,
-                    child: CustomButton(
-                        buttonText: '${getTranslated('remove', context)}',
-                        backgroundColor: Theme.of(context).colorScheme.error,
-                        onTap: () {
-                          Provider.of<AddressController>(context, listen: false)
-                              .deleteAddress(addressId);
-                          Navigator.of(context).pop();
-                        }))
-              ],
-            ),
-          )
+          _buildCancelPadding(context)
+        ],
+      ),
+    );
+  }
+
+  Padding _buildCancelPadding(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+          horizontal: Dimensions.paddingSizeOverLarge),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          SizedBox(
+              width: 120,
+              child: CustomButton(
+                buttonText: '${getTranslated('cancel', context)}',
+                backgroundColor: Theme.of(context)
+                    .colorScheme
+                    .tertiaryContainer
+                    .withValues(alpha: .5),
+                textColor: Theme.of(context).textTheme.bodyLarge?.color,
+                onTap: () => Navigator.pop(context),
+              )),
+          const SizedBox(
+            width: Dimensions.paddingSizeDefault,
+          ),
+          SizedBox(
+              width: 120,
+              child: CustomButton(
+                  buttonText: '${getTranslated('remove', context)}',
+                  backgroundColor: Theme.of(context).colorScheme.error,
+                  onTap: () {
+                    Provider.of<AddressController>(context, listen: false)
+                        .deleteAddress(addressId);
+                    Navigator.of(context).pop();
+                  }))
         ],
       ),
     );

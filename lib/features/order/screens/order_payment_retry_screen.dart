@@ -83,73 +83,85 @@ class _OrderPaymentRetryScreenState extends State<OrderPaymentRetryScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
           appBar: AppBar(title: const Text('إعادة تقديم إثبات الدفع')),
-          body: Form(
-              key: form,
-              child: ListView(padding: const EdgeInsets.all(20), children: [
-                Text('طلب رقم ${widget.orderId}',
-                    style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: 12),
-                const Text('أرسل الإثبات لنفس الطلب دون إنشاء طلب جديد.'),
-                const SizedBox(height: 24),
-                TextFormField(
-                    initialValue:
-                        PriceConverter.convertPrice(context, widget.amount),
-                    readOnly: true,
-                    decoration: const InputDecoration(
-                        labelText: 'مبلغ الطلب',
-                        suffixIcon: Icon(Icons.lock_outline))),
-                const SizedBox(height: 16),
-                TextFormField(
-                    controller: senderPhone,
-                    keyboardType: TextInputType.phone, inputFormatters: EgyptPhoneHelper.inputFormatters,
-                    textDirection: TextDirection.ltr,
-                    decoration: const InputDecoration(
-                        labelText: 'الرقم الذي حولت منه',
-                        border: OutlineInputBorder()),
-                    validator: (value) =>
-                        EgyptPhoneHelper.isValidLocal(value ?? '')
-                            ? null
-                            : 'أدخل رقم موبايل مصري صحيحًا.'),
-                const SizedBox(height: 16),
-                TextFormField(
-                    controller: senderName,
-                    maxLength: 150,
-                    decoration: const InputDecoration(
-                        labelText: 'اسم المحوّل (اختياري)',
-                        border: OutlineInputBorder())),
-                const SizedBox(height: 16),
-                OutlinedButton.icon(
-                    onPressed: busy
-                        ? null
-                        : () async {
-                            final selected = await ImagePicker()
-                                .pickImage(source: ImageSource.gallery);
-                            if (selected == null) return;
-                            if (await selected.length() > 5 * 1024 * 1024) {
-                              if (mounted) {
-                                setState(() => error =
-                                    'حجم الصورة يجب ألا يتجاوز 5 ميجابايت.');
-                              }
-                              return;
-                            }
-                            if (mounted) {
-                              setState(() {
-                                proof = selected;
-                                error = null;
-                              });
-                            }
-                          },
-                    icon: const Icon(Icons.image_outlined),
-                    label: Text(proof?.name ?? 'إضافة صورة إثبات الدفع')),
-                if (error != null)
-                  Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: Text(error!,
-                          style: TextStyle(
-                              color: Theme.of(context).colorScheme.error))),
-                const SizedBox(height: 24),
-                FilledButton(
-                    onPressed: busy ? null : submit,
-                    child: Text(busy ? 'جارٍ الإرسال…' : 'إرسال للمراجعة')),
-              ]))));
+          body: _buildOrderIdForm(context)));
+
+  Form _buildOrderIdForm(BuildContext context) {
+    return Form(
+    key: form,
+    child: ListView(padding: const EdgeInsets.all(20), children: [
+      Text('طلب رقم ${widget.orderId}',
+          style: Theme.of(context).textTheme.titleLarge),
+      const SizedBox(height: 12),
+      const Text('أرسل الإثبات لنفس الطلب دون إنشاء طلب جديد.'),
+      const SizedBox(height: 24),
+      TextFormField(
+          initialValue:
+              PriceConverter.convertPrice(context, widget.amount),
+          readOnly: true,
+          decoration: const InputDecoration(
+              labelText: 'مبلغ الطلب',
+              suffixIcon: Icon(Icons.lock_outline))),
+      const SizedBox(height: 16),
+      _buildTextFormField(),
+      const SizedBox(height: 16),
+      TextFormField(
+          controller: senderName,
+          maxLength: 150,
+          decoration: const InputDecoration(
+              labelText: 'اسم المحوّل (اختياري)',
+              border: OutlineInputBorder())),
+      const SizedBox(height: 16),
+      _buildImageOutlinedOutlinedButton(),
+      if (error != null)
+        Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(error!,
+                style: TextStyle(
+                    color: Theme.of(context).colorScheme.error))),
+      const SizedBox(height: 24),
+      FilledButton(
+          onPressed: busy ? null : submit,
+          child: Text(busy ? 'جارٍ الإرسال…' : 'إرسال للمراجعة')),
+    ]));
+  }
+
+  TextFormField _buildTextFormField() {
+    return TextFormField(
+    controller: senderPhone,
+    keyboardType: TextInputType.phone, inputFormatters: EgyptPhoneHelper.inputFormatters,
+    textDirection: TextDirection.ltr,
+    decoration: const InputDecoration(
+        labelText: 'الرقم الذي حولت منه',
+        border: OutlineInputBorder()),
+    validator: (value) =>
+        EgyptPhoneHelper.isValidLocal(value ?? '')
+            ? null
+            : 'أدخل رقم موبايل مصري صحيحًا.');
+  }
+
+  OutlinedButton _buildImageOutlinedOutlinedButton() {
+    return OutlinedButton.icon(
+    onPressed: busy
+        ? null
+        : () async {
+            final selected = await ImagePicker()
+                .pickImage(source: ImageSource.gallery);
+            if (selected == null) return;
+            if (await selected.length() > 5 * 1024 * 1024) {
+              if (mounted) {
+                setState(() => error =
+                    'حجم الصورة يجب ألا يتجاوز 5 ميجابايت.');
+              }
+              return;
+            }
+            if (mounted) {
+              setState(() {
+                proof = selected;
+                error = null;
+              });
+            }
+          },
+    icon: const Icon(Icons.image_outlined),
+    label: Text(proof?.name ?? 'إضافة صورة إثبات الدفع'));
+  }
 }

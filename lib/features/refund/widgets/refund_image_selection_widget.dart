@@ -17,38 +17,7 @@ class RefundImageSelectionWidget extends StatelessWidget {
           return Column(children: [
 
             refundProvider.refundImage.isNotEmpty?
-            SizedBox(height: 100, child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                shrinkWrap: true,
-                itemCount: refundProvider.refundImage.length,
-                itemBuilder: (BuildContext context, index){
-                  return  refundProvider.refundImage.isNotEmpty ?
-                  Padding(padding: const EdgeInsets.all(8.0), child: Stack(children: [
-                    Container(width: 100, height: 100,
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.all(Radius.circular(20)),
-                      ),
-                      child: ClipRRect(
-                        borderRadius: const BorderRadius.all(Radius.circular(Dimensions.paddingSizeDefault)),
-                        child: Image.file(File(refundProvider.refundImage[index]!.path), width: 100, height: 100, fit: BoxFit.cover),
-                      ),
-                    ),
-
-
-                    Positioned(top:0,right:0, child: InkWell(onTap :() => refundProvider.removeRefundImage(index),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).hintColor,
-                          borderRadius: const BorderRadius.all(Radius.circular(Dimensions.paddingSizeDefault)),
-                        ),
-                        child: const Padding(
-                          padding: EdgeInsets.all(4.0),
-                          child: Icon(Icons.clear,color: Colors.white,size: Dimensions.iconSizeExtraSmall),
-                        ),
-                      ),
-                    )),
-                  ])) : const SizedBox();})
+            SizedBox(height: 100, child: _buildClearListView(refundProvider)
             ) : const SizedBox(),
 
 
@@ -79,5 +48,40 @@ class RefundImageSelectionWidget extends StatelessWidget {
           ]);
         }
     );
+  }
+
+  ListView _buildClearListView(RefundController refundProvider) {
+    return ListView.builder(
+    scrollDirection: Axis.horizontal,
+    shrinkWrap: true,
+    itemCount: refundProvider.refundImage.length,
+    itemBuilder: (BuildContext context, index){
+      return  refundProvider.refundImage.isNotEmpty ?
+      Padding(padding: const EdgeInsets.all(8.0), child: Stack(children: [
+        Container(width: 100, height: 100,
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.all(Radius.circular(20)),
+          ),
+          child: ClipRRect(
+            borderRadius: const BorderRadius.all(Radius.circular(Dimensions.paddingSizeDefault)),
+            child: Image.file(File(refundProvider.refundImage[index]!.path), width: 100, height: 100, fit: BoxFit.cover),
+          ),
+        ),
+
+
+        Positioned(top:0,right:0, child: InkWell(onTap :() => refundProvider.removeRefundImage(index),
+          child: Container(
+            decoration: BoxDecoration(
+              color: Theme.of(context).hintColor,
+              borderRadius: const BorderRadius.all(Radius.circular(Dimensions.paddingSizeDefault)),
+            ),
+            child: const Padding(
+              padding: EdgeInsets.all(4.0),
+              child: Icon(Icons.clear,color: Colors.white,size: Dimensions.iconSizeExtraSmall),
+            ),
+          ),
+        )),
+      ])) : const SizedBox();});
   }
 }

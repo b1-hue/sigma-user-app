@@ -26,17 +26,7 @@ class OrderAmountCalculation extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Container(
-            color: Theme.of(context).cardColor,
-            padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(getTranslated('billing_summery', context)!,
-                  style: titilliumBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)
-                ),
-              ]
-            )
-          ),
+          _buildBillingSummeryContainer(context),
           SizedBox(height: 1, child: Divider(thickness: .200, color: Theme.of(context).hintColor.withValues(alpha: 0.45))),
 
           Container(padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
@@ -44,19 +34,7 @@ class OrderAmountCalculation extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
               if(orderProvider.orderDetails![0].order?.editedStatus == 1)
-              Container(
-                padding: EdgeInsets.all(Dimensions.paddingSizeSmall),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.tertiaryContainer.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                ),
-                child: Text(getTranslated('total_bill_has_been_updated_after', context) ?? '',
-                  style: titilliumRegular.copyWith(
-                    color: Theme.of(context).textTheme.bodyLarge?.color,
-                    fontSize: Dimensions.fontSizeDefault,
-                  )
-                ),
-              ),
+              _buildTotalBillHasBeenUpdatedAfterContainer(context),
 
               AmountWidget(title: getTranslated('sub_total', context),
                   amount: PriceConverter.convertPrice(context, itemTotalAmount)),
@@ -158,6 +136,36 @@ class OrderAmountCalculation extends StatelessWidget {
 
 
         ],
+      ),
+    );
+  }
+
+  Container _buildBillingSummeryContainer(BuildContext context) {
+    return Container(
+      color: Theme.of(context).cardColor,
+      padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(getTranslated('billing_summery', context)!,
+            style: titilliumBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)
+          ),
+        ]
+      )
+    );
+  }
+
+  Container _buildTotalBillHasBeenUpdatedAfterContainer(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(Dimensions.paddingSizeSmall),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.tertiaryContainer.withValues(alpha: 0.2),
+        borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
+      ),
+      child: Text(getTranslated('total_bill_has_been_updated_after', context) ?? '',
+        style: titilliumRegular.copyWith(
+          color: Theme.of(context).textTheme.bodyLarge?.color,
+          fontSize: Dimensions.fontSizeDefault,
+        )
       ),
     );
   }

@@ -83,35 +83,7 @@ class _GuestOrderTrackingFormState extends State<GuestOrderTrackingForm> {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Form(
-            key: _form,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextFormField(
-                  controller: _order,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(labelText: _copy('رقم الطلب', 'Order number')),
-                  validator: (v) => (int.tryParse(EgyptPhoneHelper.digitsOnly(v ?? '')) ?? 0) < 1
-                      ? _copy('اكتب رقم طلب صحيح', 'Enter a valid order number') : null,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _phone,
-                  keyboardType: TextInputType.phone,
-                  textDirection: TextDirection.ltr,
-                  inputFormatters: EgyptPhoneHelper.inputFormatters,
-                  decoration: InputDecoration(labelText: _copy('رقم الموبايل', 'Mobile number')),
-                  validator: (v) => !EgyptPhoneHelper.isValidLocal(v ?? '')
-                      ? _copy('اكتب رقم موبايل مصري صحيح', 'Enter a valid Egyptian mobile number') : null,
-                  onFieldSubmitted: (_) => _submit(),
-                ),
-                const SizedBox(height: 16),
-                FilledButton(onPressed: _busy ? null : _submit,
-                  child: Text(_copy('تتبع الطلب', 'Track order'))),
-              ],
-            ),
-          ),
+          _buildBusyForm(),
           if (_busy) const LinearProgressIndicator(),
           if (_error != null) Padding(
             padding: const EdgeInsets.only(top: 12),
@@ -126,4 +98,36 @@ class _GuestOrderTrackingFormState extends State<GuestOrderTrackingForm> {
       ),
     ),
   );
+
+  Form _buildBusyForm() {
+    return Form(
+      key: _form,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextFormField(
+            controller: _order,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(labelText: _copy('رقم الطلب', 'Order number')),
+            validator: (v) => (int.tryParse(EgyptPhoneHelper.digitsOnly(v ?? '')) ?? 0) < 1
+                ? _copy('اكتب رقم طلب صحيح', 'Enter a valid order number') : null,
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _phone,
+            keyboardType: TextInputType.phone,
+            textDirection: TextDirection.ltr,
+            inputFormatters: EgyptPhoneHelper.inputFormatters,
+            decoration: InputDecoration(labelText: _copy('رقم الموبايل', 'Mobile number')),
+            validator: (v) => !EgyptPhoneHelper.isValidLocal(v ?? '')
+                ? _copy('اكتب رقم موبايل مصري صحيح', 'Enter a valid Egyptian mobile number') : null,
+            onFieldSubmitted: (_) => _submit(),
+          ),
+          const SizedBox(height: 16),
+          FilledButton(onPressed: _busy ? null : _submit,
+            child: Text(_copy('تتبع الطلب', 'Track order'))),
+        ],
+      ),
+    );
+  }
 }
