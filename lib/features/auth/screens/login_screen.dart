@@ -102,21 +102,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     return PopScope(
       canPop: false,
-      onPopInvokedWithResult: (didPop, result) async {
-        if (!didPop) {
-          if (widget.fromLogout) {
-            final authController =
-                Provider.of<AuthController>(context, listen: false);
-            if (!authController.isLoading) {
-              RouterHelper.getDashboardRoute(
-                  action: RouteAction.pushNamedAndRemoveUntil);
-            }
-          } else {
-            Navigator.pop(context);
-          }
-        }
-        return;
-      },
+      onPopInvokedWithResult: (didPop, result) => _handleFromLogoutPopInvokedWithResult(didPop, context),
       child: Scaffold(
         body: SafeArea(
           child: Center(
@@ -172,52 +158,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                                         const SizedBox(height: 35),
 
-                                        Selector<AuthController, bool>(
-                                          selector: (context, authProvider) =>
-                                              authProvider
-                                                  .isNumberLoginScreenText,
-                                          builder: (_, isNumberLogin, ___) {
-                                            return CustomTextFieldWidget(
-                                              countryDialCode:
-                                                  isNumberLogin ? '+20' : null,
-                                              showCodePicker: false,
-                                              onChanged: (String text) {
-                                                final numberRegExp =
-                                                    RegExp(r'^[+]?[0-9]+$');
-
-                                                if (text.isEmpty &&
-                                                    isNumberLogin) {
-                                                  authProvider
-                                                      .toggleIsNumberLoginScreenText();
-                                                }
-                                                if (text.startsWith(
-                                                        numberRegExp) &&
-                                                    !isNumberLogin) {
-                                                  authProvider
-                                                      .toggleIsNumberLoginScreenText();
-                                                }
-
-                                                final emailRegExp =
-                                                    RegExp(r'@');
-
-                                                if (text.contains(
-                                                        emailRegExp) &&
-                                                    isNumberLogin) {
-                                                  authProvider
-                                                      .toggleIsNumberLoginScreenText();
-                                                }
-                                              },
-                                              isShowBorder: true,
-                                              focusNode: _emailNumberFocus,
-                                              nextFocus: _passwordFocus,
-                                              controller: _emailPhoneController,
-                                              inputType: TextInputType.name,
-                                              labelText: getTranslated(
-                                                  'email/phone', context),
-                                              required: true,
-                                            );
-                                          },
-                                        ),
+                                        _buildCustomTextFieldWidgetSelector(authProvider, context),
                                         const SizedBox(
                                             height:
                                                 Dimensions.paddingSizeLarge),
@@ -356,15 +297,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                                         if (configModel.customerLogin
                                                 ?.loginOption?.otpLogin ==
-                                            1) ...[
-                                          const SizedBox(
-                                              height: Dimensions
-                                                  .paddingSizeDefault),
-                                          _buildSignInWithInkWell(context),
-                                          const SizedBox(
-                                              height:
-                                                  Dimensions.paddingSizeLarge),
-                                        ],
+                                            1) ..._buildChildren(context),
 
                                         if ((configModel
                                                     .customerLogin
@@ -422,6 +355,85 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _handleFromLogoutPopInvokedWithResult(bool didPop, BuildContext context) async {
+    if (!didPop) {
+      if (widget.fromLogout) {
+        final authController =
+            Provider.of<AuthController>(context, listen: false);
+        if (!authController.isLoading) {
+          RouterHelper.getDashboardRoute(
+              action: RouteAction.pushNamedAndRemoveUntil);
+        }
+      } else {
+        Navigator.pop(context);
+      }
+    }
+    return;
+  }
+
+  Selector<AuthController, bool> _buildCustomTextFieldWidgetSelector(AuthController authProvider, BuildContext context) {
+    return Selector<AuthController, bool>(
+      selector: (context, authProvider) =>
+          authProvider
+              .isNumberLoginScreenText,
+      builder: (_, isNumberLogin, ___) {
+        return CustomTextFieldWidget(
+          countryDialCode:
+              isNumberLogin ? '+20' : null,
+          showCodePicker: false,
+          onChanged: (String text) => _handleToggleIsNumberLoginScreenTextChanged(text, isNumberLogin, authProvider),
+          isShowBorder: true,
+          focusNode: _emailNumberFocus,
+          nextFocus: _passwordFocus,
+          controller: _emailPhoneController,
+          inputType: TextInputType.name,
+          labelText: getTranslated(
+              'email/phone', context),
+          required: true,
+        );
+      },
+    );
+  }
+
+  void _handleToggleIsNumberLoginScreenTextChanged(String text, bool isNumberLogin, AuthController authProvider) {
+    final numberRegExp =
+        RegExp(r'^[+]?[0-9]+$');
+
+    if (text.isEmpty &&
+        isNumberLogin) {
+      authProvider
+          .toggleIsNumberLoginScreenText();
+    }
+    if (text.startsWith(
+            numberRegExp) &&
+        !isNumberLogin) {
+      authProvider
+          .toggleIsNumberLoginScreenText();
+    }
+
+    final emailRegExp =
+        RegExp(r'@');
+
+    if (text.contains(
+            emailRegExp) &&
+        isNumberLogin) {
+      authProvider
+          .toggleIsNumberLoginScreenText();
+    }
+  }
+
+  List<Widget> _buildChildren(BuildContext context) {
+    return [
+      const SizedBox(
+          height: Dimensions
+              .paddingSizeDefault),
+      _buildSignInWithInkWell(context),
+      const SizedBox(
+          height:
+              Dimensions.paddingSizeLarge),
+    ];
   }
 
   Positioned _buildFromLogoutPositioned(BuildContext context) {

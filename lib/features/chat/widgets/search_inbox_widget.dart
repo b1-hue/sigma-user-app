@@ -31,15 +31,7 @@ class _SearchInboxWidgetState extends State<SearchInboxWidget> {
                 textInputAction: TextInputAction.search,
                 maxLines: 1,
                 textAlignVertical: TextAlignVertical.center,
-                onFieldSubmitted: (val) {
-
-                 if(val.trim().isEmpty) {
-                   searchController.clear();
-                 }else {
-                   Provider.of<ChatController>(context, listen: false).searchChat(context, searchController.text.trim(), 0);
-                   Provider.of<ChatController>(context, listen: false).searchChat(context, searchController.text.trim(), 1);
-                 }
-                },
+                onFieldSubmitted: (val) => _handleTextFieldSubmitted(val, context),
 
                 onChanged: (text) => chat.showSuffixIcon(context, text),
                 decoration: InputDecoration(
@@ -110,6 +102,16 @@ class _SearchInboxWidgetState extends State<SearchInboxWidget> {
       );
       }
     );
+  }
+
+  void _handleTextFieldSubmitted(String val, BuildContext context) {
+
+     if(val.trim().isEmpty) {
+       searchController.clear();
+     }else {
+       Provider.of<ChatController>(context, listen: false).searchChat(context, searchController.text.trim(), 0);
+       Provider.of<ChatController>(context, listen: false).searchChat(context, searchController.text.trim(), 1);
+     }
   }
 
   IconButton _buildCancelOutlinedIconButton(BuildContext context, ChatController chat) {

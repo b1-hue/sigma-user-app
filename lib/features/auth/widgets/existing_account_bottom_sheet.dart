@@ -44,28 +44,13 @@ class _ExistingAccountBottomSheetState extends State<ExistingAccountBottomSheet>
         _buildProfileModelCircleAvatar(size),
         const SizedBox(height: Dimensions.paddingSizeSmall),
 
-        Text("${widget.profileModel.fName} ${widget.profileModel.lName}",
-          style: titilliumRegular.copyWith(
-            fontSize: Dimensions.fontSizeDefault,
-            color: Theme.of(context).textTheme.bodyMedium?.color,
-          ),
-        ),
+        _buildProfileModelText(context),
         const SizedBox(height: Dimensions.paddingSizeExtraLarge),
 
-        Text(getTranslated('is_it_you', context)!,
-          style: titilliumRegular.copyWith(
-            fontSize: Dimensions.fontSizeLarge,
-            color: Theme.of(context).textTheme.bodyMedium?.color,
-          ),
-        ),
+        _buildIsItYouText(context),
         const SizedBox(height: Dimensions.paddingSizeSmall),
 
-        Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: size.height * 0.02,
-          ),
-          child: _buildItLooksLikeTheEmailRichText(context),
-        ),
+        _buildSizePadding(size, context),
         SizedBox(height: size.height * 0.02),
 
         Row(children: [
@@ -173,6 +158,33 @@ class _ExistingAccountBottomSheetState extends State<ExistingAccountBottomSheet>
 
 
       ]),
+    );
+  }
+
+  Text _buildProfileModelText(BuildContext context) {
+    return Text("${widget.profileModel.fName} ${widget.profileModel.lName}",
+      style: titilliumRegular.copyWith(
+        fontSize: Dimensions.fontSizeDefault,
+        color: Theme.of(context).textTheme.bodyMedium?.color,
+      ),
+    );
+  }
+
+  Text _buildIsItYouText(BuildContext context) {
+    return Text(getTranslated('is_it_you', context)!,
+      style: titilliumRegular.copyWith(
+        fontSize: Dimensions.fontSizeLarge,
+        color: Theme.of(context).textTheme.bodyMedium?.color,
+      ),
+    );
+  }
+
+  Padding _buildSizePadding(Size size, BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: size.height * 0.02,
+      ),
+      child: _buildItLooksLikeTheEmailRichText(context),
     );
   }
 

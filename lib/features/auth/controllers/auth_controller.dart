@@ -503,30 +503,7 @@ class AuthController with ChangeNotifier {
         .verifyPhoneNumber(
       phoneNumber: phoneNumber,
       verificationCompleted: (PhoneAuthCredential credential) {},
-      verificationFailed: (FirebaseAuthException e) {
-        _isPhoneNumberVerificationButtonLoading = false;
-        _resendButtonLoading = true;
-        notifyListeners();
-
-        if (e.code == 'invalid-phone-number') {
-          showCustomSnackBarWidget(
-            getTranslated('please_submit_a_valid_phone_number', Get.context!),
-            Get.context!,
-            snackBarType: SnackBarType.warning,
-          );
-        } else {
-          showCustomSnackBarWidget(
-            getTranslated('${e.message}'.replaceAll('_', ' ').toCapitalized(),
-                Get.context!),
-            Get.context!,
-            snackBarType: SnackBarType.warning,
-          );
-        }
-
-        if (!completer.isCompleted) {
-          completer.complete();
-        }
-      },
+      verificationFailed: (FirebaseAuthException e) => _handlePleaseSubmitAValidPhoneNumberVerificationFailed(e, completer),
       codeSent: (String vId, int? resendToken) async {
         _isPhoneNumberVerificationButtonLoading = false;
 
@@ -562,15 +539,7 @@ class AuthController with ChangeNotifier {
           completer.complete();
         }
       },
-      codeAutoRetrievalTimeout: (String verificationId) {
-        _resendButtonLoading = false;
-        _isPhoneNumberVerificationButtonLoading = false;
-        notifyListeners();
-
-        if (!completer.isCompleted) {
-          completer.complete();
-        }
-      },
+      codeAutoRetrievalTimeout: (String verificationId) => _handleCompleterCodeAutoRetrievalTimeout(completer),
     )
         .then((_) {
       _resendButtonLoading = false;
@@ -579,6 +548,41 @@ class AuthController with ChangeNotifier {
 
     // 🔥 This makes the method truly await
     await completer.future;
+  }
+
+  void _handlePleaseSubmitAValidPhoneNumberVerificationFailed(FirebaseAuthException e, Completer<void> completer) {
+    _isPhoneNumberVerificationButtonLoading = false;
+    _resendButtonLoading = true;
+    notifyListeners();
+
+    if (e.code == 'invalid-phone-number') {
+      showCustomSnackBarWidget(
+        getTranslated('please_submit_a_valid_phone_number', Get.context!),
+        Get.context!,
+        snackBarType: SnackBarType.warning,
+      );
+    } else {
+      showCustomSnackBarWidget(
+        getTranslated('${e.message}'.replaceAll('_', ' ').toCapitalized(),
+            Get.context!),
+        Get.context!,
+        snackBarType: SnackBarType.warning,
+      );
+    }
+
+    if (!completer.isCompleted) {
+      completer.complete();
+    }
+  }
+
+  void _handleCompleterCodeAutoRetrievalTimeout(Completer<void> completer) {
+    _resendButtonLoading = false;
+    _isPhoneNumberVerificationButtonLoading = false;
+    notifyListeners();
+
+    if (!completer.isCompleted) {
+      completer.complete();
+    }
   }
 
   Future<void> callFirebaseStoretiken(String phoneNumber, String vID) async {

@@ -723,16 +723,20 @@ class _CustomExpansionTileState extends State<CustomExpansionTile>
         customExpansionTileTheme.collapsedShape != null;
 
     if (isShapeProvided) {
-      return Material(
-        clipBehavior: clipBehavior,
-        color: backgroundColor,
-        shape: customExpansionTileBorder,
-        child: tile,
-      );
+      return _buildClipBehaviorMaterial(clipBehavior, backgroundColor, customExpansionTileBorder, tile);
     }
 
     return DecoratedBox(
       decoration: decoration,
+      child: tile,
+    );
+  }
+
+  Material _buildClipBehaviorMaterial(Clip clipBehavior, Color backgroundColor, ShapeBorder customExpansionTileBorder, Widget tile) {
+    return Material(
+      clipBehavior: clipBehavior,
+      color: backgroundColor,
+      shape: customExpansionTileBorder,
       child: tile,
     );
   }

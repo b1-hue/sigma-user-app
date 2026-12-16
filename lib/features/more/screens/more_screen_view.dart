@@ -467,12 +467,7 @@ class _MoreScreenState extends State<MoreScreen> {
                 child: ListView(children: [
                   const ProfileInfoSectionWidget(),
                   if (auth.isLoggedIn()) ...[
-                    _AccountOverviewSection(
-                        data: _walletOverview,
-                        loading: _walletOverviewLoading,
-                        error: _walletOverviewError,
-                        onRetry: _loadWalletOverview,
-                        onChanged: _loadWalletOverview),
+                    _buildLoadWalletOverviewAccountOverviewSection(),
                     const _QuickBlocks(),
                     SigmaSection(children: [
                       SigmaMenuTile(
@@ -551,6 +546,15 @@ class _MoreScreenState extends State<MoreScreen> {
                   ],
                   const SizedBox(height: SigmaCare.space8),
                 ]))));
+  }
+
+  _AccountOverviewSection _buildLoadWalletOverviewAccountOverviewSection() {
+    return _AccountOverviewSection(
+    data: _walletOverview,
+    loading: _walletOverviewLoading,
+    error: _walletOverviewError,
+    onRetry: _loadWalletOverview,
+    onChanged: _loadWalletOverview);
   }
 
   SigmaSection _buildArabicSigmaSection(bool arabic) {

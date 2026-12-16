@@ -178,13 +178,7 @@ class _ProfileScreen1State extends State<ProfileScreen1> {
 
     return PopScope(
       canPop: Navigator.canPop(context),
-      onPopInvokedWithResult: (didPop, result) async{
-        if(widget.formVerification) {
-          RouterHelper.getDashboardRoute(action: RouteAction.pushNamedAndRemoveUntil);
-        } else {
-          return;
-        }
-      },
+      onPopInvokedWithResult: (didPop, result) => _handleFormVerificationPopInvokedWithResult(),
       child: Scaffold(
         appBar: _buildProfileCustomAppBar(context),
         body: Consumer<AuthController>(
@@ -216,13 +210,7 @@ class _ProfileScreen1State extends State<ProfileScreen1> {
                       padding: const EdgeInsets.only(top: SigmaCare.space16),
                       children: [
                         // Photo, name and customer number, like the account card.
-                        Center(
-                          child: Semantics(
-                            button: true,
-                            label: ar ? 'تغيير الصورة الشخصية' : 'Change profile photo',
-                            child: _buildPersonRoundedInkWell(info),
-                          ),
-                        ),
+                        _buildInfoCenter(ar, info),
                         const SizedBox(height: SigmaCare.space12),
                         Text('${info?.fName ?? ''} ${info?.lName ?? ''}'.trim(),
                             textAlign: TextAlign.center,
@@ -244,6 +232,24 @@ class _ProfileScreen1State extends State<ProfileScreen1> {
             );
           }
         ),
+      ),
+    );
+  }
+
+  Future<void> _handleFormVerificationPopInvokedWithResult() async{
+    if(widget.formVerification) {
+      RouterHelper.getDashboardRoute(action: RouteAction.pushNamedAndRemoveUntil);
+    } else {
+      return;
+    }
+  }
+
+  Center _buildInfoCenter(bool ar, ProfileModel? info) {
+    return Center(
+      child: Semantics(
+        button: true,
+        label: ar ? 'تغيير الصورة الشخصية' : 'Change profile photo',
+        child: _buildPersonRoundedInkWell(info),
       ),
     );
   }

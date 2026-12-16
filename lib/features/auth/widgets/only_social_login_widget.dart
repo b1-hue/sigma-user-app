@@ -106,13 +106,7 @@ class _OnlySocialLoginWidgetState extends State<OnlySocialLoginWidget> {
                 ),
 
 
-                Text(
-                  "${getTranslated('on_boarding_title_one', context)!} ${AppConstants.appName}",
-                  style: titilliumRegular.copyWith(
-                    fontSize: Dimensions.fontSizeLarge,
-                    color: Theme.of(context).textTheme.bodyMedium?.color,
-                  ),
-                ),
+                _buildOnBoardingTitleOneText(context),
                 const SizedBox(height: Dimensions.paddingSizeExtraLarge),
 
                 if(socialLogin.google == 1)...[
@@ -152,6 +146,16 @@ class _OnlySocialLoginWidgetState extends State<OnlySocialLoginWidget> {
           if(ResponsiveHelper.isDesktop(context)) const SizedBox(height: 50),
 
         ]),
+      ),
+    );
+  }
+
+  Text _buildOnBoardingTitleOneText(BuildContext context) {
+    return Text(
+      "${getTranslated('on_boarding_title_one', context)!} ${AppConstants.appName}",
+      style: titilliumRegular.copyWith(
+        fontSize: Dimensions.fontSizeLarge,
+        color: Theme.of(context).textTheme.bodyMedium?.color,
       ),
     );
   }

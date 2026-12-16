@@ -182,103 +182,119 @@ class _CustomerPasswordRecoveryScreenState
                   padding: const EdgeInsets.all(24),
                   child: Form(
                       key: form,
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (widget.changeRequired)
-                              const Text(
-                                  'اختر كلمة مرور جديدة قبل متابعة استخدام الحساب. بعد الحفظ سجّل الدخول بالكلمة الجديدة.')
-                            else ...[
-                              // Same page as the website: the medical supplies and laptop picture and one line.
-                              _buildLaptopMacRoundedAspectRatio(context),
-                              const SizedBox(height: 16),
-                              Text('تحكّم في مشترياتك بذكاء ونمِّ أعمالك',
-                                  textAlign: TextAlign.center,
-                                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                      color: Theme.of(context).primaryColor, fontWeight: FontWeight.w700)),
-                            ],
-                            const SizedBox(height: 24),
-                            if (!widget.changeRequired) ...[
-                              TextFormField(
-                                  controller: name,
-                                  maxLength: 100,
-                                  decoration: const InputDecoration(labelText: 'الاسم', counterText: ''),
-                                  autofillHints: const [AutofillHints.name],
-                                  validator: (v) => (v ?? '').trim().isEmpty ? 'اكتب اسمك' : null),
-                              const SizedBox(height: 12),
-                              _buildTextFormField2(),
-                              const SizedBox(height: 12),
-                              TextFormField(
-                                  controller: email,
-                                  keyboardType: TextInputType.emailAddress,
-                                  decoration: const InputDecoration(labelText: 'البريد الإلكتروني (اختياري)'),
-                                  autofillHints: const [AutofillHints.email]),
-                            ],
-                            if (widget.changeRequired) ...[
-                              _buildTextFormField3(),
-                              const SizedBox(height: 16),
-                              _buildTextFormField(),
-                              const SizedBox(height: 16),
-                              TextFormField(
-                                  controller: confirmation,
-                                  obscureText: true,
-                                  decoration: const InputDecoration(
-                                      labelText: 'تأكيد كلمة المرور الجديدة'),
-                                  validator: (v) => v != password.text
-                                      ? 'الكلمتان غير متطابقتين'
-                                      : null)
-                            ],
-                            if (message != null)
-                              Padding(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 16),
-                                  child: Text(message!)),
-                            const SizedBox(height: 24),
-                            _buildChangeRequiredFilledButton(),
-                            if (!widget.changeRequired)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 10),
-                                child: OutlinedButton(
-                                    onPressed: () => Navigator.of(context).maybePop(),
-                                    child: const Text('العودة لتسجيل الدخول')),
-                              ),
-                            if (!widget.changeRequired &&
-                                conversationCreated) ...[
-                              const SizedBox(height: 24),
-                              Text('محادثة الدعم الفني',
-                                  style:
-                                      Theme.of(context).textTheme.titleLarge),
-                              for (final item in messages)
-                                Padding(
-                                    padding:
-                                        const EdgeInsets.symmetric(vertical: 8),
-                                    child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                              item['sender'] == 'admin'
-                                                  ? 'الإدارة'
-                                                  : 'أنت',
-                                              style: const TextStyle(
-                                                  fontWeight: FontWeight.bold)),
-                                          Text('${item['body']}')
-                                        ])),
-                              TextField(
-                                  controller: reply,
-                                  maxLines: 3,
-                                  decoration: const InputDecoration(
-                                      labelText: 'رد على الإدارة')),
-                              FilledButton(
-                                  onPressed: busy ? null : sendReply,
-                                  child: const Text('إرسال الرد')),
-                              TextButton(
-                                  onPressed: loadConversation,
-                                  child: const Text('تحديث المحادثة')),
-                            ],
-                            if (widget.changeRequired)
-                              _buildTextButton(context)
-                          ]))))));
+                      child: _buildChangeRequiredColumn(context))))));
+
+  Column _buildChangeRequiredColumn(BuildContext context) {
+    return Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (widget.changeRequired)
+        const Text(
+            'اختر كلمة مرور جديدة قبل متابعة استخدام الحساب. بعد الحفظ سجّل الدخول بالكلمة الجديدة.')
+      else ...[
+        // Same page as the website: the medical supplies and laptop picture and one line.
+        _buildLaptopMacRoundedAspectRatio(context),
+        const SizedBox(height: 16),
+        Text('تحكّم في مشترياتك بذكاء ونمِّ أعمالك',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                color: Theme.of(context).primaryColor, fontWeight: FontWeight.w700)),
+      ],
+      const SizedBox(height: 24),
+      if (!widget.changeRequired) ..._buildTextFormFieldChildren(),
+      if (widget.changeRequired) ..._buildTextFormFieldChildren2(),
+      if (message != null)
+        Padding(
+            padding:
+                const EdgeInsets.symmetric(vertical: 16),
+            child: Text(message!)),
+      const SizedBox(height: 24),
+      _buildChangeRequiredFilledButton(),
+      if (!widget.changeRequired)
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: OutlinedButton(
+              onPressed: () => Navigator.of(context).maybePop(),
+              child: const Text('العودة لتسجيل الدخول')),
+        ),
+      if (!widget.changeRequired &&
+          conversationCreated) ..._buildBusyChildren(context),
+      if (widget.changeRequired)
+        _buildTextButton(context)
+    ]);
+  }
+
+  List<Widget> _buildTextFormFieldChildren() {
+    return [
+      TextFormField(
+          controller: name,
+          maxLength: 100,
+          decoration: const InputDecoration(labelText: 'الاسم', counterText: ''),
+          autofillHints: const [AutofillHints.name],
+          validator: (v) => (v ?? '').trim().isEmpty ? 'اكتب اسمك' : null),
+      const SizedBox(height: 12),
+      _buildTextFormField2(),
+      const SizedBox(height: 12),
+      TextFormField(
+          controller: email,
+          keyboardType: TextInputType.emailAddress,
+          decoration: const InputDecoration(labelText: 'البريد الإلكتروني (اختياري)'),
+          autofillHints: const [AutofillHints.email]),
+    ];
+  }
+
+  List<Widget> _buildTextFormFieldChildren2() {
+    return [
+      _buildTextFormField3(),
+      const SizedBox(height: 16),
+      _buildTextFormField(),
+      const SizedBox(height: 16),
+      TextFormField(
+          controller: confirmation,
+          obscureText: true,
+          decoration: const InputDecoration(
+              labelText: 'تأكيد كلمة المرور الجديدة'),
+          validator: (v) => v != password.text
+              ? 'الكلمتان غير متطابقتين'
+              : null)
+    ];
+  }
+
+  List<Widget> _buildBusyChildren(BuildContext context) {
+    return [
+      const SizedBox(height: 24),
+      Text('محادثة الدعم الفني',
+          style:
+              Theme.of(context).textTheme.titleLarge),
+      for (final item in messages)
+        Padding(
+            padding:
+                const EdgeInsets.symmetric(vertical: 8),
+            child: Column(
+                crossAxisAlignment:
+                    CrossAxisAlignment.start,
+                children: [
+                  Text(
+                      item['sender'] == 'admin'
+                          ? 'الإدارة'
+                          : 'أنت',
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold)),
+                  Text('${item['body']}')
+                ])),
+      TextField(
+          controller: reply,
+          maxLines: 3,
+          decoration: const InputDecoration(
+              labelText: 'رد على الإدارة')),
+      FilledButton(
+          onPressed: busy ? null : sendReply,
+          child: const Text('إرسال الرد')),
+      TextButton(
+          onPressed: loadConversation,
+          child: const Text('تحديث المحادثة')),
+    ];
+  }
 
   AspectRatio _buildLaptopMacRoundedAspectRatio(BuildContext context) {
     return AspectRatio(

@@ -78,23 +78,25 @@ class _MediaViewerScreenState extends State<MediaViewerScreen> {
       chewController?.videoPlayerController.addListener(() {
         if((controller?.value.isInitialized ?? false) && isNotExecute){
           isNotExecute = false;
-          setState(() {
-            chewController = ChewieController(
-              videoPlayerController: controller!,
-              autoPlay: true,
-              looping: true,
-              allowFullScreen: false,
-              aspectRatio: controller?.value.aspectRatio,
-              placeholder: const Center(child: CircularProgressIndicator()),
-              errorBuilder: (context, error) =>  Center(child: Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: _buildThisVideoIsNotSupportedPleaseDownloadAndPaColumn(context),
-              )),
-            );
-          });
+          setState(() => _handleCircularProgressIndicatorSetState());
         }
       });
     }
+  }
+
+  void _handleCircularProgressIndicatorSetState() {
+    chewController = ChewieController(
+      videoPlayerController: controller!,
+      autoPlay: true,
+      looping: true,
+      allowFullScreen: false,
+      aspectRatio: controller?.value.aspectRatio,
+      placeholder: const Center(child: CircularProgressIndicator()),
+      errorBuilder: (context, error) =>  Center(child: Padding(
+        padding: const EdgeInsets.all(8.0),
+        child: _buildThisVideoIsNotSupportedPleaseDownloadAndPaColumn(context),
+      )),
+    );
   }
 
   Column _buildThisVideoIsNotSupportedPleaseDownloadAndPaColumn(BuildContext context) {
