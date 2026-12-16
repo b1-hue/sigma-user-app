@@ -221,19 +221,23 @@ class _MonthlySubscriptionScreenState extends State<MonthlySubscriptionScreen>
                     const SizedBox(height: 8),
                     _buildShortText(short, renew, lower),
                   ]),
-              actions: [
-                TextButton(
-                    onPressed: () => Navigator.pop(ctx, false),
-                    child: const Text('إلغاء')),
-                FilledButton(
-                    onPressed: () {
-                      Navigator.pop(ctx, !short);
-                      if (short) openWallet();
-                    },
-                    child: Text(short ? 'شحن المحفظة' : 'تأكيد الدفع')),
-              ],
+              actions: _buildOpenWalletChildren(ctx, short),
             ));
     return accepted == true;
+  }
+
+  List<Widget> _buildOpenWalletChildren(BuildContext ctx, bool short) {
+    return [
+      TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: const Text('إلغاء')),
+      FilledButton(
+          onPressed: () {
+            Navigator.pop(ctx, !short);
+            if (short) openWallet();
+          },
+          child: Text(short ? 'شحن المحفظة' : 'تأكيد الدفع')),
+    ];
   }
 
   Row _buildLabelRow(String label, String value, Color? color) {
@@ -366,14 +370,7 @@ class _MonthlySubscriptionScreenState extends State<MonthlySubscriptionScreen>
                         busy: busy,
                         onCheckout: null),
                     if (data?['packages'] != null)
-                      MonthlyPackageChoices(
-                          data: data!,
-                          busy: busy || pendingTransaction != null,
-                          onAutoRenew: enableAutoRenew,
-                          onRenew: (packageId) =>
-                              checkout(packageId: packageId, renew: true),
-                          onBuy: (packageId) =>
-                              checkout(packageId: packageId)),
+                      _buildMonthlyPackageChoices(),
                     if (payments.isNotEmpty) ...[
                       const SizedBox(height: 20),
                       SigmaSection(
@@ -391,6 +388,17 @@ class _MonthlySubscriptionScreenState extends State<MonthlySubscriptionScreen>
                     ],
                   ],
                 ])));
+  }
+
+  MonthlyPackageChoices _buildMonthlyPackageChoices() {
+    return MonthlyPackageChoices(
+    data: data!,
+    busy: busy || pendingTransaction != null,
+    onAutoRenew: enableAutoRenew,
+    onRenew: (packageId) =>
+        checkout(packageId: packageId, renew: true),
+    onBuy: (packageId) =>
+        checkout(packageId: packageId));
   }
 
   Semantics _buildBusySemantics(BuildContext context) {

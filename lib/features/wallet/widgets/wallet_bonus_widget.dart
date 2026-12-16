@@ -41,44 +41,7 @@ class WalletBonusWidget extends StatelessWidget {
                             Theme.of(context).hintColor.withValues(alpha:.5) : Theme.of(context).primaryColor.withValues(alpha:.5))),
                         child:  Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
                           child: Column(mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start, children: [
-
-                              Text('${walletProvider.walletBonusModel?.bonusList?[index].title}',
-                                  style: textBold.copyWith(fontSize: Dimensions.fontSizeLarge,
-                                      color: Provider.of<ThemeController>(context, listen: false).darkTheme?
-                                      Theme.of(context).hintColor : Theme.of(context).primaryColor)),
-                              if(walletProvider.walletBonusModel!.bonusList![index].endDateTime != null)
-                                Padding(padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeExtraSmall),
-                                  child: Text('${getTranslated('valid_till', context)} '
-                                      '${DateConverter.dateTimeStringToDateTime(walletProvider.walletBonusModel!.bonusList![index].endDateTime!)}',
-                                      style: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color )),),
-
-
-                              walletProvider.walletBonusModel!.bonusList![index].bonusType == 'fixed'?
-                              Padding(padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
-                                child: Text('${getTranslated('add_fund_to_wallet', context)} '
-                                    '${PriceConverter.convertPrice(context, walletProvider.walletBonusModel!.bonusList![index].minAddMoneyAmount)} '
-                                    '${getTranslated('and', context)} ${getTranslated('enjoy', context)} '
-                                    '${PriceConverter.convertPrice(context, walletProvider.walletBonusModel!.bonusList![index].bonusAmount)} '
-                                    '${getTranslated('bonus', context)}',
-                                     style: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color )),
-                              ):
-                              Padding(padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
-                                child: Text('${getTranslated('add_fund_to_wallet', context)} '
-                                    '${PriceConverter.convertPrice(context, walletProvider.walletBonusModel!.bonusList![index].minAddMoneyAmount)} '
-                                    '${getTranslated('and', context)} ${getTranslated('enjoy', context)} '
-                                    '${walletProvider.walletBonusModel!.bonusList![index].bonusAmount}% '
-                                    '${getTranslated('bonus', context)}',
-                                    style: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color )),
-                                ),
-
-
-
-                              Text('${walletProvider.walletBonusModel?.bonusList?[index].description}',
-                                  maxLines: 2,overflow: TextOverflow.ellipsis,
-                                  style: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault,
-                                      color: Provider.of<ThemeController>(context, listen: false).darkTheme?
-                                      Theme.of(context).hintColor : Theme.of(context).primaryColor)),],),
+                            crossAxisAlignment: CrossAxisAlignment.start, children: _buildValidTillChildren(walletProvider, index, context),),
                         )),
                   ],);},
               )),
@@ -87,6 +50,47 @@ class WalletBonusWidget extends StatelessWidget {
             if (bonusLength > 1)
             _buildListViewPositioned(walletProvider)]):const SizedBox():const WalletBonusListShimmer();
         }));
+  }
+
+  List<Widget> _buildValidTillChildren(WalletController walletProvider, int index, BuildContext context) {
+    return [
+
+    Text('${walletProvider.walletBonusModel?.bonusList?[index].title}',
+        style: textBold.copyWith(fontSize: Dimensions.fontSizeLarge,
+            color: Provider.of<ThemeController>(context, listen: false).darkTheme?
+            Theme.of(context).hintColor : Theme.of(context).primaryColor)),
+    if(walletProvider.walletBonusModel!.bonusList![index].endDateTime != null)
+      Padding(padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeExtraSmall),
+        child: Text('${getTranslated('valid_till', context)} '
+            '${DateConverter.dateTimeStringToDateTime(walletProvider.walletBonusModel!.bonusList![index].endDateTime!)}',
+            style: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color )),),
+
+
+    walletProvider.walletBonusModel!.bonusList![index].bonusType == 'fixed'?
+    Padding(padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
+      child: Text('${getTranslated('add_fund_to_wallet', context)} '
+          '${PriceConverter.convertPrice(context, walletProvider.walletBonusModel!.bonusList![index].minAddMoneyAmount)} '
+          '${getTranslated('and', context)} ${getTranslated('enjoy', context)} '
+          '${PriceConverter.convertPrice(context, walletProvider.walletBonusModel!.bonusList![index].bonusAmount)} '
+          '${getTranslated('bonus', context)}',
+           style: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color )),
+    ):
+    Padding(padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
+      child: Text('${getTranslated('add_fund_to_wallet', context)} '
+          '${PriceConverter.convertPrice(context, walletProvider.walletBonusModel!.bonusList![index].minAddMoneyAmount)} '
+          '${getTranslated('and', context)} ${getTranslated('enjoy', context)} '
+          '${walletProvider.walletBonusModel!.bonusList![index].bonusAmount}% '
+          '${getTranslated('bonus', context)}',
+          style: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color )),
+      ),
+
+
+
+    Text('${walletProvider.walletBonusModel?.bonusList?[index].description}',
+        maxLines: 2,overflow: TextOverflow.ellipsis,
+        style: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault,
+            color: Provider.of<ThemeController>(context, listen: false).darkTheme?
+            Theme.of(context).hintColor : Theme.of(context).primaryColor)),];
   }
 
   Positioned _buildListViewPositioned(WalletController walletProvider) {

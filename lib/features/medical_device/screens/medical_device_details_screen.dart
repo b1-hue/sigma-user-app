@@ -429,29 +429,9 @@ class _RequestSection extends StatelessWidget {
     if (request.viaCart && request.step >= 4) {
       switch (page.cartState) {
         case 'available':
-          return [
-            FilledButton.icon(
-              onPressed: busy ? null : onAddToCart,
-              icon: const Icon(SigmaIcons.cartPlus, size: 18),
-              label: Text(busy ? 'جاري الإضافة' : 'أضف الجهاز لسلة المشتريات'),
-              style:
-                  FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
-            ),
-            const SizedBox(height: 6),
-            const Text('هيتضاف للسلة وتكمّل الدفع عادي زي أي طلب.',
-                style: TextStyle(fontSize: 12, color: SigmaCare.muted)),
-          ];
+          return _buildBusyChildren();
         case 'in_cart':
-          return [
-            const _Note(text: 'الجهاز في سلة المشتريات.', ok: true),
-            FilledButton(
-              onPressed: () => RouterHelper.getCartScreenRoute(
-                  action: RouteAction.push, showBackButton: true),
-              style:
-                  FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
-              child: const Text('كمّل الدفع'),
-            ),
-          ];
+          return _buildFilledButtonChildren();
         case 'ordered':
           return [
             const _Note(text: 'طلبت الجهاز.', ok: true),
@@ -481,6 +461,34 @@ class _RequestSection extends StatelessWidget {
       ];
     }
     return const [];
+  }
+
+  List<Widget> _buildBusyChildren() {
+    return [
+      FilledButton.icon(
+        onPressed: busy ? null : onAddToCart,
+        icon: const Icon(SigmaIcons.cartPlus, size: 18),
+        label: Text(busy ? 'جاري الإضافة' : 'أضف الجهاز لسلة المشتريات'),
+        style:
+            FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+      ),
+      const SizedBox(height: 6),
+      const Text('هيتضاف للسلة وتكمّل الدفع عادي زي أي طلب.',
+          style: TextStyle(fontSize: 12, color: SigmaCare.muted)),
+    ];
+  }
+
+  List<Widget> _buildFilledButtonChildren() {
+    return [
+      const _Note(text: 'الجهاز في سلة المشتريات.', ok: true),
+      FilledButton(
+        onPressed: () => RouterHelper.getCartScreenRoute(
+            action: RouteAction.push, showBackButton: true),
+        style:
+            FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+        child: const Text('كمّل الدفع'),
+      ),
+    ];
   }
 }
 

@@ -176,12 +176,7 @@ class _CustomerWithdrawalScreenState extends State<CustomerWithdrawalScreen> {
                 if (notice != null) Padding(padding: const EdgeInsets.only(top: 12), child: MaterialBanner(content: Text(notice!), actions: [TextButton(onPressed: () => setState(() => notice = null), child: const Text('تمام'))])),
                 if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
                 const SizedBox(height: 16),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: _buildBusyForm(context, feeAmount, value),
-                  ),
-                ),
+                _buildFeeAmountCard(context, feeAmount, value),
                 const SizedBox(height: 12),
                 _buildDeleteOutlineCard(context),
                 const SizedBox(height: 12),
@@ -201,6 +196,15 @@ class _CustomerWithdrawalScreenState extends State<CustomerWithdrawalScreen> {
                   ),
               ]),
             ),
+    );
+  }
+
+  Card _buildFeeAmountCard(BuildContext context, double feeAmount, double value) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: _buildBusyForm(context, feeAmount, value),
+      ),
     );
   }
 
