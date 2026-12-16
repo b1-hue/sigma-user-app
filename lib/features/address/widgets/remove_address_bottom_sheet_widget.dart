@@ -23,45 +23,49 @@ class RemoveFromAddressBottomSheet extends StatelessWidget {
               top: Radius.circular(Dimensions.paddingSizeDefault))),
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 40,
-            height: 5,
-            decoration: BoxDecoration(
-                color: Theme.of(context).hintColor.withValues(alpha: .5),
-                borderRadius: BorderRadius.circular(20)),
-          ),
-          const SizedBox(
-            height: 40,
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-                vertical: Dimensions.paddingSizeDefault),
-            child:
-                SizedBox(width: 60, child: Image.asset(Images.removeAddress)),
-          ),
-          const SizedBox(
-            height: Dimensions.paddingSizeDefault,
-          ),
-          Text(
-            getTranslated('remove_this_address', context)!,
-            style: textBold.copyWith(
-                fontSize: Dimensions.fontSizeLarge,
-                color: Theme.of(context).textTheme.bodyLarge?.color),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(
-                top: Dimensions.paddingSizeSmall,
-                bottom: Dimensions.paddingSizeLarge),
-            child: Text('${getTranslated('address_will_remove', context)}',
-                style: titleRegular.copyWith(
-                    color: Theme.of(context).textTheme.bodyLarge?.color)),
-          ),
-          const SizedBox(height: Dimensions.paddingSizeSmall),
-          _buildCancelPadding(context)
-        ],
+        children: _buildRemoveThisAddressChildren(context),
       ),
     );
+  }
+
+  List<Widget> _buildRemoveThisAddressChildren(BuildContext context) {
+    return [
+      Container(
+        width: 40,
+        height: 5,
+        decoration: BoxDecoration(
+            color: Theme.of(context).hintColor.withValues(alpha: .5),
+            borderRadius: BorderRadius.circular(20)),
+      ),
+      const SizedBox(
+        height: 40,
+      ),
+      Padding(
+        padding: const EdgeInsets.symmetric(
+            vertical: Dimensions.paddingSizeDefault),
+        child:
+            SizedBox(width: 60, child: Image.asset(Images.removeAddress)),
+      ),
+      const SizedBox(
+        height: Dimensions.paddingSizeDefault,
+      ),
+      Text(
+        getTranslated('remove_this_address', context)!,
+        style: textBold.copyWith(
+            fontSize: Dimensions.fontSizeLarge,
+            color: Theme.of(context).textTheme.bodyLarge?.color),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(
+            top: Dimensions.paddingSizeSmall,
+            bottom: Dimensions.paddingSizeLarge),
+        child: Text('${getTranslated('address_will_remove', context)}',
+            style: titleRegular.copyWith(
+                color: Theme.of(context).textTheme.bodyLarge?.color)),
+      ),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+      _buildCancelPadding(context)
+    ];
   }
 
   Padding _buildCancelPadding(BuildContext context) {

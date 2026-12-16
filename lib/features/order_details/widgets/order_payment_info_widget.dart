@@ -30,17 +30,7 @@ class OrderPaymentInfoWidget extends StatelessWidget {
               children: [
                 const SizedBox(height: Dimensions.paddingSizeDefault),
 
-                if(configModel?.orderVerification == 1 && orderProvider.orders!.orderType != 'POS')...[
-                  Container(
-                    color: Theme.of(context).cardColor,
-                    child: _buildOrderVerificationCodeRow(context, orderProvider),
-                  ),
-
-                  if(configModel?.orderVerification == 1 && orderProvider.orders!.orderType != 'POS')
-                    const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                  SizedBox(height: 1, child: Divider(thickness: .200, color: Theme.of(context).hintColor.withValues(alpha: 0.45))),
-                ],
+                if(configModel?.orderVerification == 1 && orderProvider.orders!.orderType != 'POS')..._buildOrderProviderChildren(context, orderProvider, configModel),
 
 
                 if(configModel?.orderVerification == 1 && orderProvider.orders!.orderType != 'POS')
@@ -118,6 +108,20 @@ class OrderPaymentInfoWidget extends StatelessWidget {
         );
       }
     );
+  }
+
+  List<Widget> _buildOrderProviderChildren(BuildContext context, OrderDetailsController orderProvider, ConfigModel? configModel) {
+    return [
+      Container(
+        color: Theme.of(context).cardColor,
+        child: _buildOrderVerificationCodeRow(context, orderProvider),
+      ),
+
+      if(configModel?.orderVerification == 1 && orderProvider.orders!.orderType != 'POS')
+        const SizedBox(height: Dimensions.paddingSizeSmall),
+
+      SizedBox(height: 1, child: Divider(thickness: .200, color: Theme.of(context).hintColor.withValues(alpha: 0.45))),
+    ];
   }
 
   Row _buildOrderVerificationCodeRow(BuildContext context, OrderDetailsController orderProvider) {

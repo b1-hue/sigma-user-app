@@ -71,48 +71,13 @@ class OrderAmountCalculation extends StatelessWidget {
               SizedBox(height: 1, child: Divider(thickness: .300, color: Theme.of(context).hintColor.withValues(alpha: 0.45))),
 
 
-              AmountWidget(
-                titleStyle: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),
-                amountStyle: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),
-                isTitleBlack: true,  title: '${getTranslated('total_payable', context)} ${orderProvider.orders!.taxModel == 'include' ? getTranslated('inc_vat_tax', context) : ''}' ,
-                amount: PriceConverter.convertPrice(context, orderProvider.orders!.orderAmount ?? (itemTotalAmount + shippingCost - referAndEarnDiscount - eeDiscount! - orderProvider.orders!.discountAmount! - discount + tax)),
-              ),
+              _buildTotalPayableAmountWidget(context),
 
 
-              if((orderProvider.orderDetails?[0].latestEditHistory?.orderDueAmount ?? 0)  > 0)...[
-                AmountWidget(isTitleBlack: true,  title: '${getTranslated('paid_amount', context)}',
-                  titleStyle: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),
-                  amountStyle: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),
-                  amount: PriceConverter.convertPrice(context, (itemTotalAmount + shippingCost - referAndEarnDiscount - eeDiscount! - orderProvider.orders!.discountAmount! - discount  + tax) - (orderProvider.orderDetails?[0].latestEditHistory?.orderDueAmount ?? 0))
-                ),
+              if((orderProvider.orderDetails?[0].latestEditHistory?.orderDueAmount ?? 0)  > 0)..._buildPaidAmountChildren(context, isPaid),
 
 
-                AmountWidget(isTitleBlack: true,  title: '${getTranslated('due', context)}' ,
-                  isPaid: isPaid,
-                  titleStyle: textBold.copyWith(fontSize: Dimensions.fontSizeDefault,
-                    color: isPaid ? Theme.of(context).textTheme.bodyLarge?.color : Theme.of(context).colorScheme.error),
-                  amountStyle: textBold.copyWith(fontSize: Dimensions.fontSizeDefault,
-                    color: isPaid ? Theme.of(context).primaryColor : Theme.of(context).colorScheme.error),
-                  amount: PriceConverter.convertPrice(context, (orderProvider.orderDetails?[0].latestEditHistory?.orderDueAmount ?? 0))
-                ),
-              ],
-
-
-              if((orderProvider.orderDetails?[0].latestEditHistory?.orderReturnAmount ?? 0)  > 0)...[
-                AmountWidget(isTitleBlack: true,  title: '${getTranslated('paid_amount', context)}',
-                  titleStyle: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),
-                  amountStyle: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),
-                    amount: PriceConverter.convertPrice(context, (itemTotalAmount + shippingCost - referAndEarnDiscount - eeDiscount! - orderProvider.orders!.discountAmount! - discount  + tax) - (orderProvider.orderDetails?[0].latestEditHistory?.orderDueAmount ?? 0) +  (orderProvider.orderDetails?[0].latestEditHistory?.orderReturnAmount ?? 0))
-                ),
-
-
-                AmountWidget(isTitleBlack: true,  title: '${getTranslated('amount_to_return', context)}',
-                  isReturned: orderProvider.orderDetails?[0].latestEditHistory?.orderReturnPaymentStatus == 'returned',
-                  titleStyle: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),
-                  amountStyle: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).colorScheme.primary),
-                  amount: PriceConverter.convertPrice(context, (orderProvider.orderDetails?[0].latestEditHistory?.orderReturnAmount ?? 0))
-                ),
-              ],
+              if((orderProvider.orderDetails?[0].latestEditHistory?.orderReturnAmount ?? 0)  > 0)..._buildPaidAmountChildren2(context),
 
 
 
@@ -138,6 +103,53 @@ class OrderAmountCalculation extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  AmountWidget _buildTotalPayableAmountWidget(BuildContext context) {
+    return AmountWidget(
+      titleStyle: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),
+      amountStyle: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),
+      isTitleBlack: true,  title: '${getTranslated('total_payable', context)} ${orderProvider.orders!.taxModel == 'include' ? getTranslated('inc_vat_tax', context) : ''}' ,
+      amount: PriceConverter.convertPrice(context, orderProvider.orders!.orderAmount ?? (itemTotalAmount + shippingCost - referAndEarnDiscount - eeDiscount! - orderProvider.orders!.discountAmount! - discount + tax)),
+    );
+  }
+
+  List<Widget> _buildPaidAmountChildren(BuildContext context, bool isPaid) {
+    return [
+      AmountWidget(isTitleBlack: true,  title: '${getTranslated('paid_amount', context)}',
+        titleStyle: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),
+        amountStyle: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),
+        amount: PriceConverter.convertPrice(context, (itemTotalAmount + shippingCost - referAndEarnDiscount - eeDiscount! - orderProvider.orders!.discountAmount! - discount  + tax) - (orderProvider.orderDetails?[0].latestEditHistory?.orderDueAmount ?? 0))
+      ),
+
+
+      AmountWidget(isTitleBlack: true,  title: '${getTranslated('due', context)}' ,
+        isPaid: isPaid,
+        titleStyle: textBold.copyWith(fontSize: Dimensions.fontSizeDefault,
+          color: isPaid ? Theme.of(context).textTheme.bodyLarge?.color : Theme.of(context).colorScheme.error),
+        amountStyle: textBold.copyWith(fontSize: Dimensions.fontSizeDefault,
+          color: isPaid ? Theme.of(context).primaryColor : Theme.of(context).colorScheme.error),
+        amount: PriceConverter.convertPrice(context, (orderProvider.orderDetails?[0].latestEditHistory?.orderDueAmount ?? 0))
+      ),
+    ];
+  }
+
+  List<Widget> _buildPaidAmountChildren2(BuildContext context) {
+    return [
+      AmountWidget(isTitleBlack: true,  title: '${getTranslated('paid_amount', context)}',
+        titleStyle: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),
+        amountStyle: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),
+          amount: PriceConverter.convertPrice(context, (itemTotalAmount + shippingCost - referAndEarnDiscount - eeDiscount! - orderProvider.orders!.discountAmount! - discount  + tax) - (orderProvider.orderDetails?[0].latestEditHistory?.orderDueAmount ?? 0) +  (orderProvider.orderDetails?[0].latestEditHistory?.orderReturnAmount ?? 0))
+      ),
+
+
+      AmountWidget(isTitleBlack: true,  title: '${getTranslated('amount_to_return', context)}',
+        isReturned: orderProvider.orderDetails?[0].latestEditHistory?.orderReturnPaymentStatus == 'returned',
+        titleStyle: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),
+        amountStyle: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).colorScheme.primary),
+        amount: PriceConverter.convertPrice(context, (orderProvider.orderDetails?[0].latestEditHistory?.orderReturnAmount ?? 0))
+      ),
+    ];
   }
 
   Container _buildBillingSummeryContainer(BuildContext context) {

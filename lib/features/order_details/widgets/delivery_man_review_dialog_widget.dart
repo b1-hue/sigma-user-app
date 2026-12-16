@@ -102,21 +102,10 @@ class _DeliveryManReviewDialogWidgetState extends State<DeliveryManReviewDialogW
                     const SizedBox(height: Dimensions.paddingSizeLarge),
               
               
-                    Align(alignment: Alignment.centerLeft,
-                      child: Text(getTranslated('have_thoughts_to_share', context)!, style: textMedium.copyWith(
-                        fontSize: Dimensions.fontSizeSmall,
-                        color: Theme.of(context).textTheme.bodyLarge?.color,
-                      )),
-                    ),
+                    _buildHaveThoughtsToShareAlign(context),
                     const SizedBox(height: Dimensions.paddingSizeSmall),
               
-                    CustomTextFieldWidget(
-                      maxLines: 3,
-                      hintText: getTranslated('super_fast_delivery', context),
-                      controller: _controller,
-                      inputAction: TextInputAction.done,
-                      borderColor: Theme.of(context).hintColor,
-                    ),
+                    _buildSuperFastDeliveryCustomTextFieldWidget(context),
                     const SizedBox(height: Dimensions.paddingSizeSmall),
               
               
@@ -242,6 +231,25 @@ class _DeliveryManReviewDialogWidgetState extends State<DeliveryManReviewDialogW
             ),
           );
         }
+    );
+  }
+
+  Align _buildHaveThoughtsToShareAlign(BuildContext context) {
+    return Align(alignment: Alignment.centerLeft,
+      child: Text(getTranslated('have_thoughts_to_share', context)!, style: textMedium.copyWith(
+        fontSize: Dimensions.fontSizeSmall,
+        color: Theme.of(context).textTheme.bodyLarge?.color,
+      )),
+    );
+  }
+
+  CustomTextFieldWidget _buildSuperFastDeliveryCustomTextFieldWidget(BuildContext context) {
+    return CustomTextFieldWidget(
+      maxLines: 3,
+      hintText: getTranslated('super_fast_delivery', context),
+      controller: _controller,
+      inputAction: TextInputAction.done,
+      borderColor: Theme.of(context).hintColor,
     );
   }
 

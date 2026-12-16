@@ -96,23 +96,11 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
     final ar = Directionality.of(context) == TextDirection.rtl;
     return PopScope(
       canPop: Navigator.canPop(context),
-      onPopInvokedWithResult: (didPop, result) async{
-        Provider.of<OrderDetailsController>(context, listen: false).emptyOrderDetails();
-        if(widget.isNotification) {
-          RouterHelper.getDashboardRoute(action: RouteAction.pushReplacement, page: 'home');
-        } else {
-          return;
-        }
-      },
+      onPopInvokedWithResult: (didPop, result) => _handleIsNotificationPopInvokedWithResult(context),
       child: Scaffold(
         appBar: _buildIsNotificationAppBar(context, ar),
 
-        body: _loadFailed ? Center(
-          child: TextButton(
-            onPressed: () => _loadData(context),
-            child: Text(ar ? 'تعذّر تحميل تفاصيل الطلب. حاول تاني.' : 'Could not load the order. Try again.'),
-          ),
-        ) : RefreshIndicator(
+        body: _loadFailed ? _buildLoadDataCenter(context, ar) : RefreshIndicator(
           onRefresh: () => _loadData(context),
           child: Consumer<SplashController>(
             builder: (context, config, _) {
@@ -229,80 +217,11 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
 
 
 
-                                if(orderProvider.orderDetails![0].latestEditHistory != null && !(orderProvider.orders?.paymentStatus ==  'unpaid' && orderProvider.orders?.paymentMethod == 'cash_on_delivery'))...[
-                                  SizedBox(height: Dimensions.paddingSizeSmall),
-                                  Padding(
-                                    padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                                    child: _buildAnotherPaymentInfoRow(context),
-                                  ),
-                                  const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                                  Padding(
-                                    padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                                    child: _buildPaymentStatusRow(context, orderProvider),
-                                  ),
-                                  const SizedBox(height: Dimensions.paddingSizeSmall),
-
-
-
-                                  if(orderProvider.orderDetails![0].latestEditHistory?.orderDuePaymentMethod != null)...[
-                                    Padding(
-                                      padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                                      child: SizedBox(height: 1, child: Divider(thickness: .200, color: Theme.of(context).hintColor.withValues(alpha: 0.45)))),
-                                    const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                                    Padding(
-                                      padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                                      child: _buildPaymentMethodRow2(context, orderProvider),
-                                    ),
-                                    const SizedBox(height: Dimensions.paddingSizeSmall),
-                                    Padding(
-                                      padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                                      child: SizedBox(height: 1, child: Divider(thickness: .200, color: Theme.of(context).hintColor.withValues(alpha: 0.45)))
-                                    ),
-                                    const SizedBox(height: Dimensions.paddingSizeSmall),
-                                  ],
-
-
-
-                                  if(orderProvider.orderDetails![0].latestEditHistory?.orderReturnPaymentMethod != null)...[
-                                    Padding(
-                                      padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                                      child: SizedBox(height: 1, child: Divider(thickness: .200, color: Theme.of(context).hintColor.withValues(alpha: 0.45)))),
-                                    const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                                    Padding(
-                                      padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                                      child: _buildPaymentMethodRow3(context, orderProvider),
-                                    ),
-                                    const SizedBox(height: Dimensions.paddingSizeSmall),
-                                    Padding(
-                                      padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                                      child: SizedBox(height: 1, child: Divider(thickness: .200, color: Theme.of(context).hintColor.withValues(alpha: 0.45)))
-                                    ),
-                                    const SizedBox(height: Dimensions.paddingSizeSmall),
-                                  ],
-
-
-                                  if (orderProvider.orderDetails?[0].latestEditHistory?.orderDuePaymentInfo != null)...[
-                                    SizedBox(height: Dimensions.paddingSizeSmall),
-
-                                    CustomerPaymentSection(orderProvider: orderProvider),
-                                  ],
-                                ],
+                                if(orderProvider.orderDetails![0].latestEditHistory != null && !(orderProvider.orders?.paymentStatus ==  'unpaid' && orderProvider.orders?.paymentMethod == 'cash_on_delivery'))..._buildCustomerPaymentSectionChildren(context, orderProvider),
                                   
 
 
-                                if(orderProvider.orderDetails![0].order?.editedStatus == 1)...[
-                                  if(orderProvider.orderDetails![0].order?.editedStatus == 1 && (orderProvider.orderDetails?[0].latestEditHistory?.orderReturnAmount ?? 0) > 0 && orderProvider.orderDetails?[0].latestEditHistory?.orderReturnPaymentStatus != 'returned' )
-                                  AmountDueCard(
-                                    showButton: false,
-                                    title: getTranslated('amount_to_be_returned', context)!,
-                                    price: PriceConverter.convertPrice(context, orderProvider.orderDetails![0].latestEditHistory!.orderReturnAmount!),
-                                    description: getTranslated('after_editing_your_product_list_you_will_receive_this', context)!, buttonText: '',
-                                    onTap: null,
-                                  ),
-                                ],
+                                if(orderProvider.orderDetails![0].order?.editedStatus == 1)..._buildAmountToBeReturnedChildren(orderProvider, context),
 
                                   SizedBox(height: Dimensions.paddingSizeSmall),
                                 ],
@@ -334,12 +253,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
 
 
                           if(orderProvider.orders != null)
-                            OrderProductListWidget(
-                              orderType: orderProvider.orders!.orderType,
-                              fromTrack: widget.fromTrack,
-                              isGuest: orderProvider.orders!.isGuest!,
-                              orderId: orderProvider.orders!.id.toString(),
-                            ),
+                            _buildFromTrackOrderProductListWidget(orderProvider),
                           const SizedBox(height: Dimensions.paddingSizeSmall),
 
                           OrderAmountCalculation(orderProvider: orderProvider,itemTotalAmount: itemTotalAmount,discount: discount,eeDiscount: eeDiscount,shippingCost: shippingCost, tax: tax, referAndEarnDiscount: referAndEarnDiscount),
@@ -380,6 +294,118 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
         )
 
       ),
+    );
+  }
+
+  Future<void> _handleIsNotificationPopInvokedWithResult(BuildContext context) async{
+    Provider.of<OrderDetailsController>(context, listen: false).emptyOrderDetails();
+    if(widget.isNotification) {
+      RouterHelper.getDashboardRoute(action: RouteAction.pushReplacement, page: 'home');
+    } else {
+      return;
+    }
+  }
+
+  Center _buildLoadDataCenter(BuildContext context, bool ar) {
+    return Center(
+      child: TextButton(
+        onPressed: () => _loadData(context),
+        child: Text(ar ? 'تعذّر تحميل تفاصيل الطلب. حاول تاني.' : 'Could not load the order. Try again.'),
+      ),
+    );
+  }
+
+  List<Widget> _buildCustomerPaymentSectionChildren(BuildContext context, OrderDetailsController orderProvider) {
+    return [
+      SizedBox(height: Dimensions.paddingSizeSmall),
+      Padding(
+        padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+        child: _buildAnotherPaymentInfoRow(context),
+      ),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+
+      Padding(
+        padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+        child: _buildPaymentStatusRow(context, orderProvider),
+      ),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+
+
+
+      if(orderProvider.orderDetails![0].latestEditHistory?.orderDuePaymentMethod != null)..._buildOrderProviderChildren(context, orderProvider),
+
+
+
+      if(orderProvider.orderDetails![0].latestEditHistory?.orderReturnPaymentMethod != null)..._buildOrderProviderChildren2(context, orderProvider),
+
+
+      if (orderProvider.orderDetails?[0].latestEditHistory?.orderDuePaymentInfo != null)...[
+        SizedBox(height: Dimensions.paddingSizeSmall),
+
+        CustomerPaymentSection(orderProvider: orderProvider),
+      ],
+    ];
+  }
+
+  List<Widget> _buildOrderProviderChildren(BuildContext context, OrderDetailsController orderProvider) {
+    return [
+      Padding(
+        padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+        child: SizedBox(height: 1, child: Divider(thickness: .200, color: Theme.of(context).hintColor.withValues(alpha: 0.45)))),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+
+      Padding(
+        padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+        child: _buildPaymentMethodRow2(context, orderProvider),
+      ),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+      Padding(
+        padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+        child: SizedBox(height: 1, child: Divider(thickness: .200, color: Theme.of(context).hintColor.withValues(alpha: 0.45)))
+      ),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+    ];
+  }
+
+  List<Widget> _buildOrderProviderChildren2(BuildContext context, OrderDetailsController orderProvider) {
+    return [
+      Padding(
+        padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+        child: SizedBox(height: 1, child: Divider(thickness: .200, color: Theme.of(context).hintColor.withValues(alpha: 0.45)))),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+
+      Padding(
+        padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+        child: _buildPaymentMethodRow3(context, orderProvider),
+      ),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+      Padding(
+        padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+        child: SizedBox(height: 1, child: Divider(thickness: .200, color: Theme.of(context).hintColor.withValues(alpha: 0.45)))
+      ),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+    ];
+  }
+
+  List<Widget> _buildAmountToBeReturnedChildren(OrderDetailsController orderProvider, BuildContext context) {
+    return [
+      if(orderProvider.orderDetails![0].order?.editedStatus == 1 && (orderProvider.orderDetails?[0].latestEditHistory?.orderReturnAmount ?? 0) > 0 && orderProvider.orderDetails?[0].latestEditHistory?.orderReturnPaymentStatus != 'returned' )
+      AmountDueCard(
+        showButton: false,
+        title: getTranslated('amount_to_be_returned', context)!,
+        price: PriceConverter.convertPrice(context, orderProvider.orderDetails![0].latestEditHistory!.orderReturnAmount!),
+        description: getTranslated('after_editing_your_product_list_you_will_receive_this', context)!, buttonText: '',
+        onTap: null,
+      ),
+    ];
+  }
+
+  OrderProductListWidget _buildFromTrackOrderProductListWidget(OrderDetailsController orderProvider) {
+    return OrderProductListWidget(
+      orderType: orderProvider.orders!.orderType,
+      fromTrack: widget.fromTrack,
+      isGuest: orderProvider.orders!.isGuest!,
+      orderId: orderProvider.orders!.id.toString(),
     );
   }
 

@@ -151,14 +151,7 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                     return Consumer<ProfileController>(
                         builder: (context, profileProvider, _) {
                       return orderProvider.isLoading
-                          ? const Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                  SizedBox(
-                                      width: 30,
-                                      height: 30,
-                                      child: CircularProgressIndicator())
-                                ])
+                          ? _buildCircularProgressIndicatorRow()
                           : Container(
                               padding: const EdgeInsets.all(
                                   Dimensions.paddingSizeDefault),
@@ -317,6 +310,17 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                   return _buildListViewConsumer(deliveryIsConfirmed, selectedShippingFee, taxIncluded, tax, payableAmount);
                 }),
     );
+  }
+
+  Row _buildCircularProgressIndicatorRow() {
+    return const Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+        SizedBox(
+            width: 30,
+            height: 30,
+            child: CircularProgressIndicator())
+      ]);
   }
 
   Container _buildTotalPayableContainer(BuildContext context, double payableAmount) {

@@ -86,12 +86,7 @@ class CustomerOrderState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (order.orderStatus == 'delivered') {
-      return Container(
-        margin: const EdgeInsets.all(16),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(12)),
-        child: Row(children: [Icon(Icons.check_circle, color: Colors.green.shade700), const SizedBox(width: 10), Text(getTranslated('delivered', context)!, style: TextStyle(color: Colors.green.shade700, fontWeight: FontWeight.bold))]),
-      );
+      return _buildDeliveredContainer(context);
     }
     final refund = order.purchaseEligibility?['package_refund'];
     if (refund is Map) {
@@ -131,16 +126,29 @@ class CustomerOrderState extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       shipments,
-      Container(
-        margin: const EdgeInsets.all(16),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-            color: colors.secondaryContainer,
-            borderRadius: BorderRadius.circular(12)),
-        child: _buildIdColumn(preparing, colors, message, reasons, context),
-      ),
+      _buildColorsContainer(colors, preparing, message, reasons, context),
       _cancelSection(context),
     ]);
+  }
+
+  Container _buildDeliveredContainer(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(12)),
+      child: Row(children: [Icon(Icons.check_circle, color: Colors.green.shade700), const SizedBox(width: 10), Text(getTranslated('delivered', context)!, style: TextStyle(color: Colors.green.shade700, fontWeight: FontWeight.bold))]),
+    );
+  }
+
+  Container _buildColorsContainer(ColorScheme colors, bool preparing, String message, List<String> reasons, BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+          color: colors.secondaryContainer,
+          borderRadius: BorderRadius.circular(12)),
+      child: _buildIdColumn(preparing, colors, message, reasons, context),
+    );
   }
 
   Column _buildIdColumn(bool preparing, ColorScheme colors, String message, List<String> reasons, BuildContext context) {

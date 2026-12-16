@@ -277,55 +277,21 @@ class _AddNewAddressScreenState extends State<AddNewAddressScreen> {
                                                           northeast:
                                                               const LatLng(
                                                                   31.8, 37.2))),
-                                                  onTap: (latLng) {
-                                                    RouterHelper
-                                                        .getSelectLocationScreen(
-                                                            googleMapController:
-                                                                _controller,
-                                                            action: RouteAction
-                                                                .push);
-                                                  },
+                                                  onTap: (latLng) => _handleTap(),
                                                   zoomControlsEnabled: false,
                                                   compassEnabled: false,
                                                   indoorViewEnabled: true,
                                                   mapToolbarEnabled: false,
-                                                  onCameraIdle: () {
-                                                    if (_updateAddress) {
-                                                      locationController
-                                                          .updateMapPosition(
-                                                              _cameraPosition,
-                                                              true,
-                                                              null,
-                                                              context);
-                                                    } else {
-                                                      _updateAddress = true;
-                                                    }
-                                                  },
+                                                  onCameraIdle: () => _handleUpdateMapPositionCameraIdle(locationController, context),
                                                   onCameraMove: ((position) =>
                                                       _cameraPosition =
                                                           position),
                                                   onMapCreated:
                                                       (GoogleMapController
-                                                          controller) {
-                                                    _controller = controller;
-                                                    if (!widget
-                                                            .isEnableUpdate &&
-                                                        _controller != null) {
-                                                      locationController
-                                                          .getCurrentLocation(
-                                                              context, true,
-                                                              mapController:
-                                                                  _controller);
-                                                    }
-                                                  }),
+                                                          controller) => _handleLocationControllerMapCreated(controller, locationController, context)),
                                               locationController.loading
                                                   ? Center(
-                                                      child: CircularProgressIndicator(
-                                                          valueColor:
-                                                              AlwaysStoppedAnimation<
-                                                                  Color>(Theme.of(
-                                                                      context)
-                                                                  .primaryColor)))
+                                                      child: _buildCircularProgressIndicator(context))
                                                   : const SizedBox(),
                                               _buildLocationOnContainer(context),
                                               _buildFullscreenPositioned(context)
@@ -343,14 +309,7 @@ class _AddNewAddressScreenState extends State<AddNewAddressScreen> {
                             _buildAddressStreetCustomTextFieldWidget(context),
                             const SizedBox(
                                 height: Dimensions.paddingSizeDefaultAddress),
-                            TextFormField(
-                                controller: _areaController,
-                                decoration:
-                                    const InputDecoration(labelText: 'المنطقة'),
-                                validator: (value) =>
-                                    value == null || value.trim().isEmpty
-                                        ? 'أدخل المنطقة'
-                                        : null),
+                            _buildTextFormField2(),
                             for (final entry in {
                               'building_number': getTranslated('address_building_number', context)!,
                               'floor': 'الدور',
@@ -367,74 +326,11 @@ class _AddNewAddressScreenState extends State<AddNewAddressScreen> {
 
                             // Egypt is fixed internally. The country selector is
                             // deliberately hidden from the customer.
-                            ...<Widget>[
-                              Text(getTranslated('country', context)!,
-                                  style: textRegular.copyWith(
-                                    color: Theme.of(context).hintColor,
-                                    fontSize: Dimensions.fontSizeSmall,
-                                  )),
-                              const SizedBox(
-                                  height: Dimensions.paddingSizeExtraSmall),
-                              SizedBox(
-                                  height: 60,
-                                  child: Consumer<AddressController>(
-                                      builder: (context, addressController, _) {
-                                    return _buildCountryColumn(context);
-                                  })),
-                            ].where((_) => false),
+                            ..._buildCountryChildren(context).where((_) => false),
 
                             const SizedBox(
                                 height: Dimensions.paddingSizeDefaultAddress),
-                            DropdownButtonFormField<String>(
-                              initialValue: _selectedGovernorate,
-                              isExpanded: true,
-                              decoration: InputDecoration(
-                                labelText:
-                                    getTranslated('governorate', context),
-                                filled: true,
-                                fillColor: Theme.of(context).cardColor,
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                  borderSide: BorderSide(
-                                      color: Theme.of(context).dividerColor),
-                                ),
-                                prefixIconConstraints:
-                                    const BoxConstraints.tightFor(
-                                        width: 52, height: 52),
-                                prefixIcon: Padding(
-                                  padding: const EdgeInsets.all(14),
-                                  child: Image.asset(Images.city,
-                                      width: 22,
-                                      height: 22,
-                                      fit: BoxFit.contain),
-                                ),
-                              ),
-                              hint: Text(
-                                  getTranslated('governorate', context) ??
-                                      'Governorate'),
-                              items: (addressController
-                                          .shippingGovernorates.isNotEmpty
-                                      ? addressController.shippingGovernorates
-                                      : EgyptLocationHelper.governorates)
-                                  .map(
-                                      (governorate) => DropdownMenuItem<String>(
-                                            value: governorate,
-                                            child: Text(governorate,
-                                                style: textRegular.copyWith(
-                                                    fontSize: Dimensions
-                                                        .fontSizeDefault)),
-                                          ))
-                                  .toList(),
-                              validator: (value) => value == null
-                                  ? getTranslated(
-                                      'governorate_is_required', context)
-                                  : null,
-                              onChanged: (value) => setState(() {
-                                _selectedGovernorate = value;
-                              }),
-                              icon: Icon(Icons.arrow_drop_down,
-                                  color: Theme.of(context).hintColor),
-                            ),
+                            _buildGovernorateDropdownButtonFormField(context, addressController),
 
                             const SizedBox(
                                 height: Dimensions.paddingSizeDefaultAddress),
@@ -446,30 +342,9 @@ class _AddNewAddressScreenState extends State<AddNewAddressScreen> {
                             const SizedBox(height: 12),
                             _buildValueDropdownButtonFormField(context),
                             if (!widget.fromCheckout)
-                              SwitchListTile(
-                                contentPadding: EdgeInsets.zero,
-                                title: Text(getTranslated('shipping_address', context)!),
-                                subtitle: _isBilling ? Text(Directionality.of(context) == TextDirection.rtl
-                                    ? 'عنوان الفوترة' : 'Billing address') : null,
-                                value: !_isBilling,
-                                onChanged: (shipping) => setState(() => _isBilling = !shipping),
-                              ),
+                              _buildShippingAddressSwitchListTile(context),
 
-                            if (widget.fromCheckout) ...[
-                              Text(
-                                getTranslated(
-                                        'select_shipping_method', context) ??
-                                    'Select shipping method',
-                                style: textBold.copyWith(
-                                    fontSize: Dimensions.fontSizeDefault),
-                              ),
-                              const SizedBox(height: 10),
-                              _buildNormalShippingShippingOptionCard(context),
-                              const SizedBox(height: 12),
-                              _buildSigmaShippingShippingOptionCard(context),
-                              const SizedBox(
-                                  height: Dimensions.paddingSizeDefaultAddress),
-                            ],
+                            if (widget.fromCheckout) ..._buildSelectShippingMethodChildren(context),
 
                             const SizedBox(
                                 height: Dimensions.paddingSizeDefaultAddress),
@@ -618,6 +493,169 @@ class _AddNewAddressScreenState extends State<AddNewAddressScreen> {
         ),
       ),
     );
+  }
+
+  void _handleTap() {
+    RouterHelper
+        .getSelectLocationScreen(
+            googleMapController:
+                _controller,
+            action: RouteAction
+                .push);
+  }
+
+  void _handleUpdateMapPositionCameraIdle(LocationController locationController, BuildContext context) {
+    if (_updateAddress) {
+      locationController
+          .updateMapPosition(
+              _cameraPosition,
+              true,
+              null,
+              context);
+    } else {
+      _updateAddress = true;
+    }
+  }
+
+  void _handleLocationControllerMapCreated(GoogleMapController controller, LocationController locationController, BuildContext context) {
+    _controller = controller;
+    if (!widget
+            .isEnableUpdate &&
+        _controller != null) {
+      locationController
+          .getCurrentLocation(
+              context, true,
+              mapController:
+                  _controller);
+    }
+  }
+
+  CircularProgressIndicator _buildCircularProgressIndicator(BuildContext context) {
+    return CircularProgressIndicator(
+    valueColor:
+        AlwaysStoppedAnimation<
+            Color>(Theme.of(
+                context)
+            .primaryColor));
+  }
+
+  TextFormField _buildTextFormField2() {
+    return TextFormField(
+    controller: _areaController,
+    decoration:
+        const InputDecoration(labelText: 'المنطقة'),
+    validator: (value) =>
+        value == null || value.trim().isEmpty
+            ? 'أدخل المنطقة'
+            : null);
+  }
+
+  List<Widget> _buildCountryChildren(BuildContext context) {
+    return <Widget>[
+      Text(getTranslated('country', context)!,
+          style: textRegular.copyWith(
+            color: Theme.of(context).hintColor,
+            fontSize: Dimensions.fontSizeSmall,
+          )),
+      const SizedBox(
+          height: Dimensions.paddingSizeExtraSmall),
+      SizedBox(
+          height: 60,
+          child: Consumer<AddressController>(
+              builder: (context, addressController, _) {
+            return _buildCountryColumn(context);
+          })),
+    ];
+  }
+
+  DropdownButtonFormField<String> _buildGovernorateDropdownButtonFormField(BuildContext context, AddressController addressController) {
+    return DropdownButtonFormField<String>(
+      initialValue: _selectedGovernorate,
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText:
+            getTranslated('governorate', context),
+        filled: true,
+        fillColor: Theme.of(context).cardColor,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(
+              color: Theme.of(context).dividerColor),
+        ),
+        prefixIconConstraints:
+            const BoxConstraints.tightFor(
+                width: 52, height: 52),
+        prefixIcon: _buildCityPadding(),
+      ),
+      hint: Text(
+          getTranslated('governorate', context) ??
+              'Governorate'),
+      items: (addressController
+                  .shippingGovernorates.isNotEmpty
+              ? addressController.shippingGovernorates
+              : EgyptLocationHelper.governorates)
+          .map(
+              (governorate) => _buildGovernorateDropdownMenuItem(governorate))
+          .toList(),
+      validator: (value) => value == null
+          ? getTranslated(
+              'governorate_is_required', context)
+          : null,
+      onChanged: (value) => setState(() {
+        _selectedGovernorate = value;
+      }),
+      icon: Icon(Icons.arrow_drop_down,
+          color: Theme.of(context).hintColor),
+    );
+  }
+
+  Padding _buildCityPadding() {
+    return Padding(
+      padding: const EdgeInsets.all(14),
+      child: Image.asset(Images.city,
+          width: 22,
+          height: 22,
+          fit: BoxFit.contain),
+    );
+  }
+
+  DropdownMenuItem<String> _buildGovernorateDropdownMenuItem(String governorate) {
+    return DropdownMenuItem<String>(
+      value: governorate,
+      child: Text(governorate,
+          style: textRegular.copyWith(
+              fontSize: Dimensions
+                  .fontSizeDefault)),
+    );
+  }
+
+  SwitchListTile _buildShippingAddressSwitchListTile(BuildContext context) {
+    return SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(getTranslated('shipping_address', context)!),
+      subtitle: _isBilling ? Text(Directionality.of(context) == TextDirection.rtl
+          ? 'عنوان الفوترة' : 'Billing address') : null,
+      value: !_isBilling,
+      onChanged: (shipping) => setState(() => _isBilling = !shipping),
+    );
+  }
+
+  List<Widget> _buildSelectShippingMethodChildren(BuildContext context) {
+    return [
+      Text(
+        getTranslated(
+                'select_shipping_method', context) ??
+            'Select shipping method',
+        style: textBold.copyWith(
+            fontSize: Dimensions.fontSizeDefault),
+      ),
+      const SizedBox(height: 10),
+      _buildNormalShippingShippingOptionCard(context),
+      const SizedBox(height: 12),
+      _buildSigmaShippingShippingOptionCard(context),
+      const SizedBox(
+          height: Dimensions.paddingSizeDefaultAddress),
+    ];
   }
 
   Container _buildAddressFormHintContainer(BuildContext context) {

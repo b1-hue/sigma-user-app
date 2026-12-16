@@ -246,12 +246,7 @@ class CartScreenState extends State<CartScreen> {
                                 Padding(
                                   padding: const EdgeInsets.only(bottom: 12),
                                   child: Row(children: [
-                                    Text(
-                                        '${getTranslated('total_price', context) ?? ''}',
-                                        style: const TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w600,
-                                            color: SigmaCare.muted)),
+                                    _buildTotalPriceText(context),
                                     if (Provider.of<SplashController>(
                                                 Get.context!,
                                                 listen: false)
@@ -703,18 +698,31 @@ class CartScreenState extends State<CartScreen> {
                               _buildSellerGroupListContainer4(context, sellerGroupList),
                           ],
                         ))
-                      : const Expanded(
-                          child: NoInternetOrDataScreenWidget(
-                          icon: Images.emptyCart,
-                          icCart: true,
-                          isNoInternet: false,
-                          message: 'no_product_in_cart',
-                        )),
+                      : _buildEmptyCartExpanded(),
             ])),
           );
         });
       });
     });
+  }
+
+  Text _buildTotalPriceText(BuildContext context) {
+    return Text(
+    '${getTranslated('total_price', context) ?? ''}',
+    style: const TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        color: SigmaCare.muted));
+  }
+
+  Expanded _buildEmptyCartExpanded() {
+    return const Expanded(
+      child: NoInternetOrDataScreenWidget(
+      icon: Images.emptyCart,
+      icCart: true,
+      isNoInternet: false,
+      message: 'no_product_in_cart',
+    ));
   }
 
   Padding _buildIncVatTaxPadding(BuildContext context) {

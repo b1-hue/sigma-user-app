@@ -84,12 +84,7 @@ class _SavedAddressListScreenState extends State<SavedAddressListScreen> {
                                                   const SizedBox(
                                                       height: Dimensions
                                                           .paddingSizeSmall),
-                                                  Text(
-                                                      getTranslated('shipping_price_calculated', context) ?? '',
-                                                      style: TextStyle(
-                                                          color:
-                                                              Theme.of(context)
-                                                                  .hintColor)),
+                                                  _buildShippingPriceCalculatedText(context),
                                                   const SizedBox(
                                                       height: Dimensions
                                                           .paddingSizeDefault),
@@ -119,18 +114,7 @@ class _SavedAddressListScreenState extends State<SavedAddressListScreen> {
                                                             shippingController
                                                                     .isLoading
                                                                 ? null
-                                                                : () async {
-                                                                    if (await shippingController.selectQuoteForAddress(
-                                                                            context,
-                                                                            addressId,
-                                                                            key) &&
-                                                                        sheetContext
-                                                                            .mounted) {
-                                                                      Navigator.pop(
-                                                                          sheetContext,
-                                                                          key);
-                                                                    }
-                                                                  },
+                                                                : () => _handleSelectQuoteForAddressAction(shippingController, context, addressId, key, sheetContext),
                                                         style: OutlinedButton
                                                             .styleFrom(
                                                           padding: const EdgeInsets
@@ -216,6 +200,28 @@ class _SavedAddressListScreenState extends State<SavedAddressListScreen> {
         },
       )),
     );
+  }
+
+  Text _buildShippingPriceCalculatedText(BuildContext context) {
+    return Text(
+    getTranslated('shipping_price_calculated', context) ?? '',
+    style: TextStyle(
+        color:
+            Theme.of(context)
+                .hintColor));
+  }
+
+  Future<void> _handleSelectQuoteForAddressAction(ShippingController shippingController, BuildContext context, int addressId, String key, BuildContext sheetContext) async {
+    if (await shippingController.selectQuoteForAddress(
+            context,
+            addressId,
+            key) &&
+        sheetContext
+            .mounted) {
+      Navigator.pop(
+          sheetContext,
+          key);
+    }
   }
 
   SafeArea _buildAddNewAddressSafeArea(BuildContext context) {

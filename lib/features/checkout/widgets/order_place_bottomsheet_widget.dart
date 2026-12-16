@@ -68,83 +68,99 @@ class _OrderPlaceBottomSheetWidgetState extends State<OrderPlaceBottomSheetWidge
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
       padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeDefault, horizontal: Dimensions.paddingSizeDefault),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-
-          Align(
-            alignment: Alignment.topRight,
-            child: _buildCloseInkWell(context),
-          ),
-
-
-          CustomAssetImageWidget(Images.orderSuccessIcon, height: 60, width: 60),
-          const SizedBox(height: Dimensions.paddingSizeDefault),
-
-          _buildTitleText(context),
-          const SizedBox(height: Dimensions.paddingSizeSmall),
-
-          if(isLoggedIn)...[
-            Text(
-              '${getTranslated('your_order_placed', Get.context!)} ${widget.orderID} ${getTranslated('keep_it_handy_for_tracking', Get.context!)}',
-              textAlign: TextAlign.center,
-              style: titilliumRegular.copyWith(
-                fontSize: Dimensions.fontSizeDefault,
-                color: Theme.of(context).textTheme.titleMedium?.color,
-              ),
-            ),
-            const SizedBox(height: Dimensions.paddingSizeDefault),
-          ],
-
-
-          if(!isLoggedIn)...[
-            Text(
-              '${getTranslated('your_order_placed_and_it_will_process', Get.context!)}',
-              textAlign: TextAlign.center,
-              style: titilliumRegular.copyWith(
-                fontSize: Dimensions.fontSizeDefault,
-                color: Theme.of(context).textTheme.titleMedium?.color,
-              ),
-            ),
-            const SizedBox(height: Dimensions.paddingSizeSmall),
-
-            Text(
-              '${getTranslated('you_can_use_this_id_to_track', Get.context!)}',
-              textAlign: TextAlign.center,
-              style: titilliumRegular.copyWith(
-                fontSize: Dimensions.fontSizeDefault,
-                color: Theme.of(context).textTheme.titleMedium?.color,
-              ),
-            ),
-            const SizedBox(height: Dimensions.paddingSizeExtraLarge)
-          ],
-
-
-          if(!isLoggedIn)...[
-            ((orderIds.length) == 1) ?
-            _buildDottedBorder(context) :
-              Container(
-              //height: 155,
-               decoration: BoxDecoration(
-                 borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                 border: Border.all(color: Theme.of(context).hintColor.withValues(alpha: 0.50))
-               ),
-                child: _buildOrderColumn(context),
-              ),
-            const SizedBox(height: Dimensions.paddingSizeExtraLarge)
-          ],
-
-
-
-          if(isLoggedIn)...[
-            const SizedBox(height: Dimensions.paddingSizeExtraLarge),
-            _buildExploreMoreItemsSizedBox(context),
-            const SizedBox(height: Dimensions.paddingSizeLarge)
-          ],
-
-        ],
-      ),
+      child: _buildOrderSuccessIconColumn(context, isLoggedIn),
     );
+  }
+
+  Column _buildOrderSuccessIconColumn(BuildContext context, bool isLoggedIn) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+
+        Align(
+          alignment: Alignment.topRight,
+          child: _buildCloseInkWell(context),
+        ),
+
+
+        CustomAssetImageWidget(Images.orderSuccessIcon, height: 60, width: 60),
+        const SizedBox(height: Dimensions.paddingSizeDefault),
+
+        _buildTitleText(context),
+        const SizedBox(height: Dimensions.paddingSizeSmall),
+
+        if(isLoggedIn)..._buildYourOrderPlacedChildren(context),
+
+
+        if(!isLoggedIn)..._buildYourOrderPlacedAndItWillProcessChildren(context),
+
+
+        if(!isLoggedIn)..._buildChildren(context),
+
+
+
+        if(isLoggedIn)...[
+          const SizedBox(height: Dimensions.paddingSizeExtraLarge),
+          _buildExploreMoreItemsSizedBox(context),
+          const SizedBox(height: Dimensions.paddingSizeLarge)
+        ],
+
+      ],
+    );
+  }
+
+  List<Widget> _buildYourOrderPlacedChildren(BuildContext context) {
+    return [
+      Text(
+        '${getTranslated('your_order_placed', Get.context!)} ${widget.orderID} ${getTranslated('keep_it_handy_for_tracking', Get.context!)}',
+        textAlign: TextAlign.center,
+        style: titilliumRegular.copyWith(
+          fontSize: Dimensions.fontSizeDefault,
+          color: Theme.of(context).textTheme.titleMedium?.color,
+        ),
+      ),
+      const SizedBox(height: Dimensions.paddingSizeDefault),
+    ];
+  }
+
+  List<Widget> _buildYourOrderPlacedAndItWillProcessChildren(BuildContext context) {
+    return [
+      Text(
+        '${getTranslated('your_order_placed_and_it_will_process', Get.context!)}',
+        textAlign: TextAlign.center,
+        style: titilliumRegular.copyWith(
+          fontSize: Dimensions.fontSizeDefault,
+          color: Theme.of(context).textTheme.titleMedium?.color,
+        ),
+      ),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+
+      Text(
+        '${getTranslated('you_can_use_this_id_to_track', Get.context!)}',
+        textAlign: TextAlign.center,
+        style: titilliumRegular.copyWith(
+          fontSize: Dimensions.fontSizeDefault,
+          color: Theme.of(context).textTheme.titleMedium?.color,
+        ),
+      ),
+      const SizedBox(height: Dimensions.paddingSizeExtraLarge)
+    ];
+  }
+
+  List<Widget> _buildChildren(BuildContext context) {
+    return [
+      ((orderIds.length) == 1) ?
+      _buildDottedBorder(context) :
+        Container(
+        //height: 155,
+         decoration: BoxDecoration(
+           borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+           border: Border.all(color: Theme.of(context).hintColor.withValues(alpha: 0.50))
+         ),
+          child: _buildOrderColumn(context),
+        ),
+      const SizedBox(height: Dimensions.paddingSizeExtraLarge)
+    ];
   }
 
   InkWell _buildCloseInkWell(BuildContext context) {

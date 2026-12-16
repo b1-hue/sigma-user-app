@@ -56,6 +56,10 @@ class _OrderDetailsWidgetState extends State<OrderDetailsWidget> {
       }
     }
 
+    return _buildOrderDetailsModelContainer2(context, isLtr);
+  }
+
+  Container _buildOrderDetailsModelContainer2(BuildContext context, bool isLtr) {
     return Container(
       color: Theme.of(context).cardColor,
       padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
@@ -68,48 +72,7 @@ class _OrderDetailsWidgetState extends State<OrderDetailsWidget> {
             const SizedBox(width: Dimensions.paddingSizeSmall),
 
             Expanded(flex: 3,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                _buildOrderDetailsModelRow(context),
-                const SizedBox(height: Dimensions.marginSizeExtraSmall),
-
-
-                (widget.orderDetailsModel.variant != null && widget.orderDetailsModel.variant!.isNotEmpty) ?
-                Padding(padding: const EdgeInsets.only(top: 0),
-                  child: _buildVariationsRow(context),
-                ) : const SizedBox(),
-                const SizedBox(height: Dimensions.marginSizeExtraSmall),
-
-
-
-                Row(children: [
-                  Text(
-                    PriceConverter.convertPrice(context, widget.orderDetailsModel.price),
-                    style: titilliumSemiBold.copyWith(color: Theme.of(context).textTheme.bodyMedium?.color, fontSize: Dimensions.fontSizeDefault),
-                    maxLines: 1,
-                  ),
-                  const SizedBox(width: Dimensions.paddingSizeSmall),
-                ]),
-
-                // widget.orderDetailsModel.productDetails!.taxModel == 'exclude'?
-                // Text(
-                //   '(${getTranslated('tax', context)} ${PriceConverter.convertPrice(context,( (widget.orderDetailsModel.tax ?? 0) / (widget.orderDetailsModel.qty ?? 1)))})',
-                //   style: titilliumRegular.copyWith(color: Theme.of(context).hintColor, fontSize: Dimensions.fontSizeSmall),
-                // ) :
-                // Text(
-                //   '(${getTranslated('tax', context)} ${widget.orderDetailsModel.productDetails!.taxModel})',
-                //   style: titilliumRegular.copyWith(color: Theme.of(context).hintColor, fontSize: Dimensions.fontSizeSmall),
-                // ),
-
-                const SizedBox(height: Dimensions.marginSizeExtraSmall),
-
-                Text('${getTranslated('qty', context)}: ${widget.orderDetailsModel.qty}',
-                  style: titilliumRegular.copyWith(color: Theme.of(context).textTheme.titleMedium?.color, fontSize: Dimensions.fontSizeSmall)
-                ),
-                const SizedBox(height: Dimensions.marginSizeExtraSmall),
-
-
-              ],
-              ),
+              child: _buildTaxColumn(context),
             ),
             const SizedBox(width: Dimensions.paddingSizeSmall),
 
@@ -133,6 +96,55 @@ class _OrderDetailsWidgetState extends State<OrderDetailsWidget> {
       ],
       ),
     );
+  }
+
+  Column _buildTaxColumn(BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _buildOrderDetailsModelRow(context),
+      const SizedBox(height: Dimensions.marginSizeExtraSmall),
+
+
+      (widget.orderDetailsModel.variant != null && widget.orderDetailsModel.variant!.isNotEmpty) ?
+      Padding(padding: const EdgeInsets.only(top: 0),
+        child: _buildVariationsRow(context),
+      ) : const SizedBox(),
+      const SizedBox(height: Dimensions.marginSizeExtraSmall),
+
+
+
+      _buildOrderDetailsModelRow2(context),
+
+      // widget.orderDetailsModel.productDetails!.taxModel == 'exclude'?
+      // Text(
+      //   '(${getTranslated('tax', context)} ${PriceConverter.convertPrice(context,( (widget.orderDetailsModel.tax ?? 0) / (widget.orderDetailsModel.qty ?? 1)))})',
+      //   style: titilliumRegular.copyWith(color: Theme.of(context).hintColor, fontSize: Dimensions.fontSizeSmall),
+      // ) :
+      // Text(
+      //   '(${getTranslated('tax', context)} ${widget.orderDetailsModel.productDetails!.taxModel})',
+      //   style: titilliumRegular.copyWith(color: Theme.of(context).hintColor, fontSize: Dimensions.fontSizeSmall),
+      // ),
+
+      const SizedBox(height: Dimensions.marginSizeExtraSmall),
+
+      Text('${getTranslated('qty', context)}: ${widget.orderDetailsModel.qty}',
+        style: titilliumRegular.copyWith(color: Theme.of(context).textTheme.titleMedium?.color, fontSize: Dimensions.fontSizeSmall)
+      ),
+      const SizedBox(height: Dimensions.marginSizeExtraSmall),
+
+
+    ],
+    );
+  }
+
+  Row _buildOrderDetailsModelRow2(BuildContext context) {
+    return Row(children: [
+      Text(
+        PriceConverter.convertPrice(context, widget.orderDetailsModel.price),
+        style: titilliumSemiBold.copyWith(color: Theme.of(context).textTheme.bodyMedium?.color, fontSize: Dimensions.fontSizeDefault),
+        maxLines: 1,
+      ),
+      const SizedBox(width: Dimensions.paddingSizeSmall),
+    ]);
   }
 
   Container _buildOrderDetailsModelContainer(BuildContext context) {

@@ -51,12 +51,7 @@ class PaymentMethodBottomSheetWidget extends StatelessWidget {
           ),
           child: Column(
             children: [
-              Container(
-                  width: 35,
-                  height: 4,
-                  decoration: BoxDecoration(
-                      color: Theme.of(context).hintColor.withValues(alpha: .5),
-                      borderRadius: BorderRadius.circular(8))),
+              _buildContainer(context),
               const SizedBox(height: Dimensions.paddingSizeDefault),
               Row(children: [
                 Text(getTranslated('choose_payment_method', context) ?? '',
@@ -103,6 +98,15 @@ class PaymentMethodBottomSheetWidget extends StatelessWidget {
         );
       },
     );
+  }
+
+  Container _buildContainer(BuildContext context) {
+    return Container(
+    width: 35,
+    height: 4,
+    decoration: BoxDecoration(
+        color: Theme.of(context).hintColor.withValues(alpha: .5),
+        borderRadius: BorderRadius.circular(8)));
   }
 
   _PaymentOptionTile _buildPurchaseWalletPaymentOptionTile(BuildContext context, CheckoutController checkoutController) {

@@ -33,47 +33,51 @@ class AmountDueCard extends StatelessWidget {
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          children: [
-
-            Text(
-              title,
-              style: robotoBold.copyWith(
-                color: Theme.of(context).colorScheme.error,
-                fontSize: Dimensions.fontSizeLarge,
-              ),
-            ),
-            const SizedBox(height: Dimensions.paddingSizeSmall),
-
-
-            Text(
-              price,
-              style: robotoBold.copyWith(
-                fontSize: Dimensions.fontSizeOverLarge,
-                color: Theme.of(context).textTheme.bodyLarge?.color,
-              ),
-            ),
-            const SizedBox(height: Dimensions.paddingSizeSmall),
-
-
-            Text(
-              description,
-              textAlign: TextAlign.center,
-              style: titleRegular.copyWith(
-                color: Theme.of(context).textTheme.headlineLarge?.color,
-                fontSize: Dimensions.fontSizeDefault,
-              ),
-            ),
-            if(showButton!)
-            const SizedBox(height: Dimensions.paddingSizeExtraLarge),
-
-
-            if(showButton!)
-              _buildInkWell(context),
-
-          ],
+          children: _buildErrorChildren(context),
         ),
       ),
     );
+  }
+
+  List<Widget> _buildErrorChildren(BuildContext context) {
+    return [
+
+      Text(
+        title,
+        style: robotoBold.copyWith(
+          color: Theme.of(context).colorScheme.error,
+          fontSize: Dimensions.fontSizeLarge,
+        ),
+      ),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+
+
+      Text(
+        price,
+        style: robotoBold.copyWith(
+          fontSize: Dimensions.fontSizeOverLarge,
+          color: Theme.of(context).textTheme.bodyLarge?.color,
+        ),
+      ),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+
+
+      Text(
+        description,
+        textAlign: TextAlign.center,
+        style: titleRegular.copyWith(
+          color: Theme.of(context).textTheme.headlineLarge?.color,
+          fontSize: Dimensions.fontSizeDefault,
+        ),
+      ),
+      if(showButton!)
+      const SizedBox(height: Dimensions.paddingSizeExtraLarge),
+
+
+      if(showButton!)
+        _buildInkWell(context),
+
+    ];
   }
 
   InkWell _buildInkWell(BuildContext context) {

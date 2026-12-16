@@ -86,12 +86,7 @@ class _OrderWidgetState extends State<OrderWidget> {
 
 
     return InkWell(
-      onTap: () {
-        RouterHelper.getOrderDetailsScreenRoute(
-          action: RouteAction.push,
-          orderId: widget.orderModel!.id!,
-        );
-      },
+      onTap: () => _handleOrderModelTap(),
       child: Container(
         margin: const EdgeInsets.symmetric(
           horizontal: Dimensions.paddingSizeSmall,
@@ -156,6 +151,13 @@ class _OrderWidgetState extends State<OrderWidget> {
           ],
         ),
       ),
+    );
+  }
+
+  void _handleOrderModelTap() {
+    RouterHelper.getOrderDetailsScreenRoute(
+      action: RouteAction.push,
+      orderId: widget.orderModel!.id!,
     );
   }
 
