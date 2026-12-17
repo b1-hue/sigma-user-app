@@ -241,31 +241,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
       ),
       child: Column(
         children: [
-          const SizedBox(height: Dimensions.paddingSizeSmall),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-                horizontal: Dimensions.paddingSizeDefault),
-            child: _buildPaymentInfoRow(context),
-          ),
-          const SizedBox(height: Dimensions.paddingSizeSmall),
-          _buildPaymentDivider(context, padded: false),
-          const SizedBox(height: Dimensions.paddingSizeSmall),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-                horizontal: Dimensions.paddingSizeDefault),
-            child: _buildPaymentStatusTitleRow(context, orderProvider),
-          ),
-          const SizedBox(height: Dimensions.paddingSizeSmall),
-          _buildPaymentDivider(context),
-          const SizedBox(height: Dimensions.paddingSizeSmall),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-                horizontal: Dimensions.paddingSizeDefault),
-            child: _buildPaymentMethodRow(context, orderProvider),
-          ),
-          const SizedBox(height: Dimensions.paddingSizeSmall),
-          _buildPaymentDivider(context),
-          const SizedBox(height: Dimensions.paddingSizeSmall),
+          ..._buildPaymentSummaryChildren(context, orderProvider),
           if (firstLine.order?.offlinePayments != null) ...[
             const SizedBox(height: Dimensions.paddingSizeSmall),
             OfflinePaymentSection(orderProvider: orderProvider),
@@ -278,6 +254,37 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
         ],
       ),
     );
+  }
+
+  List<Widget> _buildPaymentSummaryChildren(
+      BuildContext context, OrderDetailsController orderProvider) {
+    return [
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+      Padding(
+        padding: const EdgeInsets.symmetric(
+            horizontal: Dimensions.paddingSizeDefault),
+        child: _buildPaymentInfoRow(context),
+      ),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+      _buildPaymentDivider(context, padded: false),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+      Padding(
+        padding: const EdgeInsets.symmetric(
+            horizontal: Dimensions.paddingSizeDefault),
+        child: _buildPaymentStatusTitleRow(context, orderProvider),
+      ),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+      _buildPaymentDivider(context),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+      Padding(
+        padding: const EdgeInsets.symmetric(
+            horizontal: Dimensions.paddingSizeDefault),
+        child: _buildPaymentMethodRow(context, orderProvider),
+      ),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+      _buildPaymentDivider(context),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+    ];
   }
 
   List<Widget> _buildShippingAndItemsSections(

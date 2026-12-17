@@ -246,88 +246,103 @@ class OrderDetailsController with ChangeNotifier {
     var selectedFolderType = AndroidFolderType.download;
     final subFolderPathCtrl = TextEditingController();
 
-
-    List<String> fileTypes = [ '.txt', '.jpg', '.jpeg', '.png', '.gif', '.bmp', '.webp', '.mp3', '.wav', '.ogg', '.m4a', '.aac',
-      '.mp4', '.avi', '.mkv', '.webm', '.3gp', '.pdf', '.doc'];
-
-
-    if(isIos){
-     HttpClientResponse apiResponse = await orderDetailsServiceInterface.productDownload(url);
-     if (apiResponse.statusCode == 200) {
-
-       List<int> downloadData = [];
-       Directory downloadDirectory;
-
-       if (Platform.isIOS) {
-         downloadDirectory = await getApplicationDocumentsDirectory();
-       } else {
-         downloadDirectory = Directory('/storage/emulated/0/Download');
-         if (!await downloadDirectory.exists()) downloadDirectory = (await getExternalStorageDirectory())!;
-       }
-
-       String filePathName = "${downloadDirectory.path}/$fileName";
-       File savedFile = File(filePathName);
-       bool fileExists = await savedFile.exists();
-
-       if (fileExists) {
-         ScaffoldMessenger.of(Get.context!).showSnackBar(const SnackBar(content: Text("File already downloaded")));
-       } else {
-         apiResponse.listen((d) => downloadData.addAll(d), onDone: () {
-           savedFile.writeAsBytes(downloadData);
-         });
-         showCustomSnackBarWidget(getTranslated('product_downloaded_successfully', Get.context!), Get.context!, snackBarType: SnackBarType.success);
-       }
-       _isDownloaodLoading = false;
-       await OpenFile.open(filePathName);
-       Navigator.of(Get.context!).pop();
-
-     } else {
-       _isDownloaodLoading = false;
-       showCustomSnackBarWidget(getTranslated('product_download_failed', Get.context!), Get.context!, snackBarType: SnackBarType.warning);
-       Navigator.of(Get.context!).pop();
-     }
-   } else {
-     String? task;
-     Directory downloadDirectory = Directory('/storage/emulated/0/Download');
-     String filePathName = "${downloadDirectory.path}/$fileName";
-     File savedFile = File(filePathName);
-     bool fileExists = await savedFile.exists();
-
-
-     if(fileExists) {
-       showCustomSnackBarWidget(getTranslated('file_already_downloaded', Get.context!), Get.context!, snackBarType: SnackBarType.warning);
-     } else{
-       task  = await FlutterDownloader.enqueue(
-         url: url,
-         savedDir: downloadDirectory.path,
-         fileName: fileName,
-         showNotification: true,
-         saveInPublicStorage: true,
-         openFileFromNotification: true,
-       );
-
-       if(task != null) {
-         showCustomSnackBarWidget(getTranslated('product_downloaded_successfully', Get.context!), Get.context!, snackBarType: SnackBarType.success);
-
-         if(!fileTypes.contains(getFileExtension(fileName))){
-           await openFileManager(
-             androidConfig: AndroidConfig(
-               folderType: selectedFolderType,
-             ),
-             iosConfig: IosConfig(
-               folderPath: subFolderPathCtrl.text.trim(),
-             ),
-           );
-         }
-       } else{
-         showCustomSnackBarWidget(getTranslated('product_download_failed', Get.context!), Get.context!, snackBarType: SnackBarType.error);
-       }
-     }
-     _isDownloaodLoading = false;
-   }
-
+    try {
+      if (isIos) {
+        await _downloadForIos(url, fileName);
+      } else {
+        await _downloadForAndroid(url, fileName, subFolderPathCtrl, selectedFolderType);
+      }
+    } finally {
+      subFolderPathCtrl.dispose();
+    }
 
     notifyListeners();
+  }
+
+  static const List<String> _downloadFileTypes = [ '.txt', '.jpg', '.jpeg', '.png', '.gif', '.bmp', '.webp', '.mp3', '.wav', '.ogg', '.m4a', '.aac',
+    '.mp4', '.avi', '.mkv', '.webm', '.3gp', '.pdf', '.doc'];
+
+  Future<void> _downloadForIos(String url, String fileName) async {
+    HttpClientResponse apiResponse = await orderDetailsServiceInterface.productDownload(url);
+    if (apiResponse.statusCode == 200) {
+      Directory downloadDirectory = await _resolveDownloadDirectory();
+      String filePathName = "${downloadDirectory.path}/$fileName";
+      File savedFile = File(filePathName);
+      bool fileExists = await savedFile.exists();
+
+      if (fileExists) {
+        ScaffoldMessenger.of(Get.context!).showSnackBar(const SnackBar(content: Text("File already downloaded")));
+      } else {
+        List<int> downloadData = [];
+        apiResponse.listen((d) => downloadData.addAll(d), onDone: () {
+          savedFile.writeAsBytes(downloadData);
+        });
+        _showDownloadSnackBar('product_downloaded_successfully', SnackBarType.success);
+      }
+      _isDownloaodLoading = false;
+      await OpenFile.open(filePathName);
+      Navigator.of(Get.context!).pop();
+    } else {
+      _isDownloaodLoading = false;
+      _showDownloadSnackBar('product_download_failed', SnackBarType.warning);
+      Navigator.of(Get.context!).pop();
+    }
+  }
+
+  Future<Directory> _resolveDownloadDirectory() async {
+    if (Platform.isIOS) {
+      return await getApplicationDocumentsDirectory();
+    }
+    Directory downloadDirectory = Directory('/storage/emulated/0/Download');
+    if (!await downloadDirectory.exists()) {
+      downloadDirectory = (await getExternalStorageDirectory())!;
+    }
+    return downloadDirectory;
+  }
+
+  Future<void> _downloadForAndroid(String url, String fileName, TextEditingController subFolderPathCtrl, AndroidFolderType selectedFolderType) async {
+    Directory downloadDirectory = Directory('/storage/emulated/0/Download');
+    String filePathName = "${downloadDirectory.path}/$fileName";
+    File savedFile = File(filePathName);
+    bool fileExists = await savedFile.exists();
+
+    if (fileExists) {
+      _showDownloadSnackBar('file_already_downloaded', SnackBarType.warning);
+    } else {
+      String? task;
+      task = await FlutterDownloader.enqueue(
+        url: url,
+        savedDir: downloadDirectory.path,
+        fileName: fileName,
+        showNotification: true,
+        saveInPublicStorage: true,
+        openFileFromNotification: true,
+      );
+      if (task != null) {
+        _showDownloadSnackBar('product_downloaded_successfully', SnackBarType.success);
+        if (!_downloadFileTypes.contains(getFileExtension(fileName))) {
+          await _openDownloadFileManager(subFolderPathCtrl, selectedFolderType);
+        }
+      } else {
+        _showDownloadSnackBar('product_download_failed', SnackBarType.error);
+      }
+    }
+    _isDownloaodLoading = false;
+  }
+
+  Future<void> _openDownloadFileManager(TextEditingController subFolderPathCtrl, AndroidFolderType selectedFolderType) async {
+    await openFileManager(
+      androidConfig: AndroidConfig(
+        folderType: selectedFolderType,
+      ),
+      iosConfig: IosConfig(
+        folderPath: subFolderPathCtrl.text.trim(),
+      ),
+    );
+  }
+
+  void _showDownloadSnackBar(String key, SnackBarType type) {
+    showCustomSnackBarWidget(getTranslated(key, Get.context!), Get.context!, snackBarType: type);
   }
 
   String getFileExtension(String fileName) {
@@ -422,7 +437,9 @@ class OrderDetailsController with ChangeNotifier {
     final methods = offlinePaymentModel?.offlineMethods;
     if (methods == null || index < 0 || index >= methods.length ||
         (methods[index].paymentChannel != 'wallet' &&
-         methods[index].paymentChannel != 'instapay')) return;
+         methods[index].paymentChannel != 'instapay')) {
+      return;
+    }
     keyList = [];
     inputFieldControllerList = [];
     offlineMethodSelectedIndex = index;
