@@ -84,78 +84,76 @@ class _AddNewAddressScreenState extends State<AddNewAddressScreen> {
   @override
   void initState() {
     super.initState();
-
     // Billing addresses are not part of this checkout. Every saved address is
     // a delivery address, so users never need to choose a second type here.
-
     Provider.of<AuthController>(context, listen: false)
         .setCountryCode(_egyptDialCode, notify: false);
     _countryCodeController.text = _egyptCountryName;
-    final type = widget.address?.addressType?.toLowerCase();
-    _addressType = switch (type) {
+    _addressType = _resolveAddressType(widget.address?.addressType);
+    _isBilling = !widget.fromCheckout &&
+        (widget.address?.isBilling ?? widget.isBilling ?? false);
+    _loadAddressReferenceData();
+    if (widget.isEnableUpdate && widget.address != null) {
+      _initializeUpdateAddress();
+    } else {
+      _initializeNewAddressDefaults();
+    }
+  }
+
+  String _resolveAddressType(String? type) {
+    return switch (type?.toLowerCase()) {
       'office' || 'workplace' => 'office',
       'permanent' || 'others' => 'permanent',
       _ => 'home',
     };
-    _isBilling = !widget.fromCheckout && (widget.address?.isBilling ?? widget.isBilling ?? false);
-    Provider.of<AddressController>(context, listen: false)
-        .getShippingGovernorates();
-    Provider.of<AddressController>(context, listen: false)
-        .getRestrictedDeliveryCountryList();
-    Provider.of<AddressController>(context, listen: false)
-        .getRestrictedDeliveryZipList();
+  }
 
-    if (widget.isEnableUpdate && widget.address != null) {
-      Provider.of<LocationController>(context, listen: false)
-          .locationController
-          .text = widget.address!.address ?? '';
-      _contactPersonNameController.text =
-          '${widget.address?.contactPersonName}';
-      _countryCodeController.text = _egyptCountryName;
-      _contactPersonEmailController.text = '${widget.address?.email}';
-      // _contactPersonNumberController.text = '${widget.address?.phone}';
-      _cityController.text = '${widget.address?.city}';
-      final savedGovernorate = widget.address?.state ?? _cityController.text;
-      if (EgyptLocationHelper.governorates.contains(savedGovernorate)) {
-        _selectedGovernorate = savedGovernorate;
-      }
-      _zipCodeController.text = widget.address?.zip ?? '';
-      _districtController.text =
-          widget.address?.district ?? '';
-      _streetController.text = widget.address?.street ?? '';
-      _landmarkController.text = widget.address?.landmark ?? '';
-      _areaController.text = widget.address?.area ?? '';
-      _detailControllers['building_number']!.text =
-          widget.address?.buildingNumber ?? '';
-      _detailControllers['floor']!.text = widget.address?.floor ?? '';
-      _detailControllers['unit_number']!.text =
-          widget.address?.unitNumber ?? '';
-      _detailControllers['company_details']!.text =
-          widget.address?.companyDetails ?? '';
-      String countryCode = _egyptDialCode;
-      Provider.of<AuthController>(context, listen: false)
-          .setCountryCode(countryCode, notify: false);
-      String phoneNumberOnly = EgyptPhoneHelper.normalizeLocal(widget.address?.phone ?? '');
-      _contactPersonNumberController.text = phoneNumberOnly;
-    } else {
-      if (Provider.of<ProfileController>(context, listen: false)
-              .userInfoModel !=
-          null) {
-        _contactPersonNameController.text =
-            '${Provider.of<ProfileController>(context, listen: false).userInfoModel!.fName ?? ''}'
-            ' ${Provider.of<ProfileController>(context, listen: false).userInfoModel!.lName ?? ''}';
+  void _loadAddressReferenceData() {
+    final controller = Provider.of<AddressController>(context, listen: false);
+    controller.getShippingGovernorates();
+    controller.getRestrictedDeliveryCountryList();
+    controller.getRestrictedDeliveryZipList();
+  }
 
-        String countryCode = _egyptDialCode;
-        Provider.of<AuthController>(context, listen: false)
-            .setCountryCode(countryCode);
-        String phoneNumberOnly = EgyptPhoneHelper.normalizeLocal(
-            Provider.of<ProfileController>(context, listen: false)
-                    .userInfoModel!
-                    .phone ??
-                '');
-        _contactPersonNumberController.text = phoneNumberOnly;
-      }
+  void _initializeUpdateAddress() {
+    final address = widget.address!;
+    Provider.of<LocationController>(context, listen: false)
+        .locationController
+        .text = address.address ?? '';
+    _contactPersonNameController.text = '${address.contactPersonName}';
+    _countryCodeController.text = _egyptCountryName;
+    _contactPersonEmailController.text = '${address.email}';
+    _cityController.text = '${address.city}';
+    final savedGovernorate = address.state ?? _cityController.text;
+    if (EgyptLocationHelper.governorates.contains(savedGovernorate)) {
+      _selectedGovernorate = savedGovernorate;
     }
+    _zipCodeController.text = address.zip ?? '';
+    _districtController.text = address.district ?? '';
+    _streetController.text = address.street ?? '';
+    _landmarkController.text = address.landmark ?? '';
+    _areaController.text = address.area ?? '';
+    _detailControllers['building_number']!.text =
+        address.buildingNumber ?? '';
+    _detailControllers['floor']!.text = address.floor ?? '';
+    _detailControllers['unit_number']!.text = address.unitNumber ?? '';
+    _detailControllers['company_details']!.text =
+        address.companyDetails ?? '';
+    Provider.of<AuthController>(context, listen: false)
+        .setCountryCode(_egyptDialCode, notify: false);
+    _contactPersonNumberController.text =
+        EgyptPhoneHelper.normalizeLocal(address.phone ?? '');
+  }
+
+  void _initializeNewAddressDefaults() {
+    final profile = Provider.of<ProfileController>(context, listen: false);
+    if (profile.userInfoModel == null) return;
+    _contactPersonNameController.text =
+        '${profile.userInfoModel!.fName ?? ''} ${profile.userInfoModel!.lName ?? ''}';
+    Provider.of<AuthController>(context, listen: false)
+        .setCountryCode(_egyptDialCode);
+    _contactPersonNumberController.text =
+        EgyptPhoneHelper.normalizeLocal(profile.userInfoModel!.phone ?? '');
   }
 
   @override

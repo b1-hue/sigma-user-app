@@ -679,118 +679,79 @@ class CheckoutScreenState extends State<CheckoutScreen> {
     required double payableAmount,
     required double availableBalance,
   }) async {
-    String tr(String key, BuildContext context) =>
-        getTranslated(key, context) ?? key;
-    String money(double amount, BuildContext context) =>
-        '${PriceConverter.convertPriceWithoutSymbol(context, amount)} ${tr('egp_short', context)}';
-
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) {
-        final theme = Theme.of(dialogContext);
-        Widget amountRow(String label, double amount,
-                {bool highlighted = false}) =>
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 9),
-              child: Row(children: [
-                Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
-                const SizedBox(width: 12),
-                Text(
-                  money(amount, dialogContext),
-                  textDirection: TextDirection.ltr,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: highlighted ? theme.primaryColor : null,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ]),
-            );
+      builder: (_) => _PurchaseBalanceShortfallDialog(
+        payableAmount: payableAmount,
+        availableBalance: availableBalance,
+      ),
+    );
+  }
+}
 
-        return Dialog(
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-          insetPadding:
-              const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(22),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(children: [
-                    _buildAccountBalanceWalletOutlinedContainer(theme),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        tr('purchase_balance_shortfall_title', dialogContext),
-                        style: theme.textTheme.titleLarge
-                            ?.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ]),
-                  const SizedBox(height: 18),
-                  Container(
-                    width: double.infinity,
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: theme.primaryColor.withValues(alpha: .06),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Column(children: [
-                      amountRow(tr('amount_due', dialogContext), payableAmount),
-                      amountRow(tr('purchase_balance_available', dialogContext),
-                          availableBalance),
-                      Divider(color: theme.dividerColor),
-                      amountRow(
-                        tr('purchase_balance_shortfall_amount', dialogContext),
-                        payableAmount > availableBalance
-                            ? payableAmount - availableBalance
-                            : 0.0,
-                        highlighted: true,
-                      ),
-                    ]),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    tr('purchase_balance_shortfall_message', dialogContext),
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: 22),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: () {
-                        Navigator.pop(dialogContext);
-                        RouterHelper.getWalletRoute(
-                            action: RouteAction.push, isBackButtonExist: true);
-                      },
-                      icon: const Icon(Icons.add_card_rounded),
-                      label: Text(
-                          tr('purchase_balance_deposit_now', dialogContext)),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.pop(dialogContext),
-                      child: Text(
-                          tr('choose_another_payment_method', dialogContext)),
-                    ),
-                  ),
-                ],
+String _shortfallText(String key, BuildContext context) =>
+    getTranslated(key, context) ?? key;
+
+String _shortfallMoney(double amount, BuildContext context) =>
+    '${PriceConverter.convertPriceWithoutSymbol(context, amount)} '
+    '${_shortfallText('egp_short', context)}';
+
+class _PurchaseBalanceShortfallDialog extends StatelessWidget {
+  const _PurchaseBalanceShortfallDialog({
+    required this.payableAmount,
+    required this.availableBalance,
+  });
+
+  final double payableAmount;
+  final double availableBalance;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildHeader(context, theme),
+              const SizedBox(height: 18),
+              _buildAmountsCard(context, theme),
+              const SizedBox(height: 16),
+              Text(
+                _shortfallText('purchase_balance_shortfall_message', context),
+                style: theme.textTheme.bodyMedium,
               ),
-            ),
+              const SizedBox(height: 22),
+              _buildDepositButton(context),
+              const SizedBox(height: 8),
+              _buildAnotherMethodButton(context),
+            ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 
-  Container _buildAccountBalanceWalletOutlinedContainer(ThemeData theme) {
+  Widget _buildHeader(BuildContext context, ThemeData theme) {
+    return Row(children: [
+      _buildWalletIcon(theme),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Text(
+          _shortfallText('purchase_balance_shortfall_title', context),
+          style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+        ),
+      ),
+    ]);
+  }
+
+  Container _buildWalletIcon(ThemeData theme) {
     return Container(
       width: 46,
       height: 46,
@@ -798,8 +759,77 @@ class CheckoutScreenState extends State<CheckoutScreen> {
         color: theme.primaryColor.withValues(alpha: .10),
         borderRadius: BorderRadius.circular(14),
       ),
-      child: Icon(Icons.account_balance_wallet_outlined,
-          color: theme.primaryColor),
+      child:
+          Icon(Icons.account_balance_wallet_outlined, color: theme.primaryColor),
+    );
+  }
+
+  Widget _buildAmountsCard(BuildContext context, ThemeData theme) {
+    final shortfall =
+        payableAmount > availableBalance ? payableAmount - availableBalance : 0.0;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: theme.primaryColor.withValues(alpha: .06),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(children: [
+        _buildAmountRow(context, theme,
+            _shortfallText('amount_due', context), payableAmount),
+        _buildAmountRow(context, theme,
+            _shortfallText('purchase_balance_available', context),
+            availableBalance),
+        Divider(color: theme.dividerColor),
+        _buildAmountRow(context, theme,
+            _shortfallText('purchase_balance_shortfall_amount', context),
+            shortfall,
+            highlighted: true),
+      ]),
+    );
+  }
+
+  Widget _buildAmountRow(BuildContext context, ThemeData theme, String label,
+      double amount, {bool highlighted = false}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 9),
+      child: Row(children: [
+        Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
+        const SizedBox(width: 12),
+        Text(
+          _shortfallMoney(amount, context),
+          textDirection: TextDirection.ltr,
+          style: theme.textTheme.titleSmall?.copyWith(
+            color: highlighted ? theme.primaryColor : null,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Widget _buildDepositButton(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: FilledButton.icon(
+        onPressed: () {
+          Navigator.pop(context);
+          RouterHelper.getWalletRoute(
+              action: RouteAction.push, isBackButtonExist: true);
+        },
+        icon: const Icon(Icons.add_card_rounded),
+        label: Text(_shortfallText('purchase_balance_deposit_now', context)),
+      ),
+    );
+  }
+
+  Widget _buildAnotherMethodButton(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(_shortfallText('choose_another_payment_method', context)),
+      ),
     );
   }
 }
