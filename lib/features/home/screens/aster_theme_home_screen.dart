@@ -53,65 +53,61 @@ class AsterThemeHomeScreen extends StatefulWidget {
   State<AsterThemeHomeScreen> createState() => _AsterThemeHomeScreenState();
 
   static Future<void> loadData(bool reload) async {
-    final categoryController = Provider.of<CategoryController>(Get.context!, listen: false);
-    final bannerController = Provider.of<BannerController>(Get.context!, listen: false);
-    final productController = Provider.of<ProductController>(Get.context!, listen: false);
-    final brandController = Provider.of<BrandController>(Get.context!, listen: false);
-    final featuredDealController = Provider.of<FeaturedDealController>(Get.context!, listen: false);
-    final notificationController = Provider.of<NotificationController>(Get.context!, listen: false);
-    final cartController = Provider.of<CartController>(Get.context!, listen: false);
-    final profileController = Provider.of<ProfileController>(Get.context!, listen: false);
-    final orderController = Provider.of<OrderController>(Get.context!, listen: false);
-    final splashController = Provider.of<SplashController>(Get.context!, listen: false);
+    final context = Get.context!;
+    _loadHomeContent(context, reload);
+    _loadNotification(context, reload);
+    _loadSignedInAccount(context, reload);
+  }
 
-    splashController.initConfig(Get.context!, null, null);
+  static void _loadHomeContent(BuildContext context, bool reload) {
+    final splashController = Provider.of<SplashController>(context, listen: false);
+    final cartController = Provider.of<CartController>(context, listen: false);
+    final bannerController = Provider.of<BannerController>(context, listen: false);
+    final categoryController = Provider.of<CategoryController>(context, listen: false);
+    final productController = Provider.of<ProductController>(context, listen: false);
+    final brandController = Provider.of<BrandController>(context, listen: false);
+    final featuredDealController = Provider.of<FeaturedDealController>(context, listen: false);
 
-    cartController.getCartData(Get.context!);
-
+    splashController.initConfig(context, null, null);
+    cartController.getCartData(context);
     bannerController.getBannerList();
-
     categoryController.getCategoryList(reload);
-
     productController.getHomeCategoryProductList(reload);
-
-
     brandController.getBrandList(offset: 1, isUpdate: reload);
-
     productController.getLatestProductList(1, isUpdate: false);
     productController.getSelectedProductModel(1, isUpdate: false);
-
-
     productController.getFeaturedProductModel(1, isUpdate: reload);
-
     featuredDealController.getFeaturedDealList();
-
     // productController.getLProductList('1', reload: reload);
-
     productController.getRecommendedProduct();
-
     productController.findWhatYouNeed();
-
     productController.getJustForYouProduct(1, isUpdate: reload);
-
     productController.getClearanceAllProductList(1, isUpdate: reload);
+  }
 
-    if(notificationController.notificationModel == null ||
-        (notificationController.notificationModel != null
-            && notificationController.notificationModel!.notification!.isEmpty)
-        || reload) {
+  static void _loadNotification(BuildContext context, bool reload) {
+    final notificationController = Provider.of<NotificationController>(context, listen: false);
+    if (notificationController.notificationModel == null ||
+        (notificationController.notificationModel != null &&
+            notificationController.notificationModel!.notification!.isEmpty) ||
+        reload) {
       notificationController.getNotificationList(1);
     }
+  }
 
-    if(Provider.of<AuthController>(Get.context!, listen: false).isLoggedIn()){
-      if(profileController.userInfoModel == null) {
-        profileController.getUserInfo(Get.context!);
-      }
-
-
-
-      if(orderController.orderModel == null || (orderController.orderModel != null && orderController.orderModel!.orders!.isEmpty) || reload) {
-        orderController.getOrderList(1,'delivered', type: 'reorder' );
-      }
+  static void _loadSignedInAccount(BuildContext context, bool reload) {
+    final authController = Provider.of<AuthController>(context, listen: false);
+    final profileController = Provider.of<ProfileController>(context, listen: false);
+    final orderController = Provider.of<OrderController>(context, listen: false);
+    if (!authController.isLoggedIn()) return;
+    if (profileController.userInfoModel == null) {
+      profileController.getUserInfo(context);
+    }
+    if (orderController.orderModel == null ||
+        (orderController.orderModel != null &&
+            orderController.orderModel!.orders!.isEmpty) ||
+        reload) {
+      orderController.getOrderList(1, 'delivered', type: 'reorder');
     }
   }
 }
@@ -128,96 +124,60 @@ class _AsterThemeHomeScreenState extends State<AsterThemeHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-
     return Scaffold(resizeToAvoidBottomInset: false,
       body: SafeArea(child: RefreshIndicator(
-          onRefresh: () async {
-            await AsterThemeHomeScreen.loadData(true);
-          },
+        onRefresh: () async {
+          await AsterThemeHomeScreen.loadData(true);
+        },
         child: CustomScrollView(controller: _scrollController, slivers: [
-          _buildLogoWithNameImageSliverAppBar(context),
-
-          SliverToBoxAdapter(child: Provider.of<SplashController>(context, listen: false).configModel!.announcement!.status == '1'?
-          _buildAnnouncementWidgetConsumer() : const SizedBox()),
-
-          // Search Button
-          _buildSearchHomePageWidgetSliverPersistentHeader(),
-
-
-          SliverToBoxAdapter(child: const BannersWidget()),
-          // SliverToBoxAdapter(child: SizedBox(height: Dimensions.paddingSizeDefault)),
-
-          SliverToBoxAdapter(child: const CategoryListWidget(isHomePage: true)),
-          SliverToBoxAdapter(child: SizedBox(height: Dimensions.paddingSizeDefault)),
-
-          _buildFlashDealSliverToBoxAdapter(),
-
-
-          _buildFindWhatYouNeedSliverToBoxAdapter(),
-
-
-
-
-          _buildOrderAgainViewSliverToBoxAdapter(context),
-          SliverToBoxAdapter(child: SizedBox(height: Dimensions.paddingSizeDefault)),
-
-
-            _buildFeaturedDealsSliverToBoxAdapter(),
-
-
-            SliverToBoxAdapter(
-              child: const ClearanceListWidget(),
-            ),
-            SliverToBoxAdapter(child: SizedBox(height: Dimensions.paddingSizeDefault)),
-
-
-            SliverToBoxAdapter(
-              child: const FooterBannerSliderWidget(),
-            ),
-            SliverToBoxAdapter(child: SizedBox(height: Dimensions.paddingSizeDefault)),
-
-
-            SliverToBoxAdapter(
-              child: const FeaturedProductWidget(),
-            ),
-            SliverToBoxAdapter(child: SizedBox(height: Dimensions.paddingSizeDefault)),
-
-
-            _buildSingleBannersWidgetSliverToBoxAdapter(),
-            SliverToBoxAdapter(child: SizedBox(height: Dimensions.paddingSizeDefault)),
-
-
-          _buildRecommendedProductWidgetSliverToBoxAdapter(),
-
-
-          SliverToBoxAdapter(
-            child: const LatestProductListWidget()
-          ),
-          SliverToBoxAdapter(child: const SizedBox(height: Dimensions.paddingSizeDefault)),
-
-
-          _buildSingleBannersWidgetSliverToBoxAdapter2(),
-          SliverToBoxAdapter(child: const SizedBox(height: Dimensions.paddingSizeDefault)),
-
-
-          _buildJustForYouSliverToBoxAdapter(),
-          SliverToBoxAdapter(child: const SizedBox(height: Dimensions.paddingSizeDefault)),
-
-
-          const HomeCategoryProductWidget(isHomePage: true),
-          SliverToBoxAdapter(child: const SizedBox(height: Dimensions.paddingSizeDefault)),
-
-
-          _buildSingleBannersWidgetSliverToBoxAdapter3(),
-
-          _buildProductPopupFilterWidgetSliverPersistentHeader(context),
-
-          HomeProductListWidget(scrollController: _scrollController),
-
+          ..._buildTopSlivers(context),
+          ..._buildCatalogSlivers(context),
         ]),
-        ),
-      ),
+      )),
     );
+  }
+
+  List<Widget> _buildTopSlivers(BuildContext context) {
+    return [
+      _buildLogoWithNameImageSliverAppBar(context),
+      SliverToBoxAdapter(child: Provider.of<SplashController>(context, listen: false).configModel!.announcement!.status == '1'?
+      _buildAnnouncementWidgetConsumer() : const SizedBox()),
+      // Search Button
+      _buildSearchHomePageWidgetSliverPersistentHeader(),
+      SliverToBoxAdapter(child: const BannersWidget()),
+      SliverToBoxAdapter(child: const CategoryListWidget(isHomePage: true)),
+      SliverToBoxAdapter(child: SizedBox(height: Dimensions.paddingSizeDefault)),
+      _buildFlashDealSliverToBoxAdapter(),
+      _buildFindWhatYouNeedSliverToBoxAdapter(),
+      _buildOrderAgainViewSliverToBoxAdapter(context),
+      SliverToBoxAdapter(child: SizedBox(height: Dimensions.paddingSizeDefault)),
+      _buildFeaturedDealsSliverToBoxAdapter(),
+      SliverToBoxAdapter(child: const ClearanceListWidget()),
+      SliverToBoxAdapter(child: SizedBox(height: Dimensions.paddingSizeDefault)),
+      SliverToBoxAdapter(child: const FooterBannerSliderWidget()),
+      SliverToBoxAdapter(child: SizedBox(height: Dimensions.paddingSizeDefault)),
+      SliverToBoxAdapter(child: const FeaturedProductWidget()),
+      SliverToBoxAdapter(child: SizedBox(height: Dimensions.paddingSizeDefault)),
+      _buildSingleBannersWidgetSliverToBoxAdapter(),
+      SliverToBoxAdapter(child: SizedBox(height: Dimensions.paddingSizeDefault)),
+    ];
+  }
+
+  List<Widget> _buildCatalogSlivers(BuildContext context) {
+    return [
+      _buildRecommendedProductWidgetSliverToBoxAdapter(),
+      SliverToBoxAdapter(child: const LatestProductListWidget()),
+      SliverToBoxAdapter(child: const SizedBox(height: Dimensions.paddingSizeDefault)),
+      _buildSingleBannersWidgetSliverToBoxAdapter2(),
+      SliverToBoxAdapter(child: const SizedBox(height: Dimensions.paddingSizeDefault)),
+      _buildJustForYouSliverToBoxAdapter(),
+      SliverToBoxAdapter(child: const SizedBox(height: Dimensions.paddingSizeDefault)),
+      const HomeCategoryProductWidget(isHomePage: true),
+      SliverToBoxAdapter(child: const SizedBox(height: Dimensions.paddingSizeDefault)),
+      _buildSingleBannersWidgetSliverToBoxAdapter3(),
+      _buildProductPopupFilterWidgetSliverPersistentHeader(context),
+      HomeProductListWidget(scrollController: _scrollController),
+    ];
   }
 
   SliverAppBar _buildLogoWithNameImageSliverAppBar(BuildContext context) {

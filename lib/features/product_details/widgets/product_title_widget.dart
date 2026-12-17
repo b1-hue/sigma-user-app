@@ -34,116 +34,113 @@ class ProductTitleWidget extends StatelessWidget {
             ),
             child: Consumer<ProductDetailsController>(
               builder: (context, details, child) {
-                return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildText(),
-                      const SizedBox(height: 10),
-                      _StockPill(product: productModel!),
-                      const SizedBox(height: 14),
-
-                      // Price block: current price large, old price beside it,
-                      // on a light blue band.
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 12),
-                        decoration: BoxDecoration(
-                          color: SigmaCare.primaryLight,
-                          borderRadius:
-                              BorderRadius.circular(SigmaCare.radiusCard),
-                        ),
-                        child: Wrap(
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 10,
-                          runSpacing: 4,
-                          children: [
-                            CustomDirectionalityWidget(
-                              child: Text(
-                                '${startingPrice != null ? PriceConverter.convertPrice(
-                                    context,
-                                    startingPrice,
-                                    discount: (productModel?.clearanceSale
-                                                    ?.discountAmount ??
-                                                0) >
-                                            0
-                                        ? productModel
-                                            ?.clearanceSale?.discountAmount
-                                        : productModel?.discount,
-                                    discountType: (productModel?.clearanceSale
-                                                    ?.discountAmount ??
-                                                0) >
-                                            0
-                                        ? productModel
-                                            ?.clearanceSale?.discountType
-                                        : productModel?.discountType,
-                                  ) : ''}'
-                                '${endingPrice != null ? ' - ${PriceConverter.convertPrice(
-                                    context,
-                                    endingPrice,
-                                    discount: (productModel?.clearanceSale
-                                                    ?.discountAmount ??
-                                                0) >
-                                            0
-                                        ? productModel
-                                            ?.clearanceSale?.discountAmount
-                                        : productModel?.discount,
-                                    discountType: (productModel?.clearanceSale
-                                                    ?.discountAmount ??
-                                                0) >
-                                            0
-                                        ? productModel
-                                            ?.clearanceSale?.discountType
-                                        : productModel?.discountType,
-                                  )}' : ''}',
-                                style: titilliumBold.copyWith(
-                                  color: SigmaCare.primary,
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.w700,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures()
-                                  ],
-                                ),
-                              ),
-                            ),
-                            if ((productModel!.discount != null &&
-                                    productModel!.discount! > 0) ||
-                                (productModel!.clearanceSale != null &&
-                                    productModel!
-                                            .clearanceSale!.discountAmount! >
-                                        0)) ...[
-                              _buildStartingPriceCustomDirectionalityWidget(context, startingPrice, endingPrice),
-                            ],
-                          ]),
-                      ),
-                      const SizedBox(height: 12),
-
-                      if ((details.orderCount ?? 0) > 0 ||
-                          (details.wishCount ?? 0) > 0)
-                        _buildOrdersPadding(details, context),
-
-                      if (_isVariationAvailable()) ..._buildAvailableChildren(context),
-
-                      /// Available color
-                      productModel!.colors != null &&
-                              productModel!.colors!.isNotEmpty
-                          ? _buildColorRow(context)
-                          : const SizedBox(),
-
-                      productModel!.colors != null &&
-                              productModel!.colors!.isNotEmpty
-                          ? const SizedBox(height: Dimensions.paddingSizeSmall)
-                          : const SizedBox(),
-
-                      productModel!.choiceOptions != null &&
-                              productModel!.choiceOptions!.isNotEmpty
-                          ? _buildListView2()
-                          : const SizedBox(),
-                    ]);
+                return _buildDetailsContent(
+                    context, details, startingPrice, endingPrice);
               },
             ),
           )
         : const SizedBox();
+  }
+
+  Widget _buildDetailsContent(
+      BuildContext context,
+      ProductDetailsController details,
+      double? startingPrice,
+      double? endingPrice) {
+    return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildText(),
+          const SizedBox(height: 10),
+          _StockPill(product: productModel!),
+          const SizedBox(height: 14),
+
+          // Price block: current price large, old price beside it,
+          // on a light blue band.
+          _buildPriceBand(context, startingPrice, endingPrice),
+          const SizedBox(height: 12),
+
+          if ((details.orderCount ?? 0) > 0 ||
+              (details.wishCount ?? 0) > 0)
+            _buildOrdersPadding(details, context),
+
+          if (_isVariationAvailable()) ..._buildAvailableChildren(context),
+
+          /// Available color
+          productModel!.colors != null &&
+                  productModel!.colors!.isNotEmpty
+              ? _buildColorRow(context)
+              : const SizedBox(),
+
+          productModel!.colors != null &&
+                  productModel!.colors!.isNotEmpty
+              ? const SizedBox(height: Dimensions.paddingSizeSmall)
+              : const SizedBox(),
+
+          productModel!.choiceOptions != null &&
+                  productModel!.choiceOptions!.isNotEmpty
+              ? _buildListView2()
+              : const SizedBox(),
+        ]);
+  }
+
+  Container _buildPriceBand(
+      BuildContext context, double? startingPrice, double? endingPrice) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: SigmaCare.primaryLight,
+        borderRadius: BorderRadius.circular(SigmaCare.radiusCard),
+      ),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 10,
+        runSpacing: 4,
+        children: [
+          CustomDirectionalityWidget(
+            child: Text(
+              _priceRangeText(context, startingPrice, endingPrice),
+              style: titilliumBold.copyWith(
+                color: SigmaCare.primary,
+                fontSize: 24,
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+          if ((productModel!.discount != null &&
+                  productModel!.discount! > 0) ||
+              (productModel!.clearanceSale != null &&
+                  productModel!.clearanceSale!.discountAmount! > 0))
+            _buildStartingPriceCustomDirectionalityWidget(
+                context, startingPrice, endingPrice),
+        ],
+      ),
+    );
+  }
+
+  String _priceRangeText(
+      BuildContext context, double? startingPrice, double? endingPrice) {
+    final discount = (productModel?.clearanceSale?.discountAmount ?? 0) > 0
+        ? productModel?.clearanceSale?.discountAmount
+        : productModel?.discount;
+    final discountType = (productModel?.clearanceSale?.discountAmount ?? 0) > 0
+        ? productModel?.clearanceSale?.discountType
+        : productModel?.discountType;
+    final start = startingPrice != null
+        ? PriceConverter.convertPrice(context, startingPrice,
+            discount: discount, discountType: discountType)
+        : '';
+    final end = endingPrice != null
+        ? ' - ${PriceConverter.convertPrice(
+            context,
+            endingPrice,
+            discount: discount,
+            discountType: discountType,
+          )}'
+        : '';
+    return '$start$end';
   }
 
   Text _buildText() {

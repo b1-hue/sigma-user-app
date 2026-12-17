@@ -62,42 +62,44 @@ class _SigmaCareHomeScreenState extends State<SigmaCareHomeScreen> {
     }
   }
 
+  // Same titles and descriptions as the website home rows.
+  static const Map<String, List<String>> _labels = {
+    'latest_products': [
+      'أحدث المنتجات',
+      'Latest Products',
+      'اكتشف أحدث الإضافات إلى متجر سيجما.',
+      'Explore the latest additions to SIGMA.'
+    ],
+    'featured_products': [
+      'المنتجات المميزة',
+      'Featured Products',
+      'المنتجات المميزة في مكان واحد.',
+      'Discover our featured products.'
+    ],
+    'featured_deals': [
+      'اشتري ووفر',
+      'Shop & Save',
+      'تصفح المنتجات المتاحة بأسعار مخفضة.',
+      'Explore products with current discounts.'
+    ],
+    'savings_offers': [
+      'عروض التوفير',
+      'Savings Offers',
+      'كل المنتجات المتاحة في مكان واحد.',
+      'All available products in one place.'
+    ],
+  };
+
+  static const Map<String, ProductType> _viewAll = {
+    'latest_products': ProductType.latestProduct,
+    'featured_products': ProductType.featuredProduct,
+    'featured_deals': ProductType.discountedProduct,
+    'savings_offers': ProductType.allProduct,
+  };
+
   @override
   Widget build(BuildContext context) {
     final arabic = Directionality.of(context) == TextDirection.rtl;
-    // Same titles and descriptions as the website home rows.
-    const labels = {
-      'latest_products': [
-        'أحدث المنتجات',
-        'Latest Products',
-        'اكتشف أحدث الإضافات إلى متجر سيجما.',
-        'Explore the latest additions to SIGMA.'
-      ],
-      'featured_products': [
-        'المنتجات المميزة',
-        'Featured Products',
-        'المنتجات المميزة في مكان واحد.',
-        'Discover our featured products.'
-      ],
-      'featured_deals': [
-        'اشتري ووفر',
-        'Shop & Save',
-        'تصفح المنتجات المتاحة بأسعار مخفضة.',
-        'Explore products with current discounts.'
-      ],
-      'savings_offers': [
-        'عروض التوفير',
-        'Savings Offers',
-        'كل المنتجات المتاحة في مكان واحد.',
-        'All available products in one place.'
-      ],
-    };
-    const viewAll = {
-      'latest_products': ProductType.latestProduct,
-      'featured_products': ProductType.featuredProduct,
-      'featured_deals': ProductType.discountedProduct,
-      'savings_offers': ProductType.allProduct,
-    };
     // Medical devices open from the bottom bar, so home has no extra link.
     return SafeArea(
         child: RefreshIndicator(
@@ -107,48 +109,63 @@ class _SigmaCareHomeScreenState extends State<SigmaCareHomeScreen> {
             },
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                _buildSigmaPrimaryLogoPadding(),
-                InkWell(
-                    onTap: () =>
-                        RouterHelper.getSearchRoute(action: RouteAction.push),
-                    child: const SearchHomePageWidget()),
-                // Slim credit line right under the search bar.
-                const CreditLimitStrip(),
-                BannersWidget(),
-                const _CategoriesSection(),
-                if (_sections == null && !_failed)
-                  const Padding(
-                      padding: EdgeInsets.all(32),
-                      child: Center(child: CircularProgressIndicator())),
-                if (_failed)
-                  _buildLoadPadding(arabic),
-                for (final section in _sections ?? <Map<String, dynamic>>[])
-                  if ((section['products'] as List).isNotEmpty)
-                    Padding(
-                        padding: const EdgeInsets.only(top: 24),
-                        child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              _RowHeading(
-                                title: labels[section['key']]
-                                        ?[arabic ? 0 : 1] ??
-                                    section['title'] as String,
-                                description: labels[section['key']]
-                                    ?[arabic ? 2 : 3],
-                                viewAllLabel: arabic ? 'عرض الكل' : 'View all',
-                                productType: viewAll[section['key']],
-                              ),
-                              const SizedBox(height: 12),
-                              _CareProductRail(
-                                  products: (section['products'] as List)
-                                      .map((p) => Product.fromJson(p))
-                                      .toList()),
-                            ])),
-                _TrackOrderBand(arabic: arabic),
-                const SizedBox(height: 28),
-              ],
+              children: _buildListChildren(arabic),
             )));
+  }
+
+  List<Widget> _buildListChildren(bool arabic) {
+    return [
+      _buildSigmaPrimaryLogoPadding(),
+      InkWell(
+          onTap: () =>
+              RouterHelper.getSearchRoute(action: RouteAction.push),
+          child: const SearchHomePageWidget()),
+      // Slim credit line right under the search bar.
+      const CreditLimitStrip(),
+      BannersWidget(),
+      const _CategoriesSection(),
+      if (_sections == null && !_failed)
+        const Padding(
+            padding: EdgeInsets.all(32),
+            child: Center(child: CircularProgressIndicator())),
+      if (_failed)
+        _buildLoadPadding(arabic),
+      ..._buildSectionWidgets(arabic),
+      _TrackOrderBand(arabic: arabic),
+      const SizedBox(height: 28),
+    ];
+  }
+
+  List<Widget> _buildSectionWidgets(bool arabic) {
+    final widgets = <Widget>[];
+    for (final section in _sections ?? <Map<String, dynamic>>[]) {
+      if ((section['products'] as List).isEmpty) continue;
+      widgets.add(_buildSectionRow(section, arabic));
+    }
+    return widgets;
+  }
+
+  Widget _buildSectionRow(Map<String, dynamic> section, bool arabic) {
+    return Padding(
+        padding: const EdgeInsets.only(top: 24),
+        child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _RowHeading(
+                title: _labels[section['key']]
+                        ?[arabic ? 0 : 1] ??
+                    section['title'] as String,
+                description: _labels[section['key']]
+                    ?[arabic ? 2 : 3],
+                viewAllLabel: arabic ? 'عرض الكل' : 'View all',
+                productType: _viewAll[section['key']],
+              ),
+              const SizedBox(height: 12),
+              _CareProductRail(
+                  products: (section['products'] as List)
+                      .map((p) => Product.fromJson(p))
+                      .toList()),
+            ]));
   }
 
   Padding _buildSigmaPrimaryLogoPadding() {

@@ -21,6 +21,27 @@ class PromiseWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final entries = _buildEntries(context);
+    if (entries.isEmpty) {
+      return const SizedBox();
+    }
+
+    final screenWidth = MediaQuery.of(context).size.width;
+    final itemWidth = _itemWidth(screenWidth, entries.length);
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: _buildRowChildren(entries, itemWidth),
+        ),
+      ),
+    );
+  }
+
+  List<_PromiseEntry> _buildEntries(BuildContext context) {
     final splashController = Provider.of<SplashController>(context, listen: false);
     final List<CompanyReliability>? reliabilityData = splashController.configModel?.companyReliability;
     List<_PromiseEntry> entries = [];
@@ -29,41 +50,26 @@ class PromiseWidget extends StatelessWidget {
       entries = reliabilityData.where((item) => item.status == 1).map((item) => _PromiseEntry(label: item.title ?? '', networkImageUrl: item.imageFullUrl?.path),
       ).toList();
     }
+    return entries;
+  }
 
-    if (entries.isEmpty) {
-      return const SizedBox();
-    }
-
-    final screenWidth = MediaQuery.of(context).size.width;
-    final count = entries.length;
-
-    double itemWidth;
-
+  double _itemWidth(double screenWidth, int count) {
     if (count == 1) {
-      itemWidth = screenWidth;
+      return screenWidth;
     } else if (count == 2) {
-      itemWidth = screenWidth / 2;
-    } else {
-      itemWidth = (screenWidth - Dimensions.paddingSizeDefault * 2) / 3.3;
+      return screenWidth / 2;
     }
+    return (screenWidth - Dimensions.paddingSizeDefault * 2) / 3.3;
+  }
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: List.generate(entries.length * 2 - 1, (i) {
-            if (i.isOdd) {
-              return const SizedBox(width: Dimensions.paddingSizeDefault);
-            }
-            final index = i ~/ 2;
-
-            return SizedBox(width: itemWidth, child: PromiseItem(entry: entries[index]));
-          }),
-        ),
-      ),
-    );
+  List<Widget> _buildRowChildren(List<_PromiseEntry> entries, double itemWidth) {
+    return List.generate(entries.length * 2 - 1, (i) {
+      if (i.isOdd) {
+        return const SizedBox(width: Dimensions.paddingSizeDefault);
+      }
+      final index = i ~/ 2;
+      return SizedBox(width: itemWidth, child: PromiseItem(entry: entries[index]));
+    });
   }
 }
 

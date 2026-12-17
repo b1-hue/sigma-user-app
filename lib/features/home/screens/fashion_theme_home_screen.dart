@@ -46,63 +46,57 @@ class FashionThemeHomePage extends StatefulWidget {
   State<FashionThemeHomePage> createState() => _FashionThemeHomePageState();
 
   static Future<void> loadData(bool reload) async {
-    final flashDealController = Provider.of<FlashDealController>(Get.context!, listen: false);
-    final categoryController = Provider.of<CategoryController>(Get.context!, listen: false);
-    final bannerController = Provider.of<BannerController>(Get.context!, listen: false);
-    final productController = Provider.of<ProductController>(Get.context!, listen: false);
-    final brandController = Provider.of<BrandController>(Get.context!, listen: false);
-    final featuredDealController = Provider.of<FeaturedDealController>(Get.context!, listen: false);
-    final notificationController = Provider.of<NotificationController>(Get.context!, listen: false);
-    final cartController = Provider.of<CartController>(Get.context!, listen: false);
-    final profileController = Provider.of<ProfileController>(Get.context!, listen: false);
-    final splashController = Provider.of<SplashController>(Get.context!, listen: false);
+    final context = Get.context!;
+    _loadHomeContent(context, reload);
+    _loadNotification(context, reload);
+    await _loadSignedInProfile(context);
+  }
 
-    splashController.initConfig(Get.context!, null, null);
+  static void _loadHomeContent(BuildContext context, bool reload) {
+    final splashController = Provider.of<SplashController>(context, listen: false);
+    final flashDealController = Provider.of<FlashDealController>(context, listen: false);
+    final categoryController = Provider.of<CategoryController>(context, listen: false);
+    final bannerController = Provider.of<BannerController>(context, listen: false);
+    final productController = Provider.of<ProductController>(context, listen: false);
+    final brandController = Provider.of<BrandController>(context, listen: false);
+    final featuredDealController = Provider.of<FeaturedDealController>(context, listen: false);
+    final cartController = Provider.of<CartController>(context, listen: false);
 
-    if(flashDealController.flashDealList.isEmpty || reload) {
+    splashController.initConfig(context, null, null);
+    if (flashDealController.flashDealList.isEmpty || reload) {
       // await flashDealController.getFlashDealList(reload, false);
     }
-
     bannerController.getBannerList();
-
-    cartController.getCartData(Get.context!);
-
+    cartController.getCartData(context);
     categoryController.getCategoryList(reload);
-
     productController.getHomeCategoryProductList(reload);
-
-
     brandController.getBrandList(offset: 1, isUpdate: reload);
-
     productController.getLatestProductList(1, isUpdate: reload);
     productController.getSelectedProductModel(1, isUpdate: false);
-
     productController.getFeaturedProductModel(1, isUpdate: reload);
-
     featuredDealController.getFeaturedDealList();
-
     // productController.getLProductList('1', reload: reload);
-
     productController.getRecommendedProduct();
-
     productController.getMostDemandedProduct();
-
     productController.getMostSearchingProduct(1, isUpdate: reload);
-
     productController.getClearanceAllProductList(1, isUpdate: reload);
+  }
 
-    if(notificationController.notificationModel == null ||
+  static void _loadNotification(BuildContext context, bool reload) {
+    final notificationController = Provider.of<NotificationController>(context, listen: false);
+    if (notificationController.notificationModel == null ||
         (notificationController.notificationModel != null &&
-          notificationController.notificationModel!.notification!.isEmpty)
-        || reload) {
+            notificationController.notificationModel!.notification!.isEmpty) ||
+        reload) {
       notificationController.getNotificationList(1);
     }
+  }
 
-    if(Provider.of<AuthController>(Get.context!, listen: false).isLoggedIn()){
-      if(profileController.userInfoModel == null) {
-        await profileController.getUserInfo(Get.context!);
-      }
-
+  static Future<void> _loadSignedInProfile(BuildContext context) async {
+    final profileController = Provider.of<ProfileController>(context, listen: false);
+    if (!Provider.of<AuthController>(context, listen: false).isLoggedIn()) return;
+    if (profileController.userInfoModel == null) {
+      await profileController.getUserInfo(context);
     }
   }
 
@@ -126,94 +120,62 @@ class _FashionThemeHomePageState extends State<FashionThemeHomePage> {
       body: SafeArea(child: RefreshIndicator(
         onRefresh: () async {
           await FashionThemeHomePage.loadData( true);
-
         },
         child: CustomScrollView(
           controller: _scrollController,
           slivers: [
             _buildLogoWithNameImageSliverAppBar(context),
-
             _buildAnnouncementWidgetSliverToBoxAdapter(context),
-
-
             _buildSearchHomePageWidgetSliverPersistentHeader(),
-
             SliverToBoxAdapter(
               child: Column(children: [
-                const FashionBannersWidget(),
-                const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                const CategoryListWidget(isHomePage: true),
-                const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                _buildFlashDealConsumer(),
-
-
-                _buildFeaturedDealsConsumer(),
-                const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                const ClearanceListWidget(),
-                const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                _buildSingleBannersWidgetConsumer(),
-                const SizedBox(height: Dimensions.paddingSizeDefault),
-
-
-
-                FeaturedProductWidget(),
-                const SizedBox(height: Dimensions.paddingSizeDefault),
-
-
-
-                _buildSingleBannersWidgetConsumer2(),
-
-
-
-
-                const Padding(padding: EdgeInsets.only(bottom: Dimensions.homePagePadding),
-                    child: RecommendedProductWidget(fromAsterTheme: true)),
-
-
-
-                const LatestProductListWidget(),
-                const SizedBox(height: Dimensions.paddingSizeDefault),
-
-
-                _buildSingleBannersWidgetConsumer3(),
-
-
-
-                _buildYourMostSearchingConsumer(),
-
-
-
-                _buildMostDemandedProductConsumer(),
-
-
-
-                _buildSingleBannersWidgetConsumer4(),
-
-
-                Consumer<BannerController>(builder: (context, bannerProvider, child){
-                  return bannerProvider.promoBannerBottom != null?
-                  Padding(padding: const EdgeInsets.only(bottom: Dimensions.homePagePadding ),
-                      child: SingleBannersWidget(noRadius: true, bannerModel : bannerProvider.promoBannerBottom,
-                          height: MediaQuery.of(context).size.width / 10)):const SizedBox();}),
-
-
-
-
-
+                ..._buildMainTopChildren(context),
+                ..._buildMainBottomChildren(context),
               ]),
             ),
-
             _buildSliverPersistentHeader(),
-
             HomeProductListWidget(scrollController: _scrollController),
           ],
         ),
       )),
     );
+  }
+
+  List<Widget> _buildMainTopChildren(BuildContext context) {
+    return [
+      const FashionBannersWidget(),
+      const SizedBox(height: Dimensions.paddingSizeDefault),
+      const CategoryListWidget(isHomePage: true),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+      _buildFlashDealConsumer(),
+      _buildFeaturedDealsConsumer(),
+      const SizedBox(height: Dimensions.paddingSizeDefault),
+      const ClearanceListWidget(),
+      const SizedBox(height: Dimensions.paddingSizeDefault),
+      _buildSingleBannersWidgetConsumer(),
+      const SizedBox(height: Dimensions.paddingSizeDefault),
+      FeaturedProductWidget(),
+      const SizedBox(height: Dimensions.paddingSizeDefault),
+      _buildSingleBannersWidgetConsumer2(),
+    ];
+  }
+
+  List<Widget> _buildMainBottomChildren(BuildContext context) {
+    return [
+      const Padding(padding: EdgeInsets.only(bottom: Dimensions.homePagePadding),
+          child: RecommendedProductWidget(fromAsterTheme: true)),
+      const LatestProductListWidget(),
+      const SizedBox(height: Dimensions.paddingSizeDefault),
+      _buildSingleBannersWidgetConsumer3(),
+      _buildYourMostSearchingConsumer(),
+      _buildMostDemandedProductConsumer(),
+      _buildSingleBannersWidgetConsumer4(),
+      Consumer<BannerController>(builder: (context, bannerProvider, child){
+        return bannerProvider.promoBannerBottom != null?
+        Padding(padding: const EdgeInsets.only(bottom: Dimensions.homePagePadding ),
+            child: SingleBannersWidget(noRadius: true, bannerModel : bannerProvider.promoBannerBottom,
+                height: MediaQuery.of(context).size.width / 10)):const SizedBox();}),
+    ];
   }
 
   SliverAppBar _buildLogoWithNameImageSliverAppBar(BuildContext context) {

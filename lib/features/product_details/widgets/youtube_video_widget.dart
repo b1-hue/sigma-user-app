@@ -4,6 +4,46 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
 
+// HTML with 100% width/height CSS to fill the WebView completely
+const String _youtubeEmbedHtmlTemplate = '''
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+        <style>
+          html, body {
+            margin: 0;
+            padding: 0;
+            background-color: black;
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+          }
+          iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+          }
+        </style>
+      </head>
+      <body>
+        <iframe
+          id="player"
+          type="text/html"
+          width="100%"
+          height="100%"
+          src="https://www.youtube-nocookie.com/embed/__VIDEO_ID__?autoplay=0&rel=0&modestbranding=1&playsinline=1&controls=1"
+          frameborder="0"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          referrerpolicy="strict-origin-when-cross-origin"
+          allowfullscreen>
+        </iframe>
+      </body>
+      </html>
+    ''';
+
+
 class YoutubeVideoWidget extends StatefulWidget {
   final String? url;
   const YoutubeVideoWidget({super.key, required this.url});
@@ -78,50 +118,15 @@ class _YoutubeVideoWidgetState extends State<YoutubeVideoWidget> {
     final videoId = _extractVideoId(rawUrl);
     if (videoId == null) return;
 
-    // HTML with 100% width/height CSS to fill the WebView completely
-    final String htmlContent = '''
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-        <style>
-          html, body { 
-            margin: 0; 
-            padding: 0; 
-            background-color: black; 
-            height: 100%; 
-            width: 100%; 
-            overflow: hidden; 
-          }
-          iframe { 
-            width: 100%; 
-            height: 100%; 
-            border: none; 
-            display: block; 
-          }
-        </style>
-      </head>
-      <body>
-        <iframe 
-          id="player"
-          type="text/html" 
-          width="100%" 
-          height="100%"
-          src="https://www.youtube-nocookie.com/embed/$videoId?autoplay=0&rel=0&modestbranding=1&playsinline=1&controls=1"
-          frameborder="0" 
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
-          referrerpolicy="strict-origin-when-cross-origin" 
-          allowfullscreen>
-        </iframe>
-      </body>
-      </html>
-    ''';
-
     // baseUrl ensures Referrer Policy passes
     _controller.loadHtmlString(
-      htmlContent,
+      _buildHtml(videoId),
       baseUrl: 'https://www.google.com/',
     );
+  }
+
+  String _buildHtml(String videoId) {
+    return _youtubeEmbedHtmlTemplate.replaceFirst('__VIDEO_ID__', videoId);
   }
 
   String? _extractVideoId(String url) {

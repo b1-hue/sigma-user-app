@@ -64,51 +64,74 @@ class _ProductImageWidgetState extends State<ProductImageWidget> {
     final stageHeight = (width - 32).clamp(240.0, 420.0);
 
     return Consumer<ProductDetailsController>(builder: (context, controller, _) {
-      final selected = (controller.imageSliderIndex ?? 0)
-          .clamp(0, images.isEmpty ? 0 : images.length - 1);
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Container(
-            height: stageHeight,
-            decoration: BoxDecoration(
-              color: SigmaCare.surface,
-              borderRadius: BorderRadius.circular(SigmaCare.radiusShelf),
-              border: Border.all(color: SigmaCare.subtleBorder),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Stack(children: [
-              _buildSetImageSliderSelectedIndexPositioned(images, controller),
-              _buildIdPositionedDirectional(product, context, controller),
-              if (many) ...[
-                _buildSelectedPositionedDirectional(selected, images),
-                _buildImagesPositioned(images, selected),
-              ],
-              if (product.productType == 'digital' &&
-                  (product.previewFileFullUrl?.path ?? '').isNotEmpty)
-                _buildPreviewPositionedDirectional(context, product),
-              if (widget.fromFlashDeals)
-                PositionedDirectional(
-                  top: 16,
-                  start: 16,
-                  child: Image.asset(Images.flashDeal, scale: 2),
-                ),
-              if ((product.discount ?? 0) > 0 || product.clearanceSale != null)
-                DiscountTagDetailsWidget(
-                    productModel: product,
-                    positionedTop: 0,
-                    topLeftBorderRadius: Dimensions.radiusDefault,
-                    bottomRightBorderRadius: Dimensions.radiusDefault),
-            ]),
-          ),
-          if (many)
-            SizedBox(
-              height: 72,
-              child: _buildImagesListView(images, selected, controller),
-            ),
-        ]),
-      );
+      return _buildGallery(
+          context, controller, product, images, many, stageHeight);
     });
+  }
+
+  Padding _buildGallery(
+      BuildContext context,
+      ProductDetailsController controller,
+      ProductDetailsModel product,
+      List<ImageFullUrl> images,
+      bool many,
+      double stageHeight) {
+    final selected = (controller.imageSliderIndex ?? 0)
+        .clamp(0, images.isEmpty ? 0 : images.length - 1);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _buildStage(
+            context, controller, product, images, many, selected, stageHeight),
+        if (many)
+          SizedBox(
+            height: 72,
+            child: _buildImagesListView(images, selected, controller),
+          ),
+      ]),
+    );
+  }
+
+  Container _buildStage(
+      BuildContext context,
+      ProductDetailsController controller,
+      ProductDetailsModel product,
+      List<ImageFullUrl> images,
+      bool many,
+      int selected,
+      double stageHeight) {
+    return Container(
+      height: stageHeight,
+      decoration: BoxDecoration(
+        color: SigmaCare.surface,
+        borderRadius: BorderRadius.circular(SigmaCare.radiusShelf),
+        border: Border.all(color: SigmaCare.subtleBorder),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(children: [
+        _buildSetImageSliderSelectedIndexPositioned(images, controller),
+        _buildIdPositionedDirectional(product, context, controller),
+        if (many) ...[
+          _buildSelectedPositionedDirectional(selected, images),
+          _buildImagesPositioned(images, selected),
+        ],
+        if (product.productType == 'digital' &&
+            (product.previewFileFullUrl?.path ?? '').isNotEmpty)
+          _buildPreviewPositionedDirectional(context, product),
+        if (widget.fromFlashDeals)
+          PositionedDirectional(
+            top: 16,
+            start: 16,
+            child: Image.asset(Images.flashDeal, scale: 2),
+          ),
+        if ((product.discount ?? 0) > 0 || product.clearanceSale != null)
+          DiscountTagDetailsWidget(
+              productModel: product,
+              positionedTop: 0,
+              topLeftBorderRadius: Dimensions.radiusDefault,
+              bottomRightBorderRadius: Dimensions.radiusDefault),
+      ]),
+    );
   }
 
   Positioned _buildSetImageSliderSelectedIndexPositioned(List<ImageFullUrl> images, ProductDetailsController controller) {
