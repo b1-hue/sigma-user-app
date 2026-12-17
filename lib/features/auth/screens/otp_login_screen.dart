@@ -42,6 +42,12 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
   }
 
   @override
+  void dispose() {
+    _phoneNumberController?.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final AuthController authProvider = Provider.of<AuthController>(context, listen: false);
     final double width = MediaQuery.of(context).size.width;
@@ -65,43 +71,60 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
 
             _buildFromLogoutPositioned(context),
 
-            Positioned.fill(
-              child: SingleChildScrollView(
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Center(
-                        child: Container(
-                          width: width > 700 ? 450 : width,
-                          margin: const EdgeInsets.only(top: Dimensions.paddingSizeLarge),
-                          // padding: width > 700 ? const EdgeInsets.all(Dimensions.paddingSizeDefault) : null,
-                          decoration: width > 700 ? BoxDecoration(
-                            color: Theme.of(context).canvasColor, borderRadius: BorderRadius.circular(10),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Theme.of(context).textTheme.bodyMedium!.color!.withValues(alpha:0.07),
-                                blurRadius: 30,
-                                offset: const Offset(0,10),
-                                spreadRadius: 0,
-                              ),
-                            ],
-                          ) : null,
-
-                          child: Center(
-                            child: _buildFromPageColumn(size, context, configModel, socialStatus, authProvider),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+            _buildLoginBody(context, width, size, configModel, socialStatus, authProvider),
           ]),
         ),
       ),
+    );
+  }
+
+  Widget _buildLoginBody(
+    BuildContext context,
+    double width,
+    Size size,
+    ConfigModel configModel,
+    SocialMediaLoginOptions? socialStatus,
+    AuthController authProvider,
+  ) {
+    return Positioned.fill(
+      child: SingleChildScrollView(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Center(
+                child: Container(
+                  width: width > 700 ? 450 : width,
+                  margin: const EdgeInsets.only(top: Dimensions.paddingSizeLarge),
+                  // padding: width > 700 ? const EdgeInsets.all(Dimensions.paddingSizeDefault) : null,
+                  decoration: _buildCardDecoration(context, width),
+
+                  child: Center(
+                    child: _buildFromPageColumn(size, context, configModel, socialStatus, authProvider),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  BoxDecoration? _buildCardDecoration(BuildContext context, double width) {
+    if (width <= 700) return null;
+    return BoxDecoration(
+      color: Theme.of(context).canvasColor,
+      borderRadius: BorderRadius.circular(10),
+      boxShadow: [
+        BoxShadow(
+          color: Theme.of(context).textTheme.bodyMedium!.color!.withValues(alpha: 0.07),
+          blurRadius: 30,
+          offset: const Offset(0, 10),
+          spreadRadius: 0,
+        ),
+      ],
     );
   }
 
@@ -201,7 +224,7 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ConditionCheckBoxTwoLine(),
+        const Expanded(child: ConditionCheckBoxTwoLine()),
 
         InkWell(
           onTap: ()=> authProvider.toggleRememberMe(),

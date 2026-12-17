@@ -58,50 +58,63 @@ class _CheckoutRegistrationScreenState
     });
     try {
       final client = di.sl<DioClient>();
-      final response =
-          await client.post('/api/v1/auth/checkout-register', data: {
-        'name': name,
-        'phone': phone,
-        'password': password,
-        'terms_accepted': true,
-        'policy_version_ids': _policies.map((policy) => policy['id']).toList(),
-        'guest_id': context.read<AuthController>().getGuestToken(),
-      });
+      final response = await client.post(
+        '/api/v1/auth/checkout-register',
+        data: _buildRegistrationPayload(name, phone, password),
+      );
       if (!mounted) return;
-      final auth = context.read<AuthController>();
-      await auth.authServiceInterface
-          .saveUserToken(response.data['token'] as String);
-      _accountCreated = true;
-      if (!mounted) return;
-      final cart = context.read<CartController>();
-      final merged = await cart.mergeGuestCart();
-      if (!merged) {
-        if (mounted) {
-          setState(() => _error =
-              'تم إنشاء حسابك، لكن تعذر تحديث السلة. ارجع إلى السلة وأعد المحاولة؛ المنتجات محفوظة.');
-        }
-        return;
-      }
-      if (!mounted) return;
-      await cart.getCartData(context);
-      if (mounted) {
-        if (widget.resumeCheckoutRoute) {
-          GoRouter.of(context).refresh();
-        } else {
-          Navigator.of(context).pop(true);
-        }
-      }
+      await _completePostRegistration(response.data['token'] as String);
     } catch (error) {
-      final status = error is DioException ? error.response?.statusCode : null;
-      final message = error is DioException && error.response == null
-          ? 'تعذّر الاتصال. تأكد من الإنترنت وحاول مرة أخرى.'
-          : status == 422 || status == 409
-              ? 'تعذّر إنشاء الحساب. راجع بياناتك، أو سجّل الدخول إن كان لديك حساب.'
-              : 'حدث خطأ غير متوقع. حاول مرة أخرى.';
-      if (mounted) setState(() => _error = message);
+      if (mounted) setState(() => _error = _registrationErrorMessage(error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Map<String, dynamic> _buildRegistrationPayload(
+      String name, String phone, String password) {
+    return {
+      'name': name,
+      'phone': phone,
+      'password': password,
+      'terms_accepted': true,
+      'policy_version_ids': _policies.map((policy) => policy['id']).toList(),
+      'guest_id': context.read<AuthController>().getGuestToken(),
+    };
+  }
+
+  Future<void> _completePostRegistration(String token) async {
+    final auth = context.read<AuthController>();
+    await auth.authServiceInterface.saveUserToken(token);
+    _accountCreated = true;
+    if (!mounted) return;
+    final cart = context.read<CartController>();
+    final merged = await cart.mergeGuestCart();
+    if (!merged) {
+      if (mounted) {
+        setState(() => _error =
+            'تم إنشاء حسابك، لكن تعذر تحديث السلة. ارجع إلى السلة وأعد المحاولة؛ المنتجات محفوظة.');
+      }
+      return;
+    }
+    if (!mounted) return;
+    await cart.getCartData(context);
+    if (mounted) {
+      if (widget.resumeCheckoutRoute) {
+        GoRouter.of(context).refresh();
+      } else {
+        Navigator.of(context).pop(true);
+      }
+    }
+  }
+
+  String _registrationErrorMessage(Object error) {
+    final status = error is DioException ? error.response?.statusCode : null;
+    return error is DioException && error.response == null
+        ? 'تعذّر الاتصال. تأكد من الإنترنت وحاول مرة أخرى.'
+        : status == 422 || status == 409
+            ? 'تعذّر إنشاء الحساب. راجع بياناتك، أو سجّل الدخول إن كان لديك حساب.'
+            : 'حدث خطأ غير متوقع. حاول مرة أخرى.';
   }
 
   @override

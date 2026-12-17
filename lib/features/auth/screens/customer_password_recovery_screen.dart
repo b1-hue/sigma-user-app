@@ -126,37 +126,9 @@ class _CustomerPasswordRecoveryScreenState
       message = null;
     });
     try {
-      final response = await di.sl<DioClient>().post(
-          widget.changeRequired
-              ? '/api/v1/customer/password-recovery/change'
-              : '/api/v1/customer/password-recovery/request',
-          data: widget.changeRequired
-              ? {
-                  'current_password': current.text,
-                  'password': password.text,
-                  'password_confirmation': confirmation.text
-                }
-              // Same request as the website: name, phone, optional email.
-              : {
-                  'name': name.text.trim(),
-                  'phone': EgyptPhoneHelper.normalizeLocal(identity.text),
-                  if (email.text.trim().isNotEmpty) 'email': email.text.trim(),
-                },
-          options: widget.changeRequired
-              ? null
-              : Options(headers: {'X-Support-Token': supportToken}));
+      final response = await _postRecoverySubmission();
       if (!mounted) return;
-      if (widget.changeRequired) {
-        final auth = context.read<AuthController>();
-        await auth.clearSharedData();
-        auth.setPasswordChangeRequired(false);
-        if (mounted) {
-          RouterHelper.getLoginRoute(action: RouteAction.pushReplacement);
-        }
-      } else {
-        setState(() => message = '${response.data['message']}');
-        await loadConversation();
-      }
+      await _handleSubmissionSuccess(response);
     } catch (_) {
       if (mounted) {
         setState(() => message = widget.changeRequired
@@ -165,6 +137,42 @@ class _CustomerPasswordRecoveryScreenState
       }
     } finally {
       if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<Response<dynamic>> _postRecoverySubmission() {
+    return di.sl<DioClient>().post(
+        widget.changeRequired
+            ? '/api/v1/customer/password-recovery/change'
+            : '/api/v1/customer/password-recovery/request',
+        data: widget.changeRequired
+            ? {
+                'current_password': current.text,
+                'password': password.text,
+                'password_confirmation': confirmation.text
+              }
+            // Same request as the website: name, phone, optional email.
+            : {
+                'name': name.text.trim(),
+                'phone': EgyptPhoneHelper.normalizeLocal(identity.text),
+                if (email.text.trim().isNotEmpty) 'email': email.text.trim(),
+              },
+        options: widget.changeRequired
+            ? null
+            : Options(headers: {'X-Support-Token': supportToken}));
+  }
+
+  Future<void> _handleSubmissionSuccess(Response<dynamic> response) async {
+    if (widget.changeRequired) {
+      final auth = context.read<AuthController>();
+      await auth.clearSharedData();
+      auth.setPasswordChangeRequired(false);
+      if (mounted) {
+        RouterHelper.getLoginRoute(action: RouteAction.pushReplacement);
+      }
+    } else {
+      setState(() => message = '${response.data['message']}');
+      await loadConversation();
     }
   }
 
