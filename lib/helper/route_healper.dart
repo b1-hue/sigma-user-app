@@ -1185,7 +1185,9 @@ class RouterHelper {
                     jsonDecode(Uri.decodeComponent(qp['serverMedia']!)) as List;
                 serverMedia =
                     decoded.map((e) => Attachment.fromJson(e)).toList();
-              } catch (_) {}
+              } catch (error) {
+                debugPrint('Invalid serverMedia route payload (${error.runtimeType})');
+              }
             }
 
             List<XFile>? localMedia;
@@ -1194,7 +1196,9 @@ class RouterHelper {
                 final decoded =
                     jsonDecode(Uri.decodeComponent(qp['localMedia']!)) as List;
                 localMedia = decoded.map((e) => XFile(e.toString())).toList();
-              } catch (_) {}
+              } catch (error) {
+                debugPrint('Invalid localMedia route payload (${error.runtimeType})');
+              }
             }
 
             return MediaViewerScreen(

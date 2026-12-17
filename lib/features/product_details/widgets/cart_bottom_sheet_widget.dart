@@ -38,22 +38,29 @@ class CartBottomSheetWidget extends StatefulWidget {
 
 class CartBottomSheetWidgetState extends State<CartBottomSheetWidget> {
   final TextEditingController productQuantityController = TextEditingController();
+  ProductDetailsController? _productDetailsController;
 
   bool isFirstTime = true;
   int? quantity;
 
   @override
   void initState() {
-    Provider.of<ProductDetailsController>(context, listen: false).initData(widget.product!, widget.product?.minimumOrderQty ?? 1, context);
-    Provider.of<ProductDetailsController>(context, listen: false).initDigitalVariationIndex();
-    productQuantityController.text = (widget.product?.minimumOrderQty ?? 1).toString();
-
-    Provider.of<ProductDetailsController>(context, listen: false).addListener(_syncQuantity);
     super.initState();
+    final controller =
+        Provider.of<ProductDetailsController>(context, listen: false);
+    _productDetailsController = controller;
+    controller.initData(
+        widget.product!, widget.product?.minimumOrderQty ?? 1, context);
+    controller.initDigitalVariationIndex();
+    productQuantityController.text =
+        (widget.product?.minimumOrderQty ?? 1).toString();
+    controller.addListener(_syncQuantity);
   }
 
   void _syncQuantity() {
-    final qty = Provider.of<ProductDetailsController>(context, listen: false).quantity.toString();
+    final controller = _productDetailsController;
+    if (controller == null) return;
+    final qty = controller.quantity.toString();
     if (productQuantityController.text != qty) {
       productQuantityController.text = qty;
       productQuantityController.selection = TextSelection.fromPosition(
@@ -64,415 +71,656 @@ class CartBottomSheetWidgetState extends State<CartBottomSheetWidget> {
 
   @override
   void dispose() {
-    Provider.of<ProductDetailsController>(context, listen: false).removeListener(_syncQuantity);
+    _productDetailsController?.removeListener(_syncQuantity);
     productQuantityController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    ({double? end, double? start})? priceRange = ProductHelper.getProductPriceRange(widget.product);
-    double? startingPrice = priceRange.start;
-    double? endingPrice = priceRange.end;
-
+    final priceRange = ProductHelper.getProductPriceRange(widget.product);
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Container(
             padding: const EdgeInsets.only(top: 10),
-            decoration: const BoxDecoration(color: SigmaCare.surface,
-                borderRadius: BorderRadius.only(topRight: Radius.circular(26), topLeft: Radius.circular(26))),
+            decoration: const BoxDecoration(
+              color: SigmaCare.surface,
+              borderRadius: BorderRadius.only(
+                  topRight: Radius.circular(26), topLeft: Radius.circular(26)),
+            ),
             child: Consumer<ProductDetailsController>(
-              builder: (ctx, productDetailsController, child) {
-                List<String> variationFileType = [];
-                List<List<String>> extensions = [];
-                String? variantKey;
-                double? digitalVariantPrice;
-                String? colorWiseSelectedImage = '';
-                bool variationRestockRequested = false;
-
-
-                if(widget.product != null && widget.product!.colorImagesFullUrl != null && widget.product!.colorImagesFullUrl!.isNotEmpty){
-                  for(int i=0; i< widget.product!.colorImagesFullUrl!.length; i++){
-                    if(widget.product!.colorImagesFullUrl![i].color == '${widget.product!.colors?[productDetailsController.variantIndex??0].code?.substring(1, 7)}'){
-                      colorWiseSelectedImage = widget.product!.colorImagesFullUrl![i].imageName?.path;
-                    }
-                  }
-                }
-
-
-
-                Variation? variation;
-                String? variantName = (widget.product!.colors != null && widget.product!.colors!.isNotEmpty) ?
-                widget.product!.colors![productDetailsController.variantIndex!].name : null;
-                List<String> variationList = [];
-                for(int index=0; index < widget.product!.choiceOptions!.length; index++) {
-                  variationList.add(widget.product!.choiceOptions![index].options![productDetailsController.variationIndex![index]].trim());
-                }
-
-                String variationType = '';
-                if(variantName != null) {
-                  variationType = variantName;
-                  for (var variation in variationList) {
-                    variationType = '$variationType-$variation';
-                  }
-                } else {
-                  bool isFirst = true;
-                  for (var variation in variationList) {
-                    if(isFirst) {
-                      variationType = '$variationType$variation';
-                      isFirst = false;
-                    }else {
-                      variationType = '$variationType-$variation';
-                    }
-                  }
-                }
-
-                if(widget.product?.digitalProductExtensions != null) {
-                  widget.product?.digitalProductExtensions?.keys.forEach((key) {
-                    variationFileType.add(key);
-                    extensions.add(widget.product?.digitalProductExtensions?[key]);
-                  });
-                }
-
-                double? price = widget.product!.unitPrice;
-                int? stock = widget.product!.currentStock;
-                variationType = variationType.replaceAll(' ', '');
-                for(Variation variation in widget.product!.variation!) {
-                  if(variation.type == variationType) {
-                    price = variation.price;
-                    variation = variation;
-                    stock = variation.qty;
-                    break;
-                  }
-                }
-
-                if(variationFileType.isNotEmpty && extensions.isNotEmpty) {
-                  variantKey = '${variationFileType[productDetailsController.digitalVariationIndex!]}-${extensions[productDetailsController.digitalVariationIndex!][productDetailsController.digitalVariationSubindex!]}';
-                  for (int i=0; i<widget.product!.digitalVariation!.length; i++) {
-                    if(widget.product!.digitalVariation?[i].variantKey == variantKey){
-                      price = double.tryParse(widget.product!.digitalVariation![i].price.toString());
-                    }
-                  }
-                }
-                digitalVariantPrice = variantKey != null ? price : null;
-
-                double priceWithDiscount = PriceConverter.convertWithDiscount(context,
-                  price,
-                  (widget.product?.clearanceSale?.discountAmount ?? 0) > 0 ?
-                  widget.product?.clearanceSale?.discountAmount :
-                  widget.product!.discount,
-
-                  (widget.product?.clearanceSale?.discountAmount ?? 0) > 0 ?
-                  widget.product?.clearanceSale?.discountType :
-                  widget.product!.discountType
-                )!;
-
-                double priceWithQuantity = priceWithDiscount * productDetailsController.quantity!;
-
-                CartModelBody cart = CartModelBody(
-                    productId: widget.product!.id,
-                    variant: (widget.product!.colors != null && widget.product!.colors!.isNotEmpty) ?
-                    widget.product!.colors![productDetailsController.variantIndex!].name : '',
-                    color: (widget.product!.colors != null && widget.product!.colors!.isNotEmpty) ?
-                    widget.product!.colors![productDetailsController.variantIndex!].code : '',
-                    variation : variation,
-                    quantity: productDetailsController.quantity,
-                    variantKey: variantKey,
-                    digitalVariantPrice: digitalVariantPrice
-                );
-
-
-                if(widget.product?.productType == 'physical' && widget.product?.variation != null
-                    && widget.product!.variation!.isNotEmpty && widget.product?.isRestockRequested == 1) {
-                  variationRestockRequested = widget.product!.restockRequestedList!.contains(variationType);
-                } else {
-                  variationRestockRequested = false;
-                }
-
-                final product = widget.product!;
-                final cartController = context.read<CartController>();
-
-                final matchedItem = cartController.cartList.where((cartItem) => cartItem.productId == product.id).firstOrNull;
-
-                bool isExistInCart = false;
-
-                if ((product.choiceOptions?.isNotEmpty ?? false) || (product.digitalProductFileTypes?.isNotEmpty ?? false)) {
-                  for (var cartItem in cartController.cartList) {
-                    if (cartItem.productId == product.id && (cartItem.variant == variationType || cartItem.variant == variantKey)) {
-                      isExistInCart = true;
-                      break;
-                    }
-                  }
-                } else {
-                  isExistInCart = cartController.cartList.any((cartItem) {
-                    return cartItem.productId == product.id;
-                  });
-                }
-
-                int cartQuantity = matchedItem?.quantity ?? 0;
-
-                if(isExistInCart && isFirstTime) {
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    Provider.of<ProductDetailsController>(context, listen: false).setQuantity(cartQuantity);
-                  });
-                  isFirstTime = false;
-                }
-
-
-                return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-
-                  Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 14),
-                      decoration: BoxDecoration(color: SigmaCare.border, borderRadius: BorderRadius.circular(4)))),
-
-                  // Product summary: photo, name, price and stock
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Container(
-                        width: 84, height: 84,
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: SigmaCare.productSurface,
-                          borderRadius: BorderRadius.circular(SigmaCare.radiusCard),
-                          border: Border.all(color: SigmaCare.subtleBorder),
-                        ),
-                        child: CustomImageWidget(
-                            fit: BoxFit.contain,
-                            image: (widget.product!.colors != null && widget.product!.colors!.isNotEmpty &&
-                                widget.product!.imagesFullUrl != null && widget.product!.imagesFullUrl!.isNotEmpty) ?
-                            '$colorWiseSelectedImage' : '${widget.product!.thumbnailFullUrl?.path}'),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(widget.product!.name ?? '',
-                            maxLines: 2, overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 14, height: 1.45, fontWeight: FontWeight.w700, color: SigmaCare.ink)),
-                        const SizedBox(height: 6),
-                        _buildProductWrap2(startingPrice, context, endingPrice),
-                        if (widget.product!.productType != 'digital') ...[
-                          const SizedBox(height: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: ((stock ?? 0) > 0 ? SigmaCare.success : SigmaCare.danger).withValues(alpha: .09),
-                              borderRadius: BorderRadius.circular(SigmaCare.radiusPill),
-                            ),
-                            child: Text(
-                                (stock ?? 0) > 0
-                                    ? (Directionality.of(context) == TextDirection.rtl ? 'متوفر \u00b7 \u2066$stock\u2069' : 'In stock \u00b7 \u2066$stock\u2069')
-                                    : (Directionality.of(context) == TextDirection.rtl ? 'غير متوفر حاليًا' : 'Out of stock'),
-                                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600,
-                                    color: (stock ?? 0) > 0 ? SigmaCare.success : SigmaCare.danger)),
-                          ),
-                        ],
-                      ])),
-                      const SizedBox(width: 8),
-                      _buildCloseRoundedSemantics(context),
-                    ]),
-                  ),
-                  const SizedBox(height: 14),
-
-                  if((widget.product!.colors != null && widget.product!.colors!.isNotEmpty) || (widget.product!.choiceOptions != null && widget.product!.choiceOptions!.isNotEmpty) || (variationFileType.isNotEmpty))
-                    _buildProductContainer(productDetailsController, context, variationFileType, extensions),
-                  SizedBox(height: Dimensions.paddingSizeSmall),
-
-
-                  // Quantity
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                    child: Row(children: [
-                      Expanded(child: Text(getTranslated('quantity', context)!,
-                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: SigmaCare.ink))),
-                      Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: SigmaCare.page,
-                          borderRadius: BorderRadius.circular(SigmaCare.radiusPill),
-                          border: Border.all(color: SigmaCare.subtleBorder),
-                        ),
-                        // Minus, number, plus read the same way in Arabic and English.
-                        child: Directionality(textDirection: TextDirection.ltr, child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          QuantityButton(
-                            isIncrement: false,
-                            quantity: productDetailsController.quantity,
-                            stock: stock,
-                            minimumOrderQuantity: widget.product!.minimumOrderQty,
-                            digitalProduct: widget.product!.productType == "digital",
-                          ),
-                          SizedBox(
-                            width: 48,
-                            height: 36,
-                            child: TextField(
-                              controller: productQuantityController,
-                              keyboardType: TextInputType.number,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: SigmaCare.ink),
-                              decoration: const InputDecoration(
-                                isDense: true,
-                                filled: false,
-                                border: InputBorder.none,
-                                enabledBorder: InputBorder.none,
-                                focusedBorder: InputBorder.none,
-                                contentPadding: EdgeInsets.symmetric(vertical: 8),
-                              ),
-                              onChanged: (value) {
-                                final int? inputQty = int.tryParse(value);
-                                final int min = widget.product!.minimumOrderQty ?? 1;
-                                final bool isDigital = widget.product!.productType == "digital";
-
-                                if (inputQty == null || inputQty < 1) return;
-
-                                if (inputQty < min) {
-                                  final String current = productDetailsController.quantity.toString();
-                                  productQuantityController.text = current;
-                                  productQuantityController.selection = TextSelection.fromPosition(
-                                    TextPosition(offset: current.length),
-                                  );
-                                } else if (!isDigital && inputQty > stock!) {
-                                  showOverlaySnackBar(context, getTranslated('out_of_stock', context), snackBarType: SnackBarType.warning);
-                                  final String fallback = min.toString();
-                                  productQuantityController.text = fallback;
-                                  productQuantityController.selection = TextSelection.fromPosition(
-                                    TextPosition(offset: fallback.length),
-                                  );
-                                  productDetailsController.setQuantity(min);
-                                } else {
-                                  productDetailsController.setQuantity(inputQty);
-                                }
-                              },
-                            ),
-                          ),
-                          QuantityButton(
-                            isIncrement: true,
-                            quantity: productDetailsController.quantity,
-                            stock: stock,
-                            minimumOrderQuantity: widget.product!.minimumOrderQty,
-                            digitalProduct: widget.product!.productType == "digital",
-                          ),
-                        ])),
-                      ),
-                    ]),
-                  ),
-
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: MinOrderQuantityWidget(minOrderQty: widget.product?.minimumOrderQty),
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Total and the two actions
-                  Container(
-                    padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + MediaQuery.of(context).padding.bottom),
-                    decoration: const BoxDecoration(
-                      color: SigmaCare.surface,
-                      border: Border(top: BorderSide(color: SigmaCare.subtleBorder)),
-                    ),
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      _buildTotalPriceRow(context, priceWithQuantity),
-                      const SizedBox(height: 12),
-                      (stock! <= 0 && widget.product!.productType == "physical")
-                          ? (Provider.of<AuthController>(context, listen: false).isLoggedIn()
-                          ? Padding(
-                    padding: EdgeInsets.zero,
-                    child: CustomButton(
-                      isLoading: Provider.of<CartController>(context).addToCartLoading,
-                      backgroundColor: Colors.white,
-                      textColor: Theme.of(context).primaryColor,
-                      isBorder: true,
-                      borderColor: Theme.of(context).primaryColor,
-                      loadingColor : Theme.of(context).primaryColor,
-                      radius: Dimensions.radiusDefault,
-                      buttonText: ((widget.product!.choiceOptions!.isEmpty && widget.product!.colors!.isEmpty) ? widget.product!.isRestockRequested == 1 : variationRestockRequested) ?
-                      getTranslated('restock_requested', context) : getTranslated('request_restock', context),
-                      onTap: ((widget.product!.choiceOptions!.isEmpty && widget.product!.colors!.isEmpty) ? widget.product!.isRestockRequested == 1 : variationRestockRequested) ? null : () {
-                        Provider.of<CartController>(context, listen: false).restockRequest(
-                            cart, context, widget.product!.choiceOptions!, productDetailsController.variationIndex, variationType: variationType);
-                      },
-                    ),
-                  ) :
-
-                  _buildRequestRestockPadding(context))
-                          : Builder(builder: (_) {
-                              final adding = Provider.of<CartController>(context).addToCartLoading;
-                              final soldOut = stock == 0 && widget.product!.productType == 'physical';
-                              final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(SigmaCare.radiusControl));
-                              return Row(children: [
-                                Expanded(flex: 5, child: FilledButton(
-                                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50), shape: shape,
-                                      textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
-                                  onPressed: adding ? null : () {
-
-                            if((productDetailsController.quantity ?? 0) < (widget.product?.minimumOrderQty ?? 1) ) {
-                              showCustomSnackBarWidget(getTranslated('to_order_this_item_minimum_order_quantity_is', context), context, snackBarType: SnackBarType.warning);
-                              return;
-                            }
-
-                            if( stock! < widget.product!.minimumOrderQty!  &&  widget.product!.productType == "physical" ){
-                              showCustomSnackBarWidget(getTranslated('out_of_stock', context), context, snackBarType: SnackBarType.warning);
-                            } else if(stock >= widget.product!.minimumOrderQty!  || widget.product!.productType == "digital") {
-                              Provider.of<CartController>(context, listen: false).addToCartAPI(
-                                cart, context, widget.product!.choiceOptions!,
-                                productDetailsController.variationIndex,
-                              );
-                                  }
-                                  },
-                                  child: adding
-                                      ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
-                                      : Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                          const Icon(SigmaIcons.cartPlus, size: 18),
-                                          const SizedBox(width: 8),
-                                          Flexible(child: Text(getTranslated(soldOut ? 'out_of_stock' : isExistInCart ? 'update_cart' : 'add_to_cart', context)!,
-                                              maxLines: 1, overflow: TextOverflow.ellipsis)),
-                                        ]),
-                                )),
-                                const SizedBox(width: 10),
-                                Expanded(flex: 4, child: OutlinedButton(
-                                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50), shape: shape,
-                                      foregroundColor: SigmaCare.primary,
-                                      side: const BorderSide(color: SigmaCare.primary, width: 1.3),
-                                      textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
-                                  onPressed: adding ? null : () async {
-
-                              if (widget.product!.productType == 'physical' &&
-                                  stock! < widget.product!.minimumOrderQty!) {
-                                showCustomSnackBarWidget(
-                                    getTranslated('out_of_stock', context),
-                                    context,
-                                    snackBarType: SnackBarType.warning);
-                                return;
-                              }
-                              final choices = widget.product!.choiceOptions!;
-                              final indexes = productDetailsController.variationIndex;
-                              final response = await context.read<CartController>()
-                                  .addToCartAPI(cart, context, choices, indexes, buyNow: 1);
-                              final data = response.response?.data;
-                              final rootContext = Get.context;
-                              if (response.response?.statusCode == 200 &&
-                                  data is Map &&
-                                  (data['status'] == 2 ||
-                                      (data['status'] == 1 && data['cart'] is Map)) &&
-                                  rootContext != null) {
-                                _onTapBuyNow(cart, rootContext, choices, indexes,
-                                    response.response);
-                              }
-                                  },
-                                  child: Text(getTranslated(soldOut ? 'out_of_stock' : 'buy_now', context)!,
-                                      maxLines: 1, overflow: TextOverflow.ellipsis),
-                                )),
-                              ]);
-                            }),
-                    ]),
-                  ),
-
-                ]);
-              },
+              builder: (ctx, controller, _) => _buildSheetContent(
+                context,
+                controller,
+                startingPrice: priceRange.start,
+                endingPrice: priceRange.end,
+              ),
             ),
           ),
         ]),
       ),
     );
+  }
+
+  ({
+    String? colorImage,
+    Variation? variation,
+    String variationType,
+    List<String> variationFileType,
+    List<List<String>> extensions,
+    String? variantKey,
+    double? price,
+    double? digitalVariantPrice,
+    int? stock,
+    bool variationRestockRequested,
+  }) _resolveSelectionState(ProductDetailsController controller) {
+    final product = widget.product!;
+    final colorImage = _resolveColorImage(product, controller);
+    final variationType = _buildVariationType(product, controller);
+    final digital = _resolveDigitalExtensions(product, controller);
+    double? price = product.unitPrice;
+    int? stock = product.currentStock;
+    Variation? matchedVariation;
+    for (final item in product.variation ?? const <Variation>[]) {
+      if (item.type == variationType) {
+        price = item.price;
+        matchedVariation = item;
+        stock = item.qty;
+        break;
+      }
+    }
+    if (digital.variantKey != null && product.digitalVariation != null) {
+      for (final dv in product.digitalVariation!) {
+        if (dv.variantKey == digital.variantKey) {
+          price = double.tryParse(dv.price.toString());
+        }
+      }
+    }
+    final restockRequested = product.productType == 'physical' &&
+        (product.variation?.isNotEmpty ?? false) &&
+        product.isRestockRequested == 1 &&
+        (product.restockRequestedList?.contains(variationType) ?? false);
+    return (
+      colorImage: colorImage,
+      variation: matchedVariation,
+      variationType: variationType,
+      variationFileType: digital.fileTypes,
+      extensions: digital.extensions,
+      variantKey: digital.variantKey,
+      price: price,
+      digitalVariantPrice: digital.variantKey != null ? price : null,
+      stock: stock,
+      variationRestockRequested: restockRequested,
+    );
+  }
+
+  String? _resolveColorImage(
+      ProductDetailsModel product, ProductDetailsController controller) {
+    final colorImages = product.colorImagesFullUrl;
+    final colors = product.colors;
+    if (colorImages == null || colorImages.isEmpty || colors == null || colors.isEmpty) {
+      return '';
+    }
+    final idx = (controller.variantIndex ?? 0).clamp(0, colors.length - 1);
+    final rawCode = colors[idx].code ?? '';
+    final normalizedCode = rawCode.length >= 7
+        ? rawCode.substring(1, 7)
+        : rawCode.replaceAll('#', '');
+    for (final img in colorImages) {
+      if (img.color == normalizedCode) return img.imageName?.path;
+    }
+    return '';
+  }
+
+  String _buildVariationType(
+      ProductDetailsModel product, ProductDetailsController controller) {
+    final colors = product.colors;
+    final variantIdx = controller.variantIndex ?? 0;
+    final String? variantName = (colors != null &&
+            colors.isNotEmpty &&
+            variantIdx >= 0 &&
+            variantIdx < colors.length)
+        ? colors[variantIdx].name
+        : null;
+    final parts = <String>[
+      if (variantName != null) variantName,
+    ];
+    final choices = product.choiceOptions ?? const [];
+    final indices = controller.variationIndex ?? const <int>[];
+    for (int i = 0; i < choices.length; i++) {
+      final options = choices[i].options;
+      if (options == null || options.isEmpty || i >= indices.length) continue;
+      final optIdx = indices[i].clamp(0, options.length - 1);
+      parts.add(options[optIdx].trim());
+    }
+    return parts.join('-').replaceAll(' ', '');
+  }
+
+  ({
+    List<String> fileTypes,
+    List<List<String>> extensions,
+    String? variantKey,
+  }) _resolveDigitalExtensions(
+      ProductDetailsModel product, ProductDetailsController controller) {
+    final fileTypes = <String>[];
+    final extensions = <List<String>>[];
+    product.digitalProductExtensions?.forEach((key, value) {
+      fileTypes.add(key);
+      extensions.add(value);
+    });
+    String? variantKey;
+    if (fileTypes.isNotEmpty && extensions.isNotEmpty) {
+      final dIdx = (controller.digitalVariationIndex ?? 0)
+          .clamp(0, fileTypes.length - 1);
+      final subList = extensions[dIdx];
+      if (subList.isNotEmpty) {
+        final sIdx = (controller.digitalVariationSubindex ?? 0)
+            .clamp(0, subList.length - 1);
+        variantKey = '${fileTypes[dIdx]}-${subList[sIdx]}';
+      }
+    }
+    return (fileTypes: fileTypes, extensions: extensions, variantKey: variantKey);
+  }
+
+  bool _isVariantInCart(
+    CartController cartController,
+    ProductDetailsModel product,
+    String variationType,
+    String? variantKey,
+  ) {
+    final hasVariants = (product.choiceOptions?.isNotEmpty ?? false) ||
+        (product.digitalProductFileTypes?.isNotEmpty ?? false);
+    if (!hasVariants) {
+      return cartController.cartList.any((item) => item.productId == product.id);
+    }
+    return cartController.cartList.any((item) =>
+        item.productId == product.id &&
+        (item.variant == variationType || item.variant == variantKey));
+  }
+
+  CartModelBody _buildCartBody(
+    ProductDetailsModel product,
+    ProductDetailsController controller, {
+    required Variation? variation,
+    required String? variantKey,
+    required double? digitalVariantPrice,
+  }) {
+    final colors = product.colors;
+    final hasColors = colors != null && colors.isNotEmpty;
+    final idx = hasColors
+        ? (controller.variantIndex ?? 0).clamp(0, colors.length - 1)
+        : 0;
+    return CartModelBody(
+      productId: product.id,
+      variant: hasColors ? colors[idx].name : '',
+      color: hasColors ? colors[idx].code : '',
+      variation: variation,
+      quantity: controller.quantity,
+      variantKey: variantKey,
+      digitalVariantPrice: digitalVariantPrice,
+    );
+  }
+
+  Widget _buildSheetContent(
+    BuildContext context,
+    ProductDetailsController controller, {
+    required double? startingPrice,
+    required double? endingPrice,
+  }) {
+    final product = widget.product!;
+    final sel = _resolveSelectionState(controller);
+    final hasClearance = (product.clearanceSale?.discountAmount ?? 0) > 0;
+    final priceWithDiscount = PriceConverter.convertWithDiscount(
+          context,
+          sel.price,
+          hasClearance ? product.clearanceSale?.discountAmount : product.discount,
+          hasClearance ? product.clearanceSale?.discountType : product.discountType,
+        ) ??
+        0;
+    final priceWithQuantity = priceWithDiscount * (controller.quantity ?? 1);
+    final cart = _buildCartBody(
+      product,
+      controller,
+      variation: sel.variation,
+      variantKey: sel.variantKey,
+      digitalVariantPrice: sel.digitalVariantPrice,
+    );
+    final cartController = context.read<CartController>();
+    final matchedItem = cartController.cartList
+        .where((cartItem) => cartItem.productId == product.id)
+        .firstOrNull;
+    final isExistInCart = _isVariantInCart(
+        cartController, product, sel.variationType, sel.variantKey);
+    if (isExistInCart && isFirstTime) {
+      final cartQuantity = matchedItem?.quantity ?? 0;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _productDetailsController?.setQuantity(cartQuantity);
+      });
+      isFirstTime = false;
+    }
+    final showOptions = (product.colors?.isNotEmpty ?? false) ||
+        (product.choiceOptions?.isNotEmpty ?? false) ||
+        sel.variationFileType.isNotEmpty;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _buildSheetHandle(),
+      _buildProductSummaryHeader(
+        context,
+        colorWiseSelectedImage: sel.colorImage,
+        startingPrice: startingPrice,
+        endingPrice: endingPrice,
+        stock: sel.stock,
+      ),
+      const SizedBox(height: 14),
+      if (showOptions)
+        _buildProductContainer(
+            controller, context, sel.variationFileType, sel.extensions),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+      _buildQuantitySection(context, controller, sel.stock),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: MinOrderQuantityWidget(minOrderQty: product.minimumOrderQty),
+      ),
+      const SizedBox(height: 14),
+      _buildActionFooter(
+        context,
+        controller: controller,
+        cart: cart,
+        stock: sel.stock ?? 0,
+        priceWithQuantity: priceWithQuantity,
+        variationType: sel.variationType,
+        variationRestockRequested: sel.variationRestockRequested,
+        isExistInCart: isExistInCart,
+      ),
+    ]);
+  }
+
+  Center _buildSheetHandle() => Center(
+        child: Container(
+          width: 40,
+          height: 4,
+          margin: const EdgeInsets.only(bottom: 14),
+          decoration: BoxDecoration(
+              color: SigmaCare.border, borderRadius: BorderRadius.circular(4)),
+        ),
+      );
+
+  Padding _buildProductSummaryHeader(
+    BuildContext context, {
+    required String? colorWiseSelectedImage,
+    required double? startingPrice,
+    required double? endingPrice,
+    required int? stock,
+  }) {
+    final product = widget.product!;
+    final useColorImage = (product.colors?.isNotEmpty ?? false) &&
+        (product.imagesFullUrl?.isNotEmpty ?? false);
+    final inStock = (stock ?? 0) > 0;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(
+          width: 84,
+          height: 84,
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: SigmaCare.productSurface,
+            borderRadius: BorderRadius.circular(SigmaCare.radiusCard),
+            border: Border.all(color: SigmaCare.subtleBorder),
+          ),
+          child: CustomImageWidget(
+            fit: BoxFit.contain,
+            image: useColorImage
+                ? '$colorWiseSelectedImage'
+                : '${product.thumbnailFullUrl?.path}',
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(product.name ?? '',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    fontSize: 14,
+                    height: 1.45,
+                    fontWeight: FontWeight.w700,
+                    color: SigmaCare.ink)),
+            const SizedBox(height: 6),
+            _buildProductWrap2(startingPrice, context, endingPrice),
+            if (product.productType != 'digital') ...[
+              const SizedBox(height: 6),
+              _buildStockBadge(inStock: inStock, isRtl: isRtl, stock: stock),
+            ],
+          ]),
+        ),
+        const SizedBox(width: 8),
+        _buildCloseRoundedSemantics(context),
+      ]),
+    );
+  }
+
+  Container _buildStockBadge({
+    required bool inStock,
+    required bool isRtl,
+    required int? stock,
+  }) {
+    final color = inStock ? SigmaCare.success : SigmaCare.danger;
+    final label = inStock
+        ? (isRtl ? 'متوفر \u00b7 \u2066$stock\u2069' : 'In stock \u00b7 \u2066$stock\u2069')
+        : (isRtl ? 'غير متوفر حاليًا' : 'Out of stock');
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .09),
+        borderRadius: BorderRadius.circular(SigmaCare.radiusPill),
+      ),
+      child: Text(label,
+          style: TextStyle(
+              fontSize: 11.5, fontWeight: FontWeight.w600, color: color)),
+    );
+  }
+
+  Padding _buildQuantitySection(
+    BuildContext context,
+    ProductDetailsController controller,
+    int? stock,
+  ) {
+    final product = widget.product!;
+    final isDigital = product.productType == 'digital';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+      child: Row(children: [
+        Expanded(
+          child: Text(getTranslated('quantity', context) ?? '',
+              style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: SigmaCare.ink)),
+        ),
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: SigmaCare.page,
+            borderRadius: BorderRadius.circular(SigmaCare.radiusPill),
+            border: Border.all(color: SigmaCare.subtleBorder),
+          ),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              QuantityButton(
+                isIncrement: false,
+                quantity: controller.quantity,
+                stock: stock,
+                minimumOrderQuantity: product.minimumOrderQty,
+                digitalProduct: isDigital,
+              ),
+              _buildQuantityInput(context, controller, stock),
+              QuantityButton(
+                isIncrement: true,
+                quantity: controller.quantity,
+                stock: stock,
+                minimumOrderQuantity: product.minimumOrderQty,
+                digitalProduct: isDigital,
+              ),
+            ]),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  SizedBox _buildQuantityInput(
+    BuildContext context,
+    ProductDetailsController controller,
+    int? stock,
+  ) {
+    return SizedBox(
+      width: 48,
+      height: 36,
+      child: TextField(
+        controller: productQuantityController,
+        keyboardType: TextInputType.number,
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+            fontSize: 16, fontWeight: FontWeight.w700, color: SigmaCare.ink),
+        decoration: const InputDecoration(
+          isDense: true,
+          filled: false,
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          contentPadding: EdgeInsets.symmetric(vertical: 8),
+        ),
+        onChanged: (value) => _handleQuantityChanged(context, controller, stock, value),
+      ),
+    );
+  }
+
+  void _handleQuantityChanged(
+    BuildContext context,
+    ProductDetailsController controller,
+    int? stock,
+    String value,
+  ) {
+    final int? inputQty = int.tryParse(value);
+    final int min = widget.product!.minimumOrderQty ?? 1;
+    final bool isDigital = widget.product!.productType == 'digital';
+    if (inputQty == null || inputQty < 1) return;
+    if (inputQty < min) {
+      final String current = controller.quantity.toString();
+      productQuantityController.text = current;
+      productQuantityController.selection =
+          TextSelection.fromPosition(TextPosition(offset: current.length));
+    } else if (!isDigital && inputQty > (stock ?? 0)) {
+      showOverlaySnackBar(context, getTranslated('out_of_stock', context),
+          snackBarType: SnackBarType.warning);
+      final String fallback = min.toString();
+      productQuantityController.text = fallback;
+      productQuantityController.selection =
+          TextSelection.fromPosition(TextPosition(offset: fallback.length));
+      controller.setQuantity(min);
+    } else {
+      controller.setQuantity(inputQty);
+    }
+  }
+
+  Container _buildActionFooter(
+    BuildContext context, {
+    required ProductDetailsController controller,
+    required CartModelBody cart,
+    required int stock,
+    required double priceWithQuantity,
+    required String variationType,
+    required bool variationRestockRequested,
+    required bool isExistInCart,
+  }) {
+    final isOutPhysical = stock <= 0 && widget.product!.productType == 'physical';
+    return Container(
+      padding: EdgeInsets.fromLTRB(
+          16, 12, 16, 12 + MediaQuery.of(context).padding.bottom),
+      decoration: const BoxDecoration(
+        color: SigmaCare.surface,
+        border: Border(top: BorderSide(color: SigmaCare.subtleBorder)),
+      ),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        _buildTotalPriceRow(context, priceWithQuantity),
+        const SizedBox(height: 12),
+        if (isOutPhysical)
+          _buildRestockAction(
+              context, controller, cart, variationType, variationRestockRequested)
+        else
+          _buildCartAndBuyNowRow(
+              context, controller, cart, stock, isExistInCart),
+      ]),
+    );
+  }
+
+  Widget _buildRestockAction(
+    BuildContext context,
+    ProductDetailsController controller,
+    CartModelBody cart,
+    String variationType,
+    bool variationRestockRequested,
+  ) {
+    if (!Provider.of<AuthController>(context, listen: false).isLoggedIn()) {
+      return _buildRequestRestockPadding(context);
+    }
+    final product = widget.product!;
+    final simpleProduct = (product.choiceOptions?.isEmpty ?? true) &&
+        (product.colors?.isEmpty ?? true);
+    final alreadyRequested =
+        simpleProduct ? product.isRestockRequested == 1 : variationRestockRequested;
+    return CustomButton(
+      isLoading: Provider.of<CartController>(context).addToCartLoading,
+      backgroundColor: Colors.white,
+      textColor: Theme.of(context).primaryColor,
+      isBorder: true,
+      borderColor: Theme.of(context).primaryColor,
+      loadingColor: Theme.of(context).primaryColor,
+      radius: Dimensions.radiusDefault,
+      buttonText: getTranslated(
+          alreadyRequested ? 'restock_requested' : 'request_restock', context),
+      onTap: alreadyRequested
+          ? null
+          : () => Provider.of<CartController>(context, listen: false)
+              .restockRequest(cart, context, product.choiceOptions!,
+                  controller.variationIndex,
+                  variationType: variationType),
+    );
+  }
+
+  Widget _buildCartAndBuyNowRow(
+    BuildContext context,
+    ProductDetailsController controller,
+    CartModelBody cart,
+    int stock,
+    bool isExistInCart,
+  ) {
+    final adding = Provider.of<CartController>(context).addToCartLoading;
+    final soldOut = stock == 0 && widget.product!.productType == 'physical';
+    final shape = RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(SigmaCare.radiusControl));
+    return Row(children: [
+      Expanded(
+        flex: 5,
+        child: FilledButton(
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(50),
+            shape: shape,
+            textStyle:
+                const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+          ),
+          onPressed:
+              adding ? null : () => _onTapAddToCart(context, controller, cart, stock),
+          child: adding
+              ? const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2.4, color: Colors.white))
+              : Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  const Icon(SigmaIcons.cartPlus, size: 18),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      getTranslated(
+                              soldOut
+                                  ? 'out_of_stock'
+                                  : isExistInCart
+                                      ? 'update_cart'
+                                      : 'add_to_cart',
+                              context) ??
+                          '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ]),
+        ),
+      ),
+      const SizedBox(width: 10),
+      Expanded(
+        flex: 4,
+        child: OutlinedButton(
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(50),
+            shape: shape,
+            foregroundColor: SigmaCare.primary,
+            side: const BorderSide(color: SigmaCare.primary, width: 1.3),
+            textStyle:
+                const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+          ),
+          onPressed: adding
+              ? null
+              : () => _handleBuyNowTap(context, controller, cart, stock),
+          child: Text(
+            getTranslated(soldOut ? 'out_of_stock' : 'buy_now', context) ?? '',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ),
+    ]);
+  }
+
+  void _onTapAddToCart(
+    BuildContext context,
+    ProductDetailsController controller,
+    CartModelBody cart,
+    int stock,
+  ) {
+    final product = widget.product!;
+    final minQty = product.minimumOrderQty ?? 1;
+    if ((controller.quantity ?? 0) < minQty) {
+      showCustomSnackBarWidget(
+          getTranslated('to_order_this_item_minimum_order_quantity_is', context),
+          context,
+          snackBarType: SnackBarType.warning);
+      return;
+    }
+    if (stock < minQty && product.productType == 'physical') {
+      showCustomSnackBarWidget(getTranslated('out_of_stock', context), context,
+          snackBarType: SnackBarType.warning);
+    } else if (stock >= minQty || product.productType == 'digital') {
+      Provider.of<CartController>(context, listen: false).addToCartAPI(
+        cart,
+        context,
+        product.choiceOptions!,
+        controller.variationIndex,
+      );
+    }
+  }
+
+  Future<void> _handleBuyNowTap(
+    BuildContext context,
+    ProductDetailsController controller,
+    CartModelBody cart,
+    int stock,
+  ) async {
+    final product = widget.product!;
+    final minQty = product.minimumOrderQty ?? 1;
+    if (product.productType == 'physical' && stock < minQty) {
+      showCustomSnackBarWidget(getTranslated('out_of_stock', context), context,
+          snackBarType: SnackBarType.warning);
+      return;
+    }
+    final choices = product.choiceOptions!;
+    final indexes = controller.variationIndex;
+    final response = await context
+        .read<CartController>()
+        .addToCartAPI(cart, context, choices, indexes, buyNow: 1);
+    final data = response.response?.data;
+    final rootContext = Get.context;
+    if (response.response?.statusCode == 200 &&
+        data is Map &&
+        (data['status'] == 2 || (data['status'] == 1 && data['cart'] is Map)) &&
+        rootContext != null) {
+      _onTapBuyNow(cart, rootContext, choices, indexes, response.response);
+    }
   }
 
   Row _buildTotalPriceRow(BuildContext context, double priceWithQuantity) {

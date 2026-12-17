@@ -125,16 +125,17 @@ class _YoutubeVideoWidgetState extends State<YoutubeVideoWidget> {
   }
 
   String? _extractVideoId(String url) {
-    try {
-      final uri = Uri.parse(url);
-      if (uri.host.contains('youtu.be')) {
-        return uri.pathSegments.first;
-      } else if (uri.queryParameters.containsKey('v')) {
-        return uri.queryParameters['v'];
-      } else if (uri.pathSegments.contains('embed')) {
-        return uri.pathSegments.last;
-      }
-    } catch (_) {}
+    final uri = Uri.tryParse(url);
+    if (uri == null) return null;
+    if (uri.host.contains('youtu.be') && uri.pathSegments.isNotEmpty) {
+      return uri.pathSegments.first;
+    }
+    if (uri.queryParameters.containsKey('v')) {
+      return uri.queryParameters['v'];
+    }
+    if (uri.pathSegments.contains('embed') && uri.pathSegments.isNotEmpty) {
+      return uri.pathSegments.last;
+    }
     return null;
   }
 

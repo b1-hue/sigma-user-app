@@ -78,283 +78,217 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
-    _emailPhoneController!.dispose();
-    _passwordController!.dispose();
+    _emailNumberFocus.dispose();
+    _passwordFocus.dispose();
+    _emailPhoneController?.dispose();
+    _passwordController?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final double width = MediaQuery.of(context).size.width;
-    final size = MediaQuery.of(context).size;
     final configModel =
         Provider.of<SplashController>(context, listen: false).configModel!;
-    // final socialStatus = configModel.customerLogin?.socialMediaLoginOptions;
-
-    if (configModel.customerLogin!.loginOption!.manualLogin == 0 &&
-        configModel.customerLogin!.loginOption!.otpLogin == 0) {
+    final loginOption = configModel.customerLogin?.loginOption;
+    if (loginOption?.manualLogin == 0 && loginOption?.otpLogin == 0) {
       return OnlySocialLoginWidget(
-          fromLogout: widget.fromLogout,
-          fromPage: widget.fromPage,
-          onLoginSuccess: widget.onLoginSuccess);
+        fromLogout: widget.fromLogout,
+        fromPage: widget.fromPage,
+        onLoginSuccess: widget.onLoginSuccess,
+      );
     }
-    if (configModel.customerLogin!.loginOption!.manualLogin == 0) {}
-
     return PopScope(
       canPop: false,
-      onPopInvokedWithResult: (didPop, result) => _handleFromLogoutPopInvokedWithResult(didPop, context),
+      onPopInvokedWithResult: (didPop, result) =>
+          _handleFromLogoutPopInvokedWithResult(didPop, context),
       child: Scaffold(
         body: SafeArea(
           child: Center(
-              child: CustomScrollView(slivers: [
-            (configModel.customerLogin?.loginOption?.manualLogin == 0 &&
-                    configModel.customerLogin?.loginOption?.otpLogin == 0)
-                ? OnlySocialLoginWidget(
-                    fromPage: widget.fromPage,
-                    onLoginSuccess: widget.onLoginSuccess)
-                : SliverToBoxAdapter(
-                    // OnlySocialLoginWidget()
-                    child: Stack(
-                    children: [
-                      if (widget.showBackButton)
-                        _buildFromLogoutPositioned(context),
-                      if (!widget.showBackButton)
-                        _buildFromLogoutRow(context),
-                      Column(children: [
-                        Padding(
-                          padding:
-                              const EdgeInsets.all(Dimensions.paddingSizeLarge),
-                          child: Center(
-                            child: Container(
-                              width: width > 700 ? 500 : width,
-                              padding: const EdgeInsets.all(
-                                  Dimensions.paddingSizeExtraLarge),
-                              decoration: BoxDecoration(
-                                color: Theme.of(context).cardColor,
-                                borderRadius: BorderRadius.circular(28),
-                                border: Border.all(
-                                    color: Theme.of(context).dividerColor),
-                                boxShadow: [
-                                  BoxShadow(
-                                      color:
-                                          Colors.black.withValues(alpha: .06),
-                                      blurRadius: 28,
-                                      offset: const Offset(0, 12))
-                                ],
-                              ),
-                              child: Consumer<AuthController>(
-                                builder: (context, authProvider, child) => Form(
-                                  key: _formKeyLogin,
-                                  child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        SizedBox(
-                                            height: widget.showBackButton
-                                                ? size.height * 0.1
-                                                : size.height * 0.05),
-
-                                        _buildSigmaPrimaryLogoCenter(context),
-
-                                        const SizedBox(height: 35),
-
-                                        _buildCustomTextFieldWidgetSelector(authProvider, context),
-                                        const SizedBox(
-                                            height:
-                                                Dimensions.paddingSizeLarge),
-
-                                        _buildPasswordHintCustomTextFieldWidget(context),
-                                        const SizedBox(height: 22),
-
-                                        // for remember me section
-                                        _buildRememberRow(authProvider, context),
-
-                                        // const SizedBox(height: 22),
-                                        _buildAuthProviderRow(authProvider, context),
-                                        const SizedBox(height: 10),
-
-                                        !authProvider.isLoading
-                                            ? CustomButton(
-                                                buttonText: getTranslated(
-                                                    'sign_in', context),
-                                                onTap: () async {
-                                                  String password =
-                                                      _passwordController!.text
-                                                          .trim();
-
-                                                  if (_emailPhoneController!
-                                                      .text.isEmpty) {
-                                                    showCustomSnackBarWidget(
-                                                        getTranslated(
-                                                            'enter_email_or_phone',
-                                                            context),
-                                                        context,
-                                                        snackBarType:
-                                                            SnackBarType
-                                                                .warning);
-                                                  } else if (password.isEmpty) {
-                                                    showCustomSnackBarWidget(
-                                                        getTranslated(
-                                                            'enter_password',
-                                                            context),
-                                                        context,
-                                                        snackBarType:
-                                                            SnackBarType
-                                                                .warning);
-                                                  } else {
-                                                    // Any password the administration set is accepted (no length rule).
-                                                    String userInput =
-                                                        _emailPhoneController!
-                                                            .text
-                                                            .trim();
-                                                    bool isNumber =
-                                                        NumberCheckerHelper
-                                                            .isNumber(
-                                                                userInput);
-
-                                                    if (isNumber) {
-                                                      userInput = countryCode == '+20'
-                                                          ? EgyptPhoneHelper.toInternational(userInput)
-                                                          : '$countryCode$userInput';
-                                                    }
-
-                                                    String type = isNumber
-                                                        ? 'phone'
-                                                        : 'email';
-
-                                                    await authProvider
-                                                        .login(
-                                                            userInput,
-                                                            password,
-                                                            type,
-                                                            FromPage.login,
-                                                            toNavigateScreen:
-                                                                widget.fromPage,
-                                                            onLoginSuccess: widget
-                                                                .onLoginSuccess)
-                                                        .then((status) async {
-                                                      if (status.isSuccess) {
-                                                        if (authProvider
-                                                            .isActiveRememberMe) {
-                                                          authProvider
-                                                              .saveUserEmailAndPassword(
-                                                                  UserLogData(
-                                                            countryCode:
-                                                                countryCode,
-                                                            phoneNumber:
-                                                                isNumber
-                                                                    ? userInput
-                                                                    : null,
-                                                            email: isNumber
-                                                                ? null
-                                                                : userInput,
-                                                            password: password,
-                                                          ));
-                                                        } else {
-                                                          await authProvider.clearUserEmailAndPassword();
-                                                        }
-                                                        if (widget.fromPage ==
-                                                                '/dashboard' &&
-                                                            !widget
-                                                                .showBackButton) {
-                                                          Navigator.of(
-                                                                  Get.context!)
-                                                              .pop();
-                                                          if (Provider.of<SplashController>(
-                                                                      Get
-                                                                          .context!,
-                                                                      listen:
-                                                                          false)
-                                                                  .configModel!
-                                                                  .activeTheme ==
-                                                              "theme_aster") {
-                                                            AsterThemeHomeScreen
-                                                                .loadData(
-                                                                    false);
-                                                          } else {
-                                                            HomePage.loadData(
-                                                                false);
-                                                          }
-                                                        }
-                                                        authProvider.navigateToHome(
-                                                            widget.fromPage,
-                                                            widget
-                                                                .onLoginSuccess);
-                                                      }
-                                                    });
-                                                  }
-                                                },
-                                              )
-                                            : _buildCircularProgressIndicatorCenter(context),
-                                        const SizedBox(
-                                            height:
-                                                Dimensions.paddingSizeLarge),
-
-                                        if (configModel.customerLogin
-                                                ?.loginOption?.otpLogin ==
-                                            null)
-                                          _buildRow(context),
-
-                                        if (configModel.customerLogin
-                                                ?.loginOption?.otpLogin ==
-                                            1) ..._buildChildren(context),
-
-                                        if ((configModel
-                                                    .customerLogin
-                                                    ?.loginOption
-                                                    ?.socialMediaLogin ==
-                                                1) &&
-                                            configModel.customerLogin
-                                                    ?.loginOption?.otpLogin !=
-                                                1)
-                                          _buildOrSignInWithRow(context),
-
-                                        if (configModel
-                                                .customerLogin
-                                                ?.loginOption
-                                                ?.socialMediaLogin ==
-                                            1)
-                                          const SizedBox(
-                                              height:
-                                                  Dimensions.paddingSizeSmall),
-
-                                        if (configModel
-                                                .customerLogin
-                                                ?.loginOption
-                                                ?.socialMediaLogin ==
-                                            1)
-                                          Center(
-                                              child: SocialLoginWidget(
-                                                  fromPage: widget.fromPage,
-                                                  onLoginSuccess:
-                                                      widget.onLoginSuccess)),
-                                        const SizedBox(
-                                            height:
-                                                Dimensions.paddingSizeLarge),
-
-                                        _buildCreateAnAccountRow(context),
-                                        const SizedBox(
-                                            height:
-                                                Dimensions.paddingSizeLarge),
-
-                                        //Center(child: Text(getTranslated('OR', context)!, style: poppinsRegular.copyWith(fontSize: 12))),
-
-                                        Center(
-                                          child: _buildShowBackButtonInkWell(authProvider, context),
-                                        ),
-                                      ]),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ]),
-                    ],
-                  )),
-          ])),
+            child: CustomScrollView(slivers: [
+              SliverToBoxAdapter(child: _buildLoginCardStack(context, configModel)),
+            ]),
+          ),
         ),
       ),
     );
+  }
+
+  Stack _buildLoginCardStack(BuildContext context, dynamic configModel) {
+    final double width = MediaQuery.of(context).size.width;
+    return Stack(
+      children: [
+        if (widget.showBackButton) _buildFromLogoutPositioned(context),
+        if (!widget.showBackButton) _buildFromLogoutRow(context),
+        Column(children: [
+          Padding(
+            padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
+            child: Center(
+              child: Container(
+                width: width > 700 ? 500 : width,
+                padding: const EdgeInsets.all(Dimensions.paddingSizeExtraLarge),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).cardColor,
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(color: Theme.of(context).dividerColor),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: .06),
+                      blurRadius: 28,
+                      offset: const Offset(0, 12),
+                    ),
+                  ],
+                ),
+                child: Consumer<AuthController>(
+                  builder: (context, authProvider, _) =>
+                      _buildLoginForm(context, authProvider, configModel),
+                ),
+              ),
+            ),
+          ),
+        ]),
+      ],
+    );
+  }
+
+  Form _buildLoginForm(
+    BuildContext context,
+    AuthController authProvider,
+    dynamic configModel,
+  ) {
+    final size = MediaQuery.of(context).size;
+    final loginOption = configModel.customerLogin?.loginOption;
+    return Form(
+      key: _formKeyLogin,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+              height: widget.showBackButton
+                  ? size.height * 0.1
+                  : size.height * 0.05),
+          _buildSigmaPrimaryLogoCenter(context),
+          const SizedBox(height: 35),
+          _buildCustomTextFieldWidgetSelector(authProvider, context),
+          const SizedBox(height: Dimensions.paddingSizeLarge),
+          _buildPasswordHintCustomTextFieldWidget(context),
+          const SizedBox(height: 22),
+          _buildRememberRow(authProvider, context),
+          _buildAuthProviderRow(authProvider, context),
+          const SizedBox(height: 10),
+          _buildSignInAction(context, authProvider),
+          const SizedBox(height: Dimensions.paddingSizeLarge),
+          ..._buildAlternativeLoginSections(context, loginOption),
+          _buildCreateAnAccountRow(context),
+          const SizedBox(height: Dimensions.paddingSizeLarge),
+          Center(child: _buildShowBackButtonInkWell(authProvider, context)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSignInAction(BuildContext context, AuthController authProvider) {
+    if (authProvider.isLoading) {
+      return _buildCircularProgressIndicatorCenter(context);
+    }
+    return CustomButton(
+      buttonText: getTranslated('sign_in', context),
+      onTap: () => _submitLogin(context, authProvider),
+    );
+  }
+
+  Future<void> _submitLogin(
+      BuildContext context, AuthController authProvider) async {
+    final String password = _passwordController!.text.trim();
+    final String rawInput = _emailPhoneController!.text.trim();
+    if (rawInput.isEmpty) {
+      showCustomSnackBarWidget(
+          getTranslated('enter_email_or_phone', context), context,
+          snackBarType: SnackBarType.warning);
+      return;
+    }
+    if (password.isEmpty) {
+      showCustomSnackBarWidget(
+          getTranslated('enter_password', context), context,
+          snackBarType: SnackBarType.warning);
+      return;
+    }
+    final bool isNumber = NumberCheckerHelper.isNumber(rawInput);
+    final String userInput = isNumber
+        ? (countryCode == '+20'
+            ? EgyptPhoneHelper.toInternational(rawInput)
+            : '$countryCode$rawInput')
+        : rawInput;
+    final status = await authProvider.login(
+      userInput,
+      password,
+      isNumber ? 'phone' : 'email',
+      FromPage.login,
+      toNavigateScreen: widget.fromPage,
+      onLoginSuccess: widget.onLoginSuccess,
+    );
+    if (!status.isSuccess) return;
+    await _persistRememberMe(authProvider,
+        isNumber: isNumber, userInput: userInput, password: password);
+    _finishLoginNavigation(authProvider);
+  }
+
+  Future<void> _persistRememberMe(
+    AuthController authProvider, {
+    required bool isNumber,
+    required String userInput,
+    required String password,
+  }) async {
+    if (authProvider.isActiveRememberMe) {
+      authProvider.saveUserEmailAndPassword(UserLogData(
+        countryCode: countryCode,
+        phoneNumber: isNumber ? userInput : null,
+        email: isNumber ? null : userInput,
+        password: password,
+      ));
+    } else {
+      await authProvider.clearUserEmailAndPassword();
+    }
+  }
+
+  void _finishLoginNavigation(AuthController authProvider) {
+    final rootContext = Get.context;
+    if (widget.fromPage == '/dashboard' &&
+        !widget.showBackButton &&
+        rootContext != null &&
+        rootContext.mounted) {
+      if (Navigator.of(rootContext).canPop()) {
+        Navigator.of(rootContext).pop();
+      }
+      final activeTheme = Provider.of<SplashController>(rootContext, listen: false)
+          .configModel
+          ?.activeTheme;
+      if (activeTheme == 'theme_aster') {
+        AsterThemeHomeScreen.loadData(false);
+      } else {
+        HomePage.loadData(false);
+      }
+    }
+    authProvider.navigateToHome(widget.fromPage, widget.onLoginSuccess);
+  }
+
+  List<Widget> _buildAlternativeLoginSections(
+      BuildContext context, dynamic loginOption) {
+    final otpLogin = loginOption?.otpLogin;
+    final socialLogin = loginOption?.socialMediaLogin == 1;
+    return [
+      if (otpLogin == null) _buildRow(context),
+      if (otpLogin == 1) ..._buildChildren(context),
+      if (socialLogin && otpLogin != 1) _buildOrSignInWithRow(context),
+      if (socialLogin) const SizedBox(height: Dimensions.paddingSizeSmall),
+      if (socialLogin)
+        Center(
+          child: SocialLoginWidget(
+            fromPage: widget.fromPage,
+            onLoginSuccess: widget.onLoginSuccess,
+          ),
+        ),
+      const SizedBox(height: Dimensions.paddingSizeLarge),
+    ];
   }
 
   Future<void> _handleFromLogoutPopInvokedWithResult(bool didPop, BuildContext context) async {
