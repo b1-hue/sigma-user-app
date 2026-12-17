@@ -45,50 +45,57 @@ class DioClient {
 
       };
     dio!.interceptors.add(loggingInterceptor);
-    dio!.interceptors.add(InterceptorsWrapper(onRequest: (request, handler) {
-      final uri = request.uri;
-      final api = Uri.parse(baseUrl);
-      final endpoint = uri.path.replaceFirst(RegExp(r'/$'), '');
-      final sameOrigin =
-          uri.scheme == api.scheme && uri.host == api.host && uri.port == api.port;
-      if (!sameOrigin) {
-        request.headers.removeWhere((key, _) => const {
-          'authorization', 'x-guest-token', 'x-support-token'
-        }.contains(key.toLowerCase()));
-      }
-      final merge = endpoint == AppConstants.mergeGuestCart;
-      final guestEndpoint = endpoint == '/api/v1/cart' ||
-          endpoint.startsWith('/api/v1/cart/') ||
-          endpoint == '/api/v1/customer/address' ||
-          endpoint.startsWith('/api/v1/customer/address/') ||
-          endpoint.startsWith('/api/v1/shipping-method/') ||
-          endpoint == '/api/v1/auth/checkout-register' ||
-          endpoint == '/api/v1/digital-payment' ||
-          endpoint == '/api/v1/customer/order/place' ||
-          endpoint == '/api/v1/customer/order/place-by-offline-payment';
-      final customerToken =
-          SessionTokenStore.of(sharedPreferences).current?.trim();
-      final signedIn = _hasToken(customerToken);
-      final guestToken = sharedPreferences.getString(AppConstants.guestOrderToken);
-      if (sameOrigin && guestEndpoint && (merge || !signedIn) &&
-          guestToken != null && guestToken.length == 64) {
-        // Native HTTP clients can forward custom headers when following redirects.
-        request.followRedirects = false;
-        request.headers['X-Guest-Token'] = guestToken;
-      }
-      handler.next(request);
-    }, onError: (error, handler) {
-      final body = error.response?.data;
-      final currentToken = SessionTokenStore.of(sharedPreferences).current;
-      if (currentToken != null &&
-          error.requestOptions.headers['Authorization'] == 'Bearer $currentToken' &&
-          error.response?.statusCode == 403 &&
-          body is Map &&
-          body['account_suspended'] == true) {
-        onAccountSuspended?.call();
-      }
-      handler.next(error);
-    }));
+    dio!.interceptors.add(InterceptorsWrapper(
+      onRequest: _prepareRequest,
+      onError: _handleError,
+    ));
+  }
+
+  void _prepareRequest(RequestOptions request, RequestInterceptorHandler handler) {
+    final uri = request.uri;
+    final api = Uri.parse(baseUrl);
+    final endpoint = uri.path.replaceFirst(RegExp(r'/$'), '');
+    final sameOrigin =
+        uri.scheme == api.scheme && uri.host == api.host && uri.port == api.port;
+    if (!sameOrigin) {
+      request.headers.removeWhere((key, _) => const {
+        'authorization', 'x-guest-token', 'x-support-token'
+      }.contains(key.toLowerCase()));
+    }
+    final merge = endpoint == AppConstants.mergeGuestCart;
+    final guestEndpoint = endpoint == '/api/v1/cart' ||
+        endpoint.startsWith('/api/v1/cart/') ||
+        endpoint == '/api/v1/customer/address' ||
+        endpoint.startsWith('/api/v1/customer/address/') ||
+        endpoint.startsWith('/api/v1/shipping-method/') ||
+        endpoint == '/api/v1/auth/checkout-register' ||
+        endpoint == '/api/v1/digital-payment' ||
+        endpoint == '/api/v1/customer/order/place' ||
+        endpoint == '/api/v1/customer/order/place-by-offline-payment';
+    final customerToken =
+        SessionTokenStore.of(sharedPreferences).current?.trim();
+    final signedIn = _hasToken(customerToken);
+    final guestToken = sharedPreferences.getString(AppConstants.guestOrderToken);
+    if (sameOrigin && guestEndpoint && (merge || !signedIn) &&
+        guestToken != null && guestToken.length == 64) {
+      // Native HTTP clients can forward custom headers when following redirects.
+      request.followRedirects = false;
+      request.headers['X-Guest-Token'] = guestToken;
+    }
+    handler.next(request);
+  }
+
+  void _handleError(DioException error, ErrorInterceptorHandler handler) {
+    final body = error.response?.data;
+    final currentToken = SessionTokenStore.of(sharedPreferences).current;
+    if (currentToken != null &&
+        error.requestOptions.headers['Authorization'] == 'Bearer $currentToken' &&
+        error.response?.statusCode == 403 &&
+        body is Map &&
+        body['account_suspended'] == true) {
+      onAccountSuspended?.call();
+    }
+    handler.next(error);
   }
 
   void updateHeader(String? token, String? countryCode) {
