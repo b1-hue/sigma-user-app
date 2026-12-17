@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sixvalley_ecommerce/common/basewidget/custom_button_widget.dart';
 import 'package:flutter_sixvalley_ecommerce/common/basewidget/custom_image_widget.dart';
+import 'package:flutter_sixvalley_ecommerce/data/model/response_model.dart';
 import 'package:flutter_sixvalley_ecommerce/features/auth/controllers/auth_controller.dart';
 import 'package:flutter_sixvalley_ecommerce/features/auth/domain/models/user_log_data.dart';
 import 'package:flutter_sixvalley_ecommerce/features/profile/domain/models/profile_model.dart';
@@ -53,112 +54,92 @@ class _ExistingAccountBottomSheetState extends State<ExistingAccountBottomSheet>
         _buildSizePadding(size, context),
         SizedBox(height: size.height * 0.02),
 
-        Row(children: [
-
-          Expanded(child: Container()),
-
-          Expanded(flex: 3, child: Consumer<AuthController>(
-              builder: (context, authProvider, child) {
-                return CustomButton(
-                  backgroundColor: Theme.of(context).hintColor,
-                  isLoading: authProvider.isPhoneNumberVerificationButtonLoading,
-                  buttonText: getTranslated('no', context)!,
-                  onTap: (){
-
-                    if(authProvider.isPhoneNumberVerificationButtonLoading){
-
-                    }else{
-                      Navigator.pop(widget.con);
-                      authProvider.existingAccountCheck(
-                          email: widget.profileModel.email!,
-                          userResponse: 0,
-                          medium: widget.socialLoginMedium
-                      ).then((value){
-
-                        final (responseModel, tempToken) = value;
-                        if(responseModel != null && responseModel.isSuccess && responseModel.message == 'token') {
-
-                          authProvider.saveUserEmailAndPassword(
-                            UserLogData(
-                              phoneNumber: widget.profileModel.phone,
-                              email: widget.profileModel.email,
-                              password: null,
-                            ),
-                          );
-                          RouterHelper.getDashboardRoute(action: RouteAction.pushNamedAndRemoveUntil);
-                        }else if(responseModel != null && responseModel.isSuccess && responseModel.message == 'tempToken'){
-                          RouterHelper.getOtpRegistrationRoute(
-                            tempToken: tempToken!,
-                            userInput: widget.profileModel.email ?? '',
-                            userName: "${widget.profileModel.fName} ${widget.profileModel.lName}",
-                            action: RouteAction.push,
-                          );
-                        }
-
-                      });
-                    }
-
-                  },
-                );
-              }
-          ),),
-
-          Expanded(child: Container()),
-
-          Expanded(flex: 3,child: Consumer<AuthController>(
-              builder: (context, authProvider, child) {
-                return CustomButton(
-                  isLoading: authProvider.isPhoneNumberVerificationButtonLoading,
-                  buttonText: getTranslated('yes_its_me', context)!,
-                  onTap: (){
-
-                    if(authProvider.isPhoneNumberVerificationButtonLoading){
-
-                    }else{
-                      Navigator.pop(widget.con);
-                      authProvider.existingAccountCheck(
-                          email: widget.profileModel.email!,
-                          userResponse: 1,
-                          medium: widget.socialLoginMedium
-                      ).then((value){
-
-                        final (responseModel, tempToken) = value;
-                        if(responseModel != null && responseModel.isSuccess && responseModel.message == 'token') {
-
-                          authProvider.saveUserEmailAndPassword(
-                            UserLogData(
-                              phoneNumber: widget.profileModel.phone,
-                              email: widget.profileModel.email,
-                              password: null,
-                            ),
-                          );
-                          RouterHelper.getDashboardRoute(action: RouteAction.pushNamedAndRemoveUntil);
-                        }else if(responseModel != null && responseModel.isSuccess && responseModel.message == 'tempToken'){
-                          RouterHelper.getOtpRegistrationRoute(
-                            tempToken: tempToken!,
-                            userInput: widget.profileModel.email ?? '',
-                            userName: "${widget.profileModel.fName} ${widget.profileModel.lName}",
-                            action: RouteAction.push,
-                          );
-                        }
-
-                      });
-                    }
-
-                  },
-                );
-              }
-          ),),
-
-          Expanded(child: Container()),
-
-        ]),
+        _buildAnswerButtons(),
 
         const SizedBox(height: Dimensions.paddingSizeLarge),
 
 
       ]),
     );
+  }
+
+  Row _buildAnswerButtons() {
+    return Row(children: [
+
+      Expanded(child: Container()),
+
+      _buildAnswerButton(
+        userResponse: 0,
+        labelKey: 'no',
+        useHintColorBackground: true,
+      ),
+
+      Expanded(child: Container()),
+
+      _buildAnswerButton(
+        userResponse: 1,
+        labelKey: 'yes_its_me',
+      ),
+
+      Expanded(child: Container()),
+
+    ]);
+  }
+
+  Expanded _buildAnswerButton({
+    required int userResponse,
+    required String labelKey,
+    bool useHintColorBackground = false,
+  }) {
+    return Expanded(flex: 3, child: Consumer<AuthController>(
+        builder: (context, authProvider, child) {
+          return CustomButton(
+            backgroundColor: useHintColorBackground ? Theme.of(context).hintColor : null,
+            isLoading: authProvider.isPhoneNumberVerificationButtonLoading,
+            buttonText: getTranslated(labelKey, context)!,
+            onTap: (){
+              _handleAnswer(authProvider, userResponse);
+            },
+          );
+        }
+    ),);
+  }
+
+  void _handleAnswer(AuthController authProvider, int userResponse) {
+    if(authProvider.isPhoneNumberVerificationButtonLoading){
+      return;
+    }
+    Navigator.pop(widget.con);
+    authProvider.existingAccountCheck(
+        email: widget.profileModel.email!,
+        userResponse: userResponse,
+        medium: widget.socialLoginMedium
+    ).then((value){
+      _handleExistingAccountResult(authProvider, value);
+    });
+  }
+
+  void _handleExistingAccountResult(
+      AuthController authProvider, (ResponseModel?, String?) value) {
+    final (responseModel, tempToken) = value;
+    if(responseModel != null && responseModel.isSuccess && responseModel.message == 'token') {
+
+      authProvider.saveUserEmailAndPassword(
+        UserLogData(
+          phoneNumber: widget.profileModel.phone,
+          email: widget.profileModel.email,
+          password: null,
+        ),
+      );
+      RouterHelper.getDashboardRoute(action: RouteAction.pushNamedAndRemoveUntil);
+    }else if(responseModel != null && responseModel.isSuccess && responseModel.message == 'tempToken'){
+      RouterHelper.getOtpRegistrationRoute(
+        tempToken: tempToken!,
+        userInput: widget.profileModel.email ?? '',
+        userName: "${widget.profileModel.fName} ${widget.profileModel.lName}",
+        action: RouteAction.push,
+      );
+    }
   }
 
   Text _buildProfileModelText(BuildContext context) {

@@ -82,65 +82,7 @@ class _OnlySocialLoginWidgetState extends State<OnlySocialLoginWidget> {
           ),
 
           Center(
-            child: Container(width: width > 700 ? 450 : width,
-              margin: const EdgeInsets.only(top: Dimensions.paddingSizeLarge),
-              padding: width > 700 ? const EdgeInsets.all(Dimensions.paddingSizeDefault) : null,
-              decoration: width > 700 ? BoxDecoration(
-                color: Theme.of(context).canvasColor, borderRadius: BorderRadius.circular(10),
-                boxShadow: [BoxShadow(
-                    color: Theme.of(context).textTheme.bodyMedium!.color!.withValues(alpha:0.07),
-                    blurRadius: 30,
-                    spreadRadius: 0,
-                    offset: const Offset(0,10)
-                ),],
-              ) : null,
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-
-
-                SizedBox(height: size.height * 0.05),
-
-                _buildSigmaPrimaryLogoDirectionality(context),
-
-                SizedBox(
-                  height: size.height * 0.07,
-                ),
-
-
-                _buildOnBoardingTitleOneText(context),
-                const SizedBox(height: Dimensions.paddingSizeExtraLarge),
-
-                if(socialLogin.google == 1)...[
-                  _buildRow(),
-                  const SizedBox(height: Dimensions.paddingSizeLarge),
-                ],
-
-                if(socialLogin.facebook == 1)...[
-                  _buildContinueWithFacebookRow(),
-                  const SizedBox(height: Dimensions.paddingSizeLarge),
-                ],
-
-                if(socialLogin.apple == 1 && defaultTargetPlatform == TargetPlatform.iOS)...[
-                  _buildRow2(),
-                  const SizedBox(height: Dimensions.paddingSizeLarge),
-                ],
-
-
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                  child: _buildDisplayMediumRow(context),
-                ),
-                const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                Center(
-                  child: _buildContinueAsInkWell(context),
-                ),
-
-                SizedBox(height: size.height * 0.03),
-
-
-
-              ]),
-            ),
+            child: _buildLoginContainer(context, width, size, socialLogin),
           ),
 
           if(ResponsiveHelper.isDesktop(context)) const SizedBox(height: 50),
@@ -148,6 +90,78 @@ class _OnlySocialLoginWidgetState extends State<OnlySocialLoginWidget> {
         ]),
       ),
     );
+  }
+
+  Widget _buildLoginContainer(BuildContext context, double width, Size size, SocialMediaLoginOptions socialLogin) {
+    return Container(width: width > 700 ? 450 : width,
+      margin: const EdgeInsets.only(top: Dimensions.paddingSizeLarge),
+      padding: width > 700 ? const EdgeInsets.all(Dimensions.paddingSizeDefault) : null,
+      decoration: width > 700 ? BoxDecoration(
+        color: Theme.of(context).canvasColor, borderRadius: BorderRadius.circular(10),
+        boxShadow: [BoxShadow(
+            color: Theme.of(context).textTheme.bodyMedium!.color!.withValues(alpha:0.07),
+            blurRadius: 30,
+            spreadRadius: 0,
+            offset: const Offset(0,10)
+        ),],
+      ) : null,
+      child: _buildLoginContent(context, size, socialLogin),
+    );
+  }
+
+  Column _buildLoginContent(BuildContext context, Size size, SocialMediaLoginOptions socialLogin) {
+    return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+
+
+      SizedBox(height: size.height * 0.05),
+
+      _buildSigmaPrimaryLogoDirectionality(context),
+
+      SizedBox(
+        height: size.height * 0.07,
+      ),
+
+
+      _buildOnBoardingTitleOneText(context),
+      const SizedBox(height: Dimensions.paddingSizeExtraLarge),
+
+      ..._buildSocialRows(socialLogin),
+
+
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+        child: _buildDisplayMediumRow(context),
+      ),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+
+      Center(
+        child: _buildContinueAsInkWell(context),
+      ),
+
+      SizedBox(height: size.height * 0.03),
+
+
+
+    ]);
+  }
+
+  List<Widget> _buildSocialRows(SocialMediaLoginOptions socialLogin) {
+    return [
+      if(socialLogin.google == 1)...[
+        _buildRow(),
+        const SizedBox(height: Dimensions.paddingSizeLarge),
+      ],
+
+      if(socialLogin.facebook == 1)...[
+        _buildContinueWithFacebookRow(),
+        const SizedBox(height: Dimensions.paddingSizeLarge),
+      ],
+
+      if(socialLogin.apple == 1 && defaultTargetPlatform == TargetPlatform.iOS)...[
+        _buildRow2(),
+        const SizedBox(height: Dimensions.paddingSizeLarge),
+      ],
+    ];
   }
 
   Text _buildOnBoardingTitleOneText(BuildContext context) {

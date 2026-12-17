@@ -40,7 +40,13 @@ class _ChatItemWidgetState extends State<ChatItemWidget> {
   Widget build(BuildContext context) {
     final SplashController splashController = Provider.of<SplashController>(context, listen: false);
 
+    _resolveChatDetails(splashController);
+    _resolveVacation(splashController, context);
 
+    return _buildUserAccountWasDeletedConsumer(splashController);
+  }
+
+  void _resolveChatDetails(SplashController splashController) {
     image = widget.chatProvider.userTypeIndex != 0 ?
     widget.chat!.sellerInfo != null ? widget.chat?.sellerInfo?.shops![0].imageFullUrl?.path : '' : widget.chat?.deliveryMan?.imageFullUrl?.path ?? '';
 
@@ -60,7 +66,9 @@ class _ChatItemWidgetState extends State<ChatItemWidget> {
     }else{
       name = "${widget.chat!.deliveryMan?.fName??''} ${widget.chat!.deliveryMan?.lName??''}";
     }
+  }
 
+  void _resolveVacation(SplashController splashController, BuildContext context) {
     if(widget.chatProvider.userTypeIndex != 0) {
       if (widget.chat?.sellerInfo?.shops![0].vacationEndDate != null) {
         vacationIsOn = ShopHelper.isVacationActive(
@@ -85,10 +93,6 @@ class _ChatItemWidgetState extends State<ChatItemWidget> {
         );
       }
     }
-
-
-
-    return _buildUserAccountWasDeletedConsumer(splashController);
   }
 
   Consumer<ChatController> _buildUserAccountWasDeletedConsumer(SplashController splashController) {

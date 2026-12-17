@@ -4,6 +4,7 @@ import 'package:flutter_sixvalley_ecommerce/features/auth/widgets/condition_chec
 import 'package:flutter_sixvalley_ecommerce/features/auth/widgets/required_registration_policy_links.dart';
 import 'package:flutter_sixvalley_ecommerce/features/profile/controllers/profile_contrroller.dart';
 import 'package:flutter_sixvalley_ecommerce/features/splash/controllers/splash_controller.dart';
+import 'package:flutter_sixvalley_ecommerce/features/splash/domain/models/config_model.dart';
 import 'package:flutter_sixvalley_ecommerce/helper/velidate_check.dart';
 import 'package:flutter_sixvalley_ecommerce/helper/egypt_phone_helper.dart';
 import 'package:flutter_sixvalley_ecommerce/localization/language_constrants.dart';
@@ -58,38 +59,52 @@ class SignUpWidgetState extends State<SignUpWidget> {
         Provider.of<ProfileController>(context, listen: false);
     String phone = EgyptPhoneHelper.toInternational(_phoneController.text);
     if (isRoute) {
-      if (splashController.configModel!.emailVerification!) {
-        authController
-            .sendOtpToEmail(_emailController.text.toString(), tempToken!)
-            .then((value) async {
-          if (value.response?.statusCode == 200) {
-            authController.updateEmail(_emailController.text.toString());
-            // Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) =>
-            //     VerificationScreen(tempToken,'',_emailController.text.toString())), (route) => false);
-          }
-        });
-      } else if (splashController.configModel!.phoneVerification!) {
-        authController.sendOtpToPhone(phone, tempToken!).then((value) async {
-          if (value.isSuccess) {
-            authController.updatePhone(phone);
-            // Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) =>
-            //     VerificationScreen(tempToken,phone,'')), (route) => false);
-          }
-        });
-      } else {
-        await profileController.getUserInfo(context);
-
-        _emailController.clear();
-        _passwordController.clear();
-        _firstNameController.clear();
-        _lastNameController.clear();
-        _phoneController.clear();
-        _confirmPasswordController.clear();
-      }
+      await _routeAfterRegistration(
+          splashController, authController, profileController, tempToken, phone);
     } else {
       showCustomSnackBarWidget(errorMessage, context,
           snackBarType: SnackBarType.error);
     }
+  }
+
+  Future<void> _routeAfterRegistration(
+      SplashController splashController,
+      AuthController authController,
+      ProfileController profileController,
+      String? tempToken,
+      String phone) async {
+    if (splashController.configModel!.emailVerification!) {
+      authController
+          .sendOtpToEmail(_emailController.text.toString(), tempToken!)
+          .then((value) async {
+        if (value.response?.statusCode == 200) {
+          authController.updateEmail(_emailController.text.toString());
+          // Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) =>
+          //     VerificationScreen(tempToken,'',_emailController.text.toString())), (route) => false);
+        }
+      });
+    } else if (splashController.configModel!.phoneVerification!) {
+      authController.sendOtpToPhone(phone, tempToken!).then((value) async {
+        if (value.isSuccess) {
+          authController.updatePhone(phone);
+          // Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) =>
+          //     VerificationScreen(tempToken,phone,'')), (route) => false);
+        }
+      });
+    } else {
+      await profileController.getUserInfo(context);
+
+      _clearRegistrationControllers();
+    }
+  }
+
+  void _clearRegistrationControllers() {
+    _emailController.clear();
+    _passwordController.clear();
+    _firstNameController.clear();
+    _lastNameController.clear();
+    _phoneController.clear();
+    _confirmPasswordController.clear();
   }
 
   @override
@@ -111,86 +126,93 @@ class SignUpWidgetState extends State<SignUpWidget> {
       Consumer<AuthController>(builder: (context, authProvider, _) {
         return Consumer<SplashController>(
             builder: (context, splashProvider, _) {
-          return Form(
-            key: signUpFormKey,
-            child: Column(children: [
-              const SizedBox(
-                height: Dimensions.paddingSizeExtraSmall,
-              ),
-              _buildFirstNameContainer(context),
-
-              _buildLastNameContainer(context),
-
-              _buildEnterYourEmailContainer(context),
-
-              _buildEnterMobileNumberContainer(context),
-
-              _buildMinimumPasswordLengthContainer(context),
-
-              _buildReEnterPasswordHero(context),
-
-              const SizedBox(height: Dimensions.paddingSizeDefault),
-              const ConditionCheckBox(),
-
-              RequiredRegistrationPolicyLinks(
-                policies: authProvider.requiredRegistrationPolicies,
-              ),
-
-              Container(
-                  margin: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                  child: Hero(
-                    tag: 'onTap',
-                    child: CustomButton(
-                      isLoading: authProvider.isLoading,
-                      onTap: (authProvider.isAcceptTerms &&
-                              authProvider.registrationPoliciesLoaded)
-                          ? () {
-                              String firstName =
-                                  _firstNameController.text.trim();
-                              String lastName = _lastNameController.text.trim();
-                              String email = _emailController.text.trim();
-                              String phoneNumber =
-                                  EgyptPhoneHelper.toInternational(
-                                      _phoneController.text);
-                              String password = _passwordController.text.trim();
-
-                              if (signUpFormKey.currentState?.validate() ??
-                                  false) {
-                                register.fName = firstName;
-                                register.lName = lastName;
-                                register.email = email;
-                                register.phone = phoneNumber;
-                                register.password = password;
-                                register.termsAccepted = 1;
-                                register.privacyAccepted = 1;
-                                register.policyVersionIds = authProvider
-                                    .requiredRegistrationPolicies
-                                    .map((policy) =>
-                                        int.tryParse(policy['id'].toString()) ??
-                                        0)
-                                    .where((id) => id > 0)
-                                    .toList();
-                                authProvider.registration(
-                                    register,
-                                    route,
-                                    config!,
-                                    widget.fromPage,
-                                    widget.onLoginSuccess);
-                              }
-                            }
-                          : null,
-                      buttonText: getTranslated('sign_up', context),
-                    ),
-                  )),
-
-              authProvider.isLoading
-                  ? const SizedBox()
-                  : _buildAlreadyHaveAccountCenter(authProvider, context),
-            ]),
-          );
+          return _buildSignUpForm(context, authProvider, config);
         });
       }),
     ]);
+  }
+
+  Widget _buildSignUpForm(BuildContext context, AuthController authProvider,
+      ConfigModel? config) {
+    return Form(
+      key: signUpFormKey,
+      child: Column(children: [
+        const SizedBox(
+          height: Dimensions.paddingSizeExtraSmall,
+        ),
+        _buildFirstNameContainer(context),
+
+        _buildLastNameContainer(context),
+
+        _buildEnterYourEmailContainer(context),
+
+        _buildEnterMobileNumberContainer(context),
+
+        _buildMinimumPasswordLengthContainer(context),
+
+        _buildReEnterPasswordHero(context),
+
+        const SizedBox(height: Dimensions.paddingSizeDefault),
+        const ConditionCheckBox(),
+
+        RequiredRegistrationPolicyLinks(
+          policies: authProvider.requiredRegistrationPolicies,
+        ),
+
+        _buildSignUpButton(context, authProvider, config),
+
+        authProvider.isLoading
+            ? const SizedBox()
+            : _buildAlreadyHaveAccountCenter(authProvider, context),
+      ]),
+    );
+  }
+
+  Container _buildSignUpButton(BuildContext context, AuthController authProvider,
+      ConfigModel? config) {
+    return Container(
+        margin: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+        child: Hero(
+          tag: 'onTap',
+          child: CustomButton(
+            isLoading: authProvider.isLoading,
+            onTap: (authProvider.isAcceptTerms &&
+                    authProvider.registrationPoliciesLoaded)
+                ? () => _submitRegistration(authProvider, config)
+                : null,
+            buttonText: getTranslated('sign_up', context),
+          ),
+        ));
+  }
+
+  void _submitRegistration(AuthController authProvider, ConfigModel? config) {
+    String firstName = _firstNameController.text.trim();
+    String lastName = _lastNameController.text.trim();
+    String email = _emailController.text.trim();
+    String phoneNumber =
+        EgyptPhoneHelper.toInternational(_phoneController.text);
+    String password = _passwordController.text.trim();
+
+    if (signUpFormKey.currentState?.validate() ?? false) {
+      register.fName = firstName;
+      register.lName = lastName;
+      register.email = email;
+      register.phone = phoneNumber;
+      register.password = password;
+      register.termsAccepted = 1;
+      register.privacyAccepted = 1;
+      register.policyVersionIds = authProvider
+          .requiredRegistrationPolicies
+          .map((policy) => int.tryParse(policy['id'].toString()) ?? 0)
+          .where((id) => id > 0)
+          .toList();
+      authProvider.registration(
+          register,
+          route,
+          config!,
+          widget.fromPage,
+          widget.onLoginSuccess);
+    }
   }
 
   Container _buildFirstNameContainer(BuildContext context) {

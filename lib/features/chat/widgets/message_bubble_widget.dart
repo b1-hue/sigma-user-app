@@ -28,54 +28,80 @@ class MessageBubbleWidget extends StatelessWidget {
 
     return Consumer<ChatController>(
       builder: (context, chatProvider, child) {
-        final bool isMe = message.sentByCustomer!;
-        final bool isLTR = Provider.of<LocalizationController>(context, listen: false).isLtr;
-
-        final List<Attachment> images = message.attachment?.where((a) => a.type == 'media').toList() ?? [];
-        final List<Attachment> files = message.attachment?.where((a) => a.type == 'file').toList() ?? [];
-
-
-        String? image = _getAvatarImage(userTypeIndex: chatProvider.userTypeIndex);
-
-        final String chatTime = chatProvider.getChatTime(message.createdAt!, message.createdAt);
-        final bool isSameUserWithPreviousMessage = chatProvider.isSameUserWithPreviousMessage(previous, message);
-        final bool isSameUserWithNextMessage = chatProvider.isSameUserWithNextMessage(message, next);
-        final String previousMessageHasChatTime = next != null ? chatProvider.getChatTime(next!.createdAt!, message.createdAt) : "";
-
-        return Column(
-          crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: isMe ? MainAxisAlignment.end : MainAxisAlignment.start,
-              children: [
-                if (_isUserAvatarActive(isMe, isSameUserWithPreviousMessage, chatProvider))
-                  _UserAvatar(image: image),
-
-                if (message.message?.isNotEmpty ?? false)
-                  _MessageText(
-                    message: message,
-                    isMe: isMe,
-                    isLTR: isLTR,
-                    isSameUserWithNextMessage: isSameUserWithNextMessage,
-                    isSameUserWithPreviousMessage: isSameUserWithPreviousMessage,
-                    chatTime: chatTime,
-                    previousMessageHasChatTime: previousMessageHasChatTime,
-                    chatProvider: chatProvider,
-                    isProfileAvatarActive: _isUserAvatarActive(isMe, isSameUserWithPreviousMessage, chatProvider),
-                  ),
-              ],
-            ),
-
-            _MessageTime(chatProvider: chatProvider, message: message),
-
-            if (images.isNotEmpty) MediaGridWidget(images: images, isMe: isMe),
-
-            if (files.isNotEmpty) _FileGridWidget(files: files, isMe: isMe, isLTR: isLTR),
-          ],
-        );
+        return _buildBubble(context, chatProvider);
       },
+    );
+  }
+
+  Widget _buildBubble(BuildContext context, ChatController chatProvider) {
+    final bool isMe = message.sentByCustomer!;
+    final bool isLTR = Provider.of<LocalizationController>(context, listen: false).isLtr;
+
+    final List<Attachment> images = message.attachment?.where((a) => a.type == 'media').toList() ?? [];
+    final List<Attachment> files = message.attachment?.where((a) => a.type == 'file').toList() ?? [];
+
+
+    String? image = _getAvatarImage(userTypeIndex: chatProvider.userTypeIndex);
+
+    final String chatTime = chatProvider.getChatTime(message.createdAt!, message.createdAt);
+    final bool isSameUserWithPreviousMessage = chatProvider.isSameUserWithPreviousMessage(previous, message);
+    final bool isSameUserWithNextMessage = chatProvider.isSameUserWithNextMessage(message, next);
+    final String previousMessageHasChatTime = next != null ? chatProvider.getChatTime(next!.createdAt!, message.createdAt) : "";
+
+    return Column(
+      crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+      children: [
+        _buildSenderRow(
+          chatProvider,
+          isMe: isMe,
+          isLTR: isLTR,
+          image: image,
+          chatTime: chatTime,
+          isSameUserWithPreviousMessage: isSameUserWithPreviousMessage,
+          isSameUserWithNextMessage: isSameUserWithNextMessage,
+          previousMessageHasChatTime: previousMessageHasChatTime,
+        ),
+
+        _MessageTime(chatProvider: chatProvider, message: message),
+
+        if (images.isNotEmpty) MediaGridWidget(images: images, isMe: isMe),
+
+        if (files.isNotEmpty) _FileGridWidget(files: files, isMe: isMe, isLTR: isLTR),
+      ],
+    );
+  }
+
+  Row _buildSenderRow(
+    ChatController chatProvider, {
+    required bool isMe,
+    required bool isLTR,
+    required String? image,
+    required String chatTime,
+    required bool isSameUserWithPreviousMessage,
+    required bool isSameUserWithNextMessage,
+    required String previousMessageHasChatTime,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: isMe ? MainAxisAlignment.end : MainAxisAlignment.start,
+      children: [
+        if (_isUserAvatarActive(isMe, isSameUserWithPreviousMessage, chatProvider))
+          _UserAvatar(image: image),
+
+        if (message.message?.isNotEmpty ?? false)
+          _MessageText(
+            message: message,
+            isMe: isMe,
+            isLTR: isLTR,
+            isSameUserWithNextMessage: isSameUserWithNextMessage,
+            isSameUserWithPreviousMessage: isSameUserWithPreviousMessage,
+            chatTime: chatTime,
+            previousMessageHasChatTime: previousMessageHasChatTime,
+            chatProvider: chatProvider,
+            isProfileAvatarActive: _isUserAvatarActive(isMe, isSameUserWithPreviousMessage, chatProvider),
+          ),
+      ],
     );
   }
 
@@ -384,6 +410,7 @@ class _MediaGridWidgetState extends State<MediaGridWidget> {
       }
     }
 
+    if (!mounted) return;
     setState(() {
       _videoThumbnails = thumbnails;
     });
