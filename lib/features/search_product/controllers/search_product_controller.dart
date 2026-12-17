@@ -138,49 +138,64 @@ class SearchProductController with ChangeNotifier {
       notifyListeners();
     }
 
-    ApiResponseModel apiResponse = await searchProductServiceInterface!.getSearchProductList(query, categoryIds, brandIds, authorIds, publishingIds, sort, priceMin, priceMax, offset, _productTypeIndex == 0 ? 'all' : _productTypeIndex == 1 ? 'physical' : 'digital');
+    ApiResponseModel apiResponse = await searchProductServiceInterface!.getSearchProductList(query, categoryIds, brandIds, authorIds, publishingIds, sort, priceMin, priceMax, offset, _productTypeFilter());
     if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
       if(offset == 1) {
-        searchedProduct = null;
-        if(ProductModel.fromJson(apiResponse.response!.data).products != null) {
-          searchedProduct = ProductModel.fromJson(apiResponse.response!.data);
-
-          if(searchedProduct?.minPrice != null){
-            minFilterValue = searchedProduct!.minPrice!;
-            _minPrice = searchedProduct!.minPrice!.toString();
-          }
-          if(searchedProduct?.maxPrice != null){
-            maxFilterValue = searchedProduct!.maxPrice!;
-            _maxPrice = searchedProduct!.maxPrice!.toString();
-          }
-
-          if(priceMax != null&& priceMax.isNotEmpty) {
-            _maxPrice = priceMax;
-            maxFilterValue = double.tryParse(priceMax) ?? 0;
-          }
-
-          if(priceMin != null && priceMin.isNotEmpty) {
-            _minPrice = priceMin;
-            minFilterValue = double.tryParse(priceMin) ?? 0;
-          }
-
-        }
-        if(offset == 1) {
-          _isLoading = false;
-          notifyListeners();
-        }
+        _applyFirstSearchPage(apiResponse, priceMin, priceMax);
+        _isLoading = false;
+        notifyListeners();
       }else{
-        if(ProductModel.fromJson(apiResponse.response!.data).products != null){
-          searchedProduct?.products?.addAll(ProductModel.fromJson(apiResponse.response!.data).products!) ;
-          searchedProduct?.offset = (ProductModel.fromJson(apiResponse.response!.data).offset) ;
-          searchedProduct?.totalSize = (ProductModel.fromJson(apiResponse.response!.data).totalSize) ;
-        }
+        _appendSearchPage(apiResponse);
       }
     } else {
       _isLoading = false;
       ApiChecker.checkApi(apiResponse);
     }
     notifyListeners();
+  }
+
+  String _productTypeFilter() {
+    if (_productTypeIndex == 0) {
+      return 'all';
+    }
+    if (_productTypeIndex == 1) {
+      return 'physical';
+    }
+    return 'digital';
+  }
+
+  void _applyFirstSearchPage(ApiResponseModel apiResponse, String? priceMin, String? priceMax) {
+    searchedProduct = null;
+    if(ProductModel.fromJson(apiResponse.response!.data).products != null) {
+      searchedProduct = ProductModel.fromJson(apiResponse.response!.data);
+
+      if(searchedProduct?.minPrice != null){
+        minFilterValue = searchedProduct!.minPrice!;
+        _minPrice = searchedProduct!.minPrice!.toString();
+      }
+      if(searchedProduct?.maxPrice != null){
+        maxFilterValue = searchedProduct!.maxPrice!;
+        _maxPrice = searchedProduct!.maxPrice!.toString();
+      }
+
+      if(priceMax != null&& priceMax.isNotEmpty) {
+        _maxPrice = priceMax;
+        maxFilterValue = double.tryParse(priceMax) ?? 0;
+      }
+
+      if(priceMin != null && priceMin.isNotEmpty) {
+        _minPrice = priceMin;
+        minFilterValue = double.tryParse(priceMin) ?? 0;
+      }
+    }
+  }
+
+  void _appendSearchPage(ApiResponseModel apiResponse) {
+    if(ProductModel.fromJson(apiResponse.response!.data).products != null){
+      searchedProduct?.products?.addAll(ProductModel.fromJson(apiResponse.response!.data).products!) ;
+      searchedProduct?.offset = (ProductModel.fromJson(apiResponse.response!.data).offset) ;
+      searchedProduct?.totalSize = (ProductModel.fromJson(apiResponse.response!.data).totalSize) ;
+    }
   }
 
 

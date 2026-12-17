@@ -153,6 +153,31 @@ class Product {
         List<Reviews>? reviews,
         String? reviewsAvgRating,
       }) {
+    _applyCoreFields(id, addedBy, userId, name, slug, categoryIds, unit, minQty,
+        refundable, digitalProductType, digitalFileReady, reviews);
+    _applyMediaFields(images, imagesFullUrl, thumbnail, thumbnailFullUrl, colors,
+        attributes, choiceOptions, variation);
+    _applyPricingFields(unitPrice, purchasePrice, tax, taxModel, taxType, discount,
+        discountType, currentStock, details, createdAt, updatedAt, rating,
+        shippingCost, isMultiPly, reviewCount);
+    _applyExtendedFields(videoUrl, minimumOrderQty, status, reviews,
+        reviewsAvgRating);
+  }
+
+  void _applyCoreFields(
+    int? id,
+    String? addedBy,
+    int? userId,
+    String? name,
+    String? slug,
+    List<CategoryIds>? categoryIds,
+    String? unit,
+    int? minQty,
+    int? refundable,
+    String? digitalProductType,
+    String? digitalFileReady,
+    List<Reviews>? reviews,
+  ) {
     _id = id;
     _addedBy = addedBy;
     _userId = userId;
@@ -173,6 +198,18 @@ class Product {
     if (reviews != null) {
       _reviews = reviews;
     }
+  }
+
+  void _applyMediaFields(
+    List<String>? images,
+    List<ImageFullUrl>? imagesFullUrl,
+    String? thumbnail,
+    ImageFullUrl? thumbnailFullUrl,
+    List<ProductColors>? colors,
+    List<String>? attributes,
+    List<ChoiceOptions>? choiceOptions,
+    List<Variation>? variation,
+  ) {
     _images = images;
     _imagesFullUrl = imagesFullUrl;
     _thumbnail = thumbnail;
@@ -181,6 +218,25 @@ class Product {
     _attributes = attributes;
     _choiceOptions = choiceOptions;
     _variation = variation;
+  }
+
+  void _applyPricingFields(
+    double? unitPrice,
+    double? purchasePrice,
+    double? tax,
+    String? taxModel,
+    String? taxType,
+    double? discount,
+    String? discountType,
+    int? currentStock,
+    String? details,
+    String? createdAt,
+    String? updatedAt,
+    List<Rating>? rating,
+    double? shippingCost,
+    int? isMultiPly,
+    int? reviewCount,
+  ) {
     _unitPrice = unitPrice;
     _purchasePrice = purchasePrice;
     _tax = tax;
@@ -196,12 +252,21 @@ class Product {
     _shippingCost = shippingCost;
     _isMultiPly = isMultiPly;
     _reviewCount = reviewCount;
+  }
+
+  void _applyExtendedFields(
+    String? videoUrl,
+    int? minimumOrderQty,
+    int? status,
+    List<Reviews>? reviews,
+    String? reviewsAvgRating,
+  ) {
     if (videoUrl != null) {
       _videoUrl = videoUrl;
     }
     _minimumOrderQty = minimumOrderQty;
-    this.wishList;
-    this.brand;
+    wishList;
+    brand;
     digitalVariation;
     digitalFileReadyFullUrl;
     previewFileFullUrl;

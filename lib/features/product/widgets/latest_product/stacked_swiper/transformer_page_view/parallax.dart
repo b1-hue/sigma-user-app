@@ -19,47 +19,48 @@ class ColorPainter extends CustomPainter {
     if (info.done!) {
       return;
     }
-    int alpha;
-    int color;
-    double opacity;
-    final position = info.position;
     if (info.forward!) {
-      if (index < colors.length - 1) {
-        color = colors[index + 1].toARGB32() & 0x00ffffff;
-        opacity = (position! <= 0
-            ? (-position / info.viewportFraction!)
-            : 1 - position / info.viewportFraction!);
-        if (opacity > 1) {
-          opacity -= 1.0;
-        }
-        if (opacity < 0) {
-          opacity += 1.0;
-        }
-        alpha = (0xff * opacity).toInt();
-
-        _paint.color = Color((alpha << 24) | color);
-        canvas.drawRect(
-            Rect.fromLTWH(0.0, 0.0, size.width, size.height), _paint);
-      }
+      _paintForward(canvas, size, index);
     } else {
-      if (index > 0) {
-        color = colors[index - 1].toARGB32() & 0x00ffffff;
-        opacity = (position! > 0
-            ? position / info.viewportFraction!
-            : (1 + position / info.viewportFraction!));
-        if (opacity > 1) {
-          opacity -= 1.0;
-        }
-        if (opacity < 0) {
-          opacity += 1.0;
-        }
-        alpha = (0xff * opacity).toInt();
-
-        _paint.color = Color((alpha << 24) | color);
-        canvas.drawRect(
-            Rect.fromLTWH(0.0, 0.0, size.width, size.height), _paint);
-      }
+      _paintBackward(canvas, size, index);
     }
+  }
+
+  void _paintForward(Canvas canvas, Size size, int index) {
+    if (index >= colors.length - 1) {
+      return;
+    }
+    final color = colors[index + 1].toARGB32() & 0x00ffffff;
+    final position = info.position!;
+    final opacity = (position <= 0
+        ? (-position / info.viewportFraction!)
+        : 1 - position / info.viewportFraction!);
+    _drawOverlayRect(canvas, size, color, opacity);
+  }
+
+  void _paintBackward(Canvas canvas, Size size, int index) {
+    if (index <= 0) {
+      return;
+    }
+    final color = colors[index - 1].toARGB32() & 0x00ffffff;
+    final position = info.position!;
+    final opacity = (position > 0
+        ? position / info.viewportFraction!
+        : (1 + position / info.viewportFraction!));
+    _drawOverlayRect(canvas, size, color, opacity);
+  }
+
+  void _drawOverlayRect(Canvas canvas, Size size, int color, double opacity) {
+    if (opacity > 1) {
+      opacity -= 1.0;
+    }
+    if (opacity < 0) {
+      opacity += 1.0;
+    }
+    final alpha = (0xff * opacity).toInt();
+
+    _paint.color = Color((alpha << 24) | color);
+    canvas.drawRect(Rect.fromLTWH(0.0, 0.0, size.width, size.height), _paint);
   }
 
   @override

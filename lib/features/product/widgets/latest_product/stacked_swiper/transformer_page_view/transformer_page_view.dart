@@ -511,21 +511,33 @@ class _TransformerPageViewState extends State<TransformerPageView> {
   void didUpdateWidget(TransformerPageView oldWidget) {
     _transformer = widget.transformer;
     final index = widget.index ?? 0;
-    var created = false;
+    final created = _syncPageController();
+    _syncActivePage(index, created);
+    if (_transformer != null) {
+      _ambiguate(WidgetsBinding.instance)!.addPostFrameCallback(_onGetSize);
+    }
+    _syncIndexController();
+    super.didUpdateWidget(oldWidget);
+  }
+
+  bool _syncPageController() {
     if (_pageController != widget.pageController) {
       if (widget.pageController != null) {
         _pageController = widget.pageController!;
       } else {
-        created = true;
         _pageController = TransformerPageController(
           initialPage: widget.index ?? 0,
           itemCount: widget.itemCount,
           loop: widget.loop,
           reverse: widget.transformer?.reverse ?? false,
         );
+        return true;
       }
     }
+    return false;
+  }
 
+  void _syncActivePage(int index, bool created) {
     if (_pageController.getRenderIndexFromRealIndex(_activeIndex) != index) {
       _fromIndex = _activeIndex = _pageController.initialPage;
       if (!created) {
@@ -539,16 +551,14 @@ class _TransformerPageViewState extends State<TransformerPageView> {
         }
       }
     }
-    if (_transformer != null) {
-      _ambiguate(WidgetsBinding.instance)!.addPostFrameCallback(_onGetSize);
-    }
+  }
 
+  void _syncIndexController() {
     if (_controller != widget.controller) {
       _controller?.removeListener(onChangeNotifier);
       _controller = widget.controller;
       _controller?.addListener(onChangeNotifier);
     }
-    super.didUpdateWidget(oldWidget);
   }
 
   @override
