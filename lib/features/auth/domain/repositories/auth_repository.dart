@@ -1,3 +1,4 @@
+import 'package:flutter_sixvalley_ecommerce/data/session_token_store.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
@@ -128,12 +129,8 @@ class AuthRepository implements AuthRepoInterface{
 
   @override
   Future<void> saveUserToken(String token) async {
-    dioClient!.updateHeader(token, null);
-    try {
-      await sharedPreferences!.setString(AppConstants.userLoginToken, token);
-    } catch (e) {
-      rethrow;
-    }
+    final store = SessionTokenStore.of(sharedPreferences!);
+    await store.save(token, publish: (value) => dioClient!.updateHeader(value, null));
   }
 
   @override
@@ -149,7 +146,7 @@ class AuthRepository implements AuthRepoInterface{
 
   @override
   String getUserToken() {
-    return sharedPreferences!.getString(AppConstants.userLoginToken) ?? "";
+    return SessionTokenStore.of(sharedPreferences!).current ?? "";
   }
 
   @override
@@ -203,8 +200,9 @@ class AuthRepository implements AuthRepoInterface{
 
   @override
   Future<bool> clearSharedData() async {
-    await sharedPreferences?.remove(AppConstants.userLoginToken);
-    dioClient?.updateHeader('', null);
+    await SessionTokenStore.of(sharedPreferences!).clear(
+      revoke: () => dioClient?.updateHeader('', null),
+    );
     return clearGuestId();
   }
 

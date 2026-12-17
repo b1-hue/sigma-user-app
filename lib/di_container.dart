@@ -1,3 +1,4 @@
+import 'package:flutter_sixvalley_ecommerce/data/session_token_store.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_sixvalley_ecommerce/data/datasource/remote/dio/dio_client.dart';
@@ -165,6 +166,7 @@ final sl = GetIt.instance;
 Future<void> init() async {
   // Core
   final sharedPreferences = await SharedPreferences.getInstance();
+  await SessionTokenStore.of(sharedPreferences).restore();
   _registerCustomerCore(sharedPreferences);
   final authRepository = AuthRepository(dioClient: sl(), sharedPreferences: sl());
   await authRepository.restoreRememberedLogin();

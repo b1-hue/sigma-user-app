@@ -1,3 +1,4 @@
+import 'package:flutter_sixvalley_ecommerce/data/session_token_store.dart';
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter_sixvalley_ecommerce/data/datasource/remote/dio/logging_interceptor.dart';
@@ -28,7 +29,7 @@ class DioClient {
         required this.loggingInterceptor,
         required this.sharedPreferences,
       }) {
-    token = sharedPreferences.getString(AppConstants.userLoginToken);
+    token = SessionTokenStore.of(sharedPreferences).current;
     countryCode = sharedPreferences.getString(AppConstants.countryCode) ?? AppConstants.languages[0].countryCode;
     dio = dioC ?? Dio();
     dio
@@ -66,7 +67,7 @@ class DioClient {
           endpoint == '/api/v1/customer/order/place' ||
           endpoint == '/api/v1/customer/order/place-by-offline-payment';
       final customerToken =
-          sharedPreferences.getString(AppConstants.userLoginToken)?.trim();
+          SessionTokenStore.of(sharedPreferences).current?.trim();
       final signedIn = _hasToken(customerToken);
       final guestToken = sharedPreferences.getString(AppConstants.guestOrderToken);
       if (sameOrigin && guestEndpoint && (merge || !signedIn) &&
@@ -78,7 +79,7 @@ class DioClient {
       handler.next(request);
     }, onError: (error, handler) {
       final body = error.response?.data;
-      final currentToken = sharedPreferences.getString(AppConstants.userLoginToken);
+      final currentToken = SessionTokenStore.of(sharedPreferences).current;
       if (currentToken != null &&
           error.requestOptions.headers['Authorization'] == 'Bearer $currentToken' &&
           error.response?.statusCode == 403 &&
