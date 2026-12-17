@@ -7,13 +7,13 @@ import 'package:flutter_sixvalley_ecommerce/features/subscription/widgets/credit
 import 'package:flutter_sixvalley_ecommerce/common/basewidget/sigma_responsive_content.dart';
 import 'package:flutter_sixvalley_ecommerce/common/basewidget/custom_asset_image_widget.dart';
 import 'package:flutter_sixvalley_ecommerce/features/cart/domain/models/cart_model.dart';
+import 'package:flutter_sixvalley_ecommerce/features/cart/domain/cart_shop_closure.dart';
 import 'package:flutter_sixvalley_ecommerce/features/cart/widgets/circular_progress_with_logo.dart';
 import 'package:flutter_sixvalley_ecommerce/features/shipping/controllers/shipping_controller.dart';
 import 'package:flutter_sixvalley_ecommerce/features/splash/domain/models/config_model.dart';
 import 'package:flutter_sixvalley_ecommerce/helper/cart_healper.dart';
 import 'package:flutter_sixvalley_ecommerce/helper/price_converter.dart';
 import 'package:flutter_sixvalley_ecommerce/helper/route_healper.dart';
-import 'package:flutter_sixvalley_ecommerce/helper/shop_helper.dart';
 import 'package:flutter_sixvalley_ecommerce/localization/language_constrants.dart';
 import 'package:flutter_sixvalley_ecommerce/main.dart';
 import 'package:flutter_sixvalley_ecommerce/features/auth/controllers/auth_controller.dart';
@@ -401,7 +401,8 @@ class CartScreenState extends State<CartScreen> {
         requiredMinOrderAmountCart,
   ) async {
     final stockOutProduct = _hasStockOutCheckedProduct(summary);
-    final closeShop = _hasClosedShopChecked(summary, context);
+    final closeShop =
+        hasClosedSelectedSeller(context, summary.sellerGroupList);
     if (!await validateCustomerCartLimit(context, summary.amount)) return;
     if (!context.mounted) return;
     if (!await _ensureLoggedIn(context)) return;
@@ -421,29 +422,6 @@ class CartScreenState extends State<CartScreen> {
       }
     }
     return false;
-  }
-
-  bool _hasClosedShopChecked(_CartSummary summary, BuildContext context) {
-    for (final seller in summary.sellerGroupList) {
-      if (_isSellerShopClosed(seller, context) &&
-          (seller.isGroupItemChecked ?? false)) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  bool _isSellerShopClosed(CartModel seller, BuildContext context) {
-    if (seller.shop?.vacationEndDate == null) return false;
-    final vacationIsOn = ShopHelper.isVacationActive(
-      context,
-      startDate: seller.shop?.vacationStartDate,
-      endDate: seller.shop?.vacationEndDate,
-      vacationDurationType: seller.shop?.vacationDurationType,
-      vacationStatus: seller.shop?.vacationStatus,
-      isInHouseSeller: seller.shop?.id == 0,
-    );
-    return vacationIsOn || (seller.shop?.temporaryClose ?? false);
   }
 
   Future<bool> _ensureLoggedIn(BuildContext context) async {
@@ -628,7 +606,7 @@ class CartScreenState extends State<CartScreen> {
     final totalCost = _groupCheckedTotalCost(summary.cartProductList[index]);
     final hasPhysical =
         _groupHasCheckedPhysicalParts(summary.cartProductList[index]);
-    final shopClose = _isSellerShopClosed(group, context);
+    final shopClose = isSellerShopClosed(context, group);
     final shippingState = _resolveGroupShippingState(
         context,
         summary,
