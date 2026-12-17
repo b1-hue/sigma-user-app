@@ -86,18 +86,24 @@ class CancelAndSupportWidget extends StatelessWidget {
   }
 
   Column _buildReOrderColumn(BuildContext context) {
+    final isLoggedIn = Provider.of<AuthController>(context, listen: false).isLoggedIn();
+    final currentUserId = int.tryParse(
+      Provider.of<ProfileController>(context, listen: false).userID,
+    );
+    final isOwnOrder = orderModel != null &&
+        isLoggedIn &&
+        currentUserId != null &&
+        orderModel!.customerId == currentUserId;
     return Column(
       children: [
-        (orderModel != null && Provider.of<AuthController>(context, listen: false).isLoggedIn() &&
-            orderModel!.customerId! == int.parse(Provider.of<ProfileController>(context, listen: false).userID) &&
+        (isOwnOrder &&
             orderModel!.orderStatus == 'delivered' && orderModel!.orderType != "POS") ?
         CustomButton(textColor:  Theme.of(context).colorScheme.secondaryContainer,
             backgroundColor: Theme.of(context).primaryColor,
             buttonText: getTranslated('re_order', context),
             onTap: () => Provider.of<ReOrderController>(context, listen: false).reorder(orderId: orderModel?.id.toString())):
 
-        (Provider.of<AuthController>(context, listen: false).isLoggedIn() &&
-            orderModel!.customerId! == int.parse(Provider.of<ProfileController>(context, listen: false).userID) &&
+        (isOwnOrder &&
             orderModel!.orderType != "POS" && (orderModel!.orderStatus != 'canceled' &&
             orderModel!.orderStatus != 'returned'  && orderModel!.orderStatus != 'fail_to_delivered' )) ?
 

@@ -11,28 +11,30 @@ class ProductModel {
   double? maxPrice;
   List<Product>? _products;
 
-  ProductModel({int? totalSize, int? limit, int? offset, List<Product>? products, double? minPrice, double? maxPrice}) {
-    totalSize = totalSize;
-    limit = limit;
-    offset = offset;
-    minPrice = minPrice;
-    maxPrice = maxPrice;
-    _products = products;
-  }
+  ProductModel({
+    this.totalSize,
+    this.limit,
+    this.offset,
+    List<Product>? products,
+    this.minPrice,
+    this.maxPrice,
+  }) : _products = products;
 
 
   List<Product>? get products => _products;
 
   ProductModel.fromJson(Map<String, dynamic> json) {
-    totalSize = json['total_size'];
-    limit = int.parse(json['limit'].toString());
-    offset = int.parse(json['offset'].toString());
+    totalSize = json['total_size'] is int
+        ? json['total_size'] as int
+        : int.tryParse('${json['total_size']}');
+    limit = int.tryParse('${json['limit']}');
+    offset = int.tryParse('${json['offset']}');
     if (json['min_price'] != null) {
-      minPrice =  double.parse(json['min_price'].toString());
+      minPrice = double.tryParse(json['min_price'].toString());
     }
 
-    if(json['max_price'] != null) {
-      maxPrice = double.parse(json['max_price'].toString());
+    if (json['max_price'] != null) {
+      maxPrice = double.tryParse(json['max_price'].toString());
     }
     if (json['products'] != null) {
       _products = [];

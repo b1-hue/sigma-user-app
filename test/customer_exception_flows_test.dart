@@ -27,8 +27,11 @@ import 'package:flutter_sixvalley_ecommerce/features/offline_payment/screens/off
 import 'package:flutter_sixvalley_ecommerce/features/order/domain/models/order_model.dart';
 import 'package:flutter_sixvalley_ecommerce/features/order_details/controllers/order_details_controller.dart';
 import 'package:flutter_sixvalley_ecommerce/features/order_details/widgets/customer_order_summary.dart';
+import 'package:flutter_sixvalley_ecommerce/features/product/domain/models/product_model.dart';
+import 'package:flutter_sixvalley_ecommerce/features/product_details/domain/models/product_details_model.dart';
 import 'package:flutter_sixvalley_ecommerce/features/profile/controllers/profile_contrroller.dart';
 import 'package:flutter_sixvalley_ecommerce/features/refund/controllers/refund_controller.dart';
+import 'package:flutter_sixvalley_ecommerce/features/refund/domain/models/refund_result_model.dart';
 import 'package:flutter_sixvalley_ecommerce/features/refund/domain/services/refund_service_interface.dart';
 import 'package:flutter_sixvalley_ecommerce/features/refund/widgets/refund_request_widget.dart';
 import 'package:flutter_sixvalley_ecommerce/features/splash/controllers/splash_controller.dart';
@@ -636,6 +639,32 @@ void main() {
       expect(find.text('تعذر تحميل طلباتك.'), findsOneWidget);
       expect(find.text('إعادة المحاولة'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    test('ProductModel, ColorImage constructors and RefundStatus.fromJson preserve values safely', () {
+      final model = ProductModel(
+        totalSize: 42,
+        limit: 10,
+        offset: 2,
+        minPrice: 15.5,
+        maxPrice: 99.5,
+      );
+      expect(model.totalSize, 42);
+      expect(model.limit, 10);
+      expect(model.offset, 2);
+      expect(model.minPrice, 15.5);
+      expect(model.maxPrice, 99.5);
+
+      final colorImage = ColorImage(color: 'FF0000', imageName: 'red.png');
+      expect(colorImage.color, 'FF0000');
+      expect(colorImage.imageName, 'red.png');
+
+      final statusFromInt = RefundStatus.fromJson({'change_by_id': 7, 'status': 'approved'});
+      final statusFromString = RefundStatus.fromJson({'change_by_id': '8', 'status': 'rejected'});
+      final statusFromBad = RefundStatus.fromJson({'change_by_id': 'n/a', 'status': 'pending'});
+      expect(statusFromInt.changeById, 7);
+      expect(statusFromString.changeById, 8);
+      expect(statusFromBad.changeById, isNull);
     });
   });
 }

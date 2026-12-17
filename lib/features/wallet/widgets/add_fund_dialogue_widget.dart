@@ -221,23 +221,33 @@ class AddFundDialogueWidget extends StatelessWidget {
     return CustomButton(
       buttonText: getTranslated('add_fund', context)!,
       onTap: () {
-        if(digitalPaymentProvider.selectedDigitalPaymentMethodName.isEmpty) {
-          digitalPaymentProvider.setDigitalPaymentMethodName(0,
-              configProvider.configModel!.paymentMethods![0].keyName!);
+        final walletController = Provider.of<WalletController>(context, listen: false);
+        if (walletController.isLoading) {
+          return;
         }
-        if(inputAmountController.text.trim().isEmpty){
+        final methods = configProvider.configModel?.paymentMethods ?? const [];
+        if (digitalPaymentProvider.selectedDigitalPaymentMethodName.isEmpty &&
+            methods.isNotEmpty &&
+            methods.first.keyName != null) {
+          digitalPaymentProvider.setDigitalPaymentMethodName(0, methods.first.keyName!);
+        }
+        final rawAmount = inputAmountController.text.trim();
+        final parsedAmount = double.tryParse(rawAmount);
+        if (rawAmount.isEmpty || parsedAmount == null || parsedAmount <= 0) {
           showCustomSnackBarWidget(getTranslated('please_input_amount', context), context, snackBarType: SnackBarType.warning);
-        }else if(double.parse(inputAmountController.text.trim()) <= 0){
-          showCustomSnackBarWidget(getTranslated('please_input_amount', context), context, snackBarType: SnackBarType.warning);
-        }else if(digitalPaymentProvider.paymentMethodIndex == -1){
+        } else if (digitalPaymentProvider.paymentMethodIndex == -1 ||
+            digitalPaymentProvider.selectedDigitalPaymentMethodName.isEmpty) {
           showCustomSnackBarWidget(getTranslated('please_select_any_payment_type', context), context, snackBarType: SnackBarType.warning);
-        }else{
-          Provider.of<WalletController>(context, listen: false).addFundToWallet(
-            inputAmountController.text.trim(),
+        } else {
+          walletController.addFundToWallet(
+            rawAmount,
             digitalPaymentProvider.selectedDigitalPaymentMethodName,
-          ).then((response){
+          ).then((response) {
             inputAmountController.clear();
-            Navigator.pop(Get.context!);
+            final navContext = Get.context;
+            if (navContext != null && navContext.mounted && Navigator.canPop(navContext)) {
+              Navigator.pop(navContext);
+            }
           });
         }
       },
