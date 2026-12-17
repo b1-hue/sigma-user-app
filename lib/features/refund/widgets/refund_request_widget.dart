@@ -67,7 +67,7 @@ class _RefundRequestWidgetState extends State<RefundRequestWidget> {
 
             Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
                 child: Row(children: [
-                  Text(getTranslated('refund_reason', context)!, style: textRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color )),
+                  Text(getTranslated('refund_reason', context) ?? '', style: textRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color )),
                   Icon(Icons.keyboard_arrow_down, color: Theme.of(context).hintColor, size: 30)])),
 
             Padding(padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
@@ -86,50 +86,54 @@ class _RefundRequestWidgetState extends State<RefundRequestWidget> {
   }
 
   Column _buildTotalPriceColumn(BuildContext context, RefundController refundController) {
+    final refund = refundController.refundInfoModel!.refund!;
+    final lineTotal = (refund.productPrice ?? 0) * (refund.quntity ?? 0);
+    final extraDiscount = (refund.couponDiscount ?? 0) + (refund.referralDiscount ?? 0);
     return Column(children: [
 
-    TitleWithAmountRow(title: getTranslated('total_price', context)!,
-        amount: PriceConverter.convertPrice(context,
-            refundController.refundInfoModel!.refund!.productPrice!*refundController.refundInfoModel!.refund!.quntity!)),
+    TitleWithAmountRow(title: getTranslated('total_price', context) ?? '',
+        amount: PriceConverter.convertPrice(context, lineTotal)),
 
     Padding(padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
-        child: TitleWithAmountRow(title: getTranslated('product_discount', context)!,
-            amount: '-${PriceConverter.convertPrice(context, refundController.refundInfoModel!.refund!.productTotalDiscount)}')),
+        child: TitleWithAmountRow(title: getTranslated('product_discount', context) ?? '',
+            amount: '-${PriceConverter.convertPrice(context, refund.productTotalDiscount ?? 0)}')),
 
-    TitleWithAmountRow(title: getTranslated('tax', context)!,
-        amount: PriceConverter.convertPrice(context, refundController.refundInfoModel!.refund!.productTotalTax)),
+    TitleWithAmountRow(title: getTranslated('tax', context) ?? '',
+        amount: PriceConverter.convertPrice(context, refund.productTotalTax ?? 0)),
 
     Padding(padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
-        child: TitleWithAmountRow(title: getTranslated('sub_total', context)!,
-            amount: PriceConverter.convertPrice(context, refundController.refundInfoModel!.refund!.subtotal))),
+        child: TitleWithAmountRow(title: getTranslated('sub_total', context) ?? '',
+            amount: PriceConverter.convertPrice(context, refund.subtotal ?? 0))),
 
-    if ((refundController.refundInfoModel!.refund!.couponDiscount ?? 0) +
-        (refundController.refundInfoModel!.refund!.referralDiscount ?? 0) > 0)
+    if (extraDiscount > 0)
       TitleWithAmountRow(
-        title: getTranslated('extra_discount', context)!,
-        amount: PriceConverter.convertPrice(context,
-          (refundController.refundInfoModel!.refund!.couponDiscount ?? 0) +
-          (refundController.refundInfoModel!.refund!.referralDiscount ?? 0)),
+        title: getTranslated('extra_discount', context) ?? '',
+        amount: PriceConverter.convertPrice(context, extraDiscount),
       ),
 
     Padding(padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
         child: Divider(color: Theme.of(context).primaryColor.withValues(alpha:0.125), height: 2)),
 
     Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-      Text(getTranslated('total_refund_amount', context)!, style: robotoBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color) ),
-      Text(PriceConverter.convertPrice(context, refundController.refundInfoModel!.refund!.refundAmount),
+      Text(getTranslated('total_refund_amount', context) ?? '', style: robotoBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color) ),
+      Text(PriceConverter.convertPrice(context, refund.refundAmount ?? 0),
           style: robotoBold)])]);
   }
 
   CustomButton _buildSendRequestCustomButton(BuildContext context, RefundController refundController) {
     return CustomButton(
       buttonText: getTranslated('send_request', context),
-      onTap: () {String reason  = _refundReasonController.text.trim().toString();
-      if(reason.isEmpty) {
-        showCustomSnackBarWidget(getTranslated('reason_required', context)??'',  context,  snackBarType: SnackBarType.warning);
-      }else {
-        refundController.refundRequest(widget.orderId, widget.orderDetailsId, refundController.refundInfoModel!.refund!.refundAmount,reason);
-      }
+      onTap: () {
+        if (refundController.isLoading) return;
+        final String reason = _refundReasonController.text.trim();
+        final double? refundAmount = refundController.refundInfoModel?.refund?.refundAmount;
+        if (reason.isEmpty) {
+          showCustomSnackBarWidget(getTranslated('reason_required', context) ?? '', context, snackBarType: SnackBarType.warning);
+        } else if (refundAmount == null) {
+          showCustomSnackBarWidget(getTranslated('something_went_wrong', context) ?? '', context, snackBarType: SnackBarType.error);
+        } else {
+          refundController.refundRequest(widget.orderId, widget.orderDetailsId, refundAmount, reason);
+        }
       },
     );
   }

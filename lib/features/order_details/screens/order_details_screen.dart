@@ -26,7 +26,6 @@ import 'package:flutter_sixvalley_ecommerce/helper/color_helper.dart';
 import 'package:flutter_sixvalley_ecommerce/helper/date_converter.dart';
 import 'package:flutter_sixvalley_ecommerce/helper/price_converter.dart';
 import 'package:flutter_sixvalley_ecommerce/helper/route_healper.dart';
-import 'package:flutter_sixvalley_ecommerce/main.dart';
 import 'package:flutter_sixvalley_ecommerce/features/auth/controllers/auth_controller.dart';
 import 'package:flutter_sixvalley_ecommerce/common/basewidget/custom_image_widget.dart';
 import 'package:flutter_sixvalley_ecommerce/common/basewidget/image_diaglog_widget.dart';
@@ -79,222 +78,266 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
   @override
   void initState() {
     super.initState();
-    if(Provider.of<SplashController>(context, listen: false).configModel == null ) {
-      Provider.of<SplashController>(context, listen: false).initConfig(context, null, null).then((value){
-        _loadData(Get.context!);
-        Provider.of<OrderDetailsController>(Get.context!, listen: false).digitalOnly(true);
+    final splash = Provider.of<SplashController>(context, listen: false);
+    if (splash.configModel == null) {
+      splash.initConfig(context, null, null).then((_) {
+        if (!mounted) return;
+        _loadData(context);
+        Provider.of<OrderDetailsController>(context, listen: false)
+            .digitalOnly(true);
       });
-    }else{
+    } else {
       _loadData(context);
-      Provider.of<OrderDetailsController>(context, listen: false).digitalOnly(true);
+      Provider.of<OrderDetailsController>(context, listen: false)
+          .digitalOnly(true);
     }
   }
-
 
   @override
   Widget build(BuildContext context) {
     final ar = Directionality.of(context) == TextDirection.rtl;
     return PopScope(
       canPop: Navigator.canPop(context),
-      onPopInvokedWithResult: (didPop, result) => _handleIsNotificationPopInvokedWithResult(context),
+      onPopInvokedWithResult: (didPop, result) =>
+          _handleIsNotificationPopInvokedWithResult(context),
       child: Scaffold(
         appBar: _buildIsNotificationAppBar(context, ar),
-
-        body: _loadFailed ? _buildLoadDataCenter(context, ar) : RefreshIndicator(
-          onRefresh: () => _loadData(context),
-          child: Consumer<SplashController>(
-            builder: (context, config, _) {
-              return config.configModel != null?
-              Consumer<OrderDetailsController>(
-                builder: (context, orderProvider, child) {
-                  double itemTotalAmount = 0;
-                  double discount = 0;
-                  double? eeDiscount = 0;
-                  double tax = 0;
-                  double shippingCost = 0;
-                  double referAndEarnDiscount = 0;
-
-                  if (orderProvider.orderDetails != null && orderProvider.orderDetails!.isNotEmpty) {
-                    if( orderProvider.orderDetails?[0].order?.isShippingFree == 1){
-                      shippingCost = 0;
-                    }else{
-                      shippingCost = orderProvider.orders?.shippingCost??0;
-                    }
-
-                    for (var orderDetails in orderProvider.orderDetails!) {
-                      if(orderDetails.productDetails?.productType != null && orderDetails.productDetails!.productType != "physical" ){
-                        orderProvider.digitalOnly(false, isUpdate: false);
-                      }
-                    }
-
-
-
-                    for (var orderDetails in orderProvider.orderDetails!) {
-                      itemTotalAmount = itemTotalAmount + (orderDetails.price! * orderDetails.qty!);
-                      discount = discount + orderDetails.discount!;
-                      // tax =  orderProvider.orderDetails.t !;
-                    }
-
-
-                    if(orderProvider.orders != null && orderProvider.orders!.orderType == 'POS') {
-                      if(orderProvider.orders!.extraDiscountType == 'percent') {
-                        eeDiscount = (itemTotalAmount - discount  - (orderProvider.orders!.discountAmount ?? 0)) * ((orderProvider.orders!.extraDiscount) !/100);
-                      }else{
-                        eeDiscount = orderProvider.orders!.extraDiscount;
-                      }
-                    }
-
-                    if(orderProvider.orders?.orderType != 'POS') {
-                      referAndEarnDiscount = orderProvider.orderDetails!.first.order?.referAndEarnDiscount ?? 0;
-                    }
-
-                    tax = orderProvider.orders?.totalTaxAmount ?? 0 ;
-                  }
-
-
-                  return (orderProvider.orderDetails?.isNotEmpty == true && orderProvider.orders != null) ?
-                  Column(
-                    children: [
-                      Expanded(
-                        child: ListView(padding: const EdgeInsets.all(0), children: [
-                          const SizedBox(height: Dimensions.paddingSizeDefault),
-                          CustomerOrderSummary(order: orderProvider.orders!),
-                          CustomerOrderState(order: orderProvider.orders!),
-                          const OrderPaymentInfoWidget(),
-                          PostPaymentRefundCard(order: orderProvider.orders),
-
-                            Container(
-                              height: Dimensions.fontSizeSmall,
-                              color: Theme.of(context).primaryColor.withValues(alpha: 0.05),
-                            ),
-
-                            Container(
-                              decoration: BoxDecoration(
-                                boxShadow: [BoxShadow(color: Theme.of(context).hintColor.withValues(alpha:0.2), spreadRadius:1.5, blurRadius: 3)],
-                                color: Theme.of(context).cardColor,
-                              ),
-                              child: Column(
-                                children: [
-                                  const SizedBox(height: Dimensions.paddingSizeSmall),
-                                  Padding(
-                                    padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                                    child: _buildPaymentInfoRow(context),
-                                  ),
-                                  const SizedBox(height: Dimensions.paddingSizeSmall),
-                                  SizedBox(height: 1, child: Divider(thickness: .200, color: Theme.of(context).hintColor.withValues(alpha: 0.45))),
-
-                                  const SizedBox(height: Dimensions.paddingSizeSmall),
-                                  Padding(
-                                    padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                                    child: _buildPaymentStatusTitleRow(context, orderProvider),
-                                  ),
-                                  const SizedBox(height: Dimensions.paddingSizeSmall),
-                                  Padding(
-                                    padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                                    child: SizedBox(height: 1, child: Divider(thickness: .200, color: Theme.of(context).hintColor.withValues(alpha: 0.45)))),
-                                  const SizedBox(height: Dimensions.paddingSizeSmall),
-
-
-                                  Padding(
-                                    padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                                    child: _buildPaymentMethodRow(context, orderProvider),
-                                  ),
-                                  const SizedBox(height: Dimensions.paddingSizeSmall),
-                                  Padding(
-                                    padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                                    child: SizedBox(height: 1, child: Divider(thickness: .200, color: Theme.of(context).hintColor.withValues(alpha: 0.45)))
-                                  ),
-                                  const SizedBox(height: Dimensions.paddingSizeSmall),
-
-
-
-
-                                  if(orderProvider.orderDetails?[0].order?.offlinePayments != null)...[
-                                    SizedBox(height: Dimensions.paddingSizeSmall),
-
-                                    OfflinePaymentSection(orderProvider: orderProvider),
-                                  ],
-
-
-
-                                if(orderProvider.orderDetails![0].latestEditHistory != null && !(orderProvider.orders?.paymentStatus ==  'unpaid' && orderProvider.orders?.paymentMethod == 'cash_on_delivery'))..._buildCustomerPaymentSectionChildren(context, orderProvider),
-                                  
-
-
-                                if(orderProvider.orderDetails![0].order?.editedStatus == 1)..._buildAmountToBeReturnedChildren(orderProvider, context),
-
-                                  SizedBox(height: Dimensions.paddingSizeSmall),
-                                ],
-                              ),
-                            ),
-
-
-
-                            Container(
-                              height: Dimensions.fontSizeSmall,
-                              color: Theme.of(context).primaryColor.withValues(alpha: 0.05),
-                            ),
-
-
-
-                          if(orderProvider.orders!.orderType != 'POS')
-                          ShippingAndBillingWidget(orderProvider: orderProvider),
-
-
-                          (orderProvider.orders != null && orderProvider.orders!.orderNote != null && orderProvider.orders!.orderType != 'POS' && orderProvider.orders!.orderNote!.isNotEmpty) ?
-                          _buildOrderProviderContainer(context, orderProvider) : const SizedBox(),
-
-                          if(orderProvider.orders!.orderType != 'POS')
-                          const SizedBox(height: Dimensions.paddingSizeSmall),
-
-
-
-                          SellerSectionWidget(order: orderProvider),
-
-
-                          if(orderProvider.orders != null)
-                            _buildFromTrackOrderProductListWidget(orderProvider),
-                          const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                          OrderAmountCalculation(orderProvider: orderProvider,itemTotalAmount: itemTotalAmount,discount: discount,eeDiscount: eeDiscount,shippingCost: shippingCost, tax: tax, referAndEarnDiscount: referAndEarnDiscount),
-                          const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                          /// Delivery Man Section
-                          orderProvider.orders!.deliveryMan != null ?
-                          _buildOrderProviderColumn(context, orderProvider) : (orderProvider.orders!.deliveryServiceName != null ||
-                              orderProvider.orders!.shipmentReference != null ||
-                              orderProvider.orders!.customerDeliveryConfirmationStatus != null) ?
-                          ShippingInfoWidget(order: orderProvider) : const SizedBox(),
-
-                          if(orderProvider.orderDetails != null && orderProvider.orderDetails!.isNotEmpty &&
-                            orderProvider.orderDetails![0].verificationImages != null &&orderProvider.orderDetails![0].verificationImages!.isNotEmpty)
-                            _buildPictureUploadedByColumn(context, orderProvider),
-
-
-                          if(orderProvider.orderDetails != null && orderProvider.orderDetails!.isNotEmpty &&
-                            orderProvider.orderDetails![0].verificationImages != null &&orderProvider.orderDetails![0].verificationImages!.isNotEmpty)
-                          const SizedBox(height: Dimensions.paddingSizeSmall),
-
-
-                          CancelAndSupportWidget(orderModel: orderProvider.orders, showSupport: true),
-                        ]),
-                      ),
-                      const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                      Container(
-                        color: Theme.of(context).cardColor,
-                        child: CancelAndSupportWidget(orderModel: orderProvider.orders, showSupport: false)
-                      ),
-                    ],
-                  ) : const OrderDetailsShimmer();
-                },
-              ): const OrderDetailsShimmer();
-            }
-          ),
-        )
-
+        body: _loadFailed
+            ? _buildLoadDataCenter(context, ar)
+            : RefreshIndicator(
+                onRefresh: () => _loadData(context),
+                child: Consumer<SplashController>(
+                  builder: (context, config, _) => config.configModel != null
+                      ? _buildOrderConsumer()
+                      : const OrderDetailsShimmer(),
+                ),
+              ),
       ),
     );
+  }
+
+  Consumer<OrderDetailsController> _buildOrderConsumer() {
+    return Consumer<OrderDetailsController>(
+      builder: (context, orderProvider, _) {
+        final hasOrder = orderProvider.orderDetails?.isNotEmpty == true &&
+            orderProvider.orders != null;
+        if (!hasOrder) return const OrderDetailsShimmer();
+        return _buildOrderDetailsColumn(context, orderProvider);
+      },
+    );
+  }
+
+  ({
+    double itemTotal,
+    double discount,
+    double eeDiscount,
+    double tax,
+    double shippingCost,
+    double referDiscount,
+  }) _calculateOrderTotals(OrderDetailsController orderProvider) {
+    double itemTotal = 0;
+    double discount = 0;
+    double eeDiscount = 0;
+    final details = orderProvider.orderDetails ?? const [];
+    final order = orderProvider.orders;
+    final shippingCost = (details.isNotEmpty &&
+            details.first.order?.isShippingFree == 1)
+        ? 0.0
+        : (order?.shippingCost ?? 0);
+    for (final line in details) {
+      if (line.productDetails?.productType != null &&
+          line.productDetails!.productType != 'physical') {
+        orderProvider.digitalOnly(false, isUpdate: false);
+      }
+      itemTotal += (line.price ?? 0) * (line.qty ?? 0);
+      discount += line.discount ?? 0;
+    }
+    if (order != null && order.orderType == 'POS') {
+      final extra = order.extraDiscount ?? 0;
+      eeDiscount = order.extraDiscountType == 'percent'
+          ? (itemTotal - discount - (order.discountAmount ?? 0)) * (extra / 100)
+          : extra;
+    }
+    final referDiscount = order?.orderType != 'POS' && details.isNotEmpty
+        ? (details.first.order?.referAndEarnDiscount ?? 0)
+        : 0.0;
+    return (
+      itemTotal: itemTotal,
+      discount: discount,
+      eeDiscount: eeDiscount,
+      tax: order?.totalTaxAmount ?? 0,
+      shippingCost: shippingCost,
+      referDiscount: referDiscount,
+    );
+  }
+
+  Column _buildOrderDetailsColumn(
+      BuildContext context, OrderDetailsController orderProvider) {
+    final totals = _calculateOrderTotals(orderProvider);
+    final order = orderProvider.orders!;
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(padding: EdgeInsets.zero, children: [
+            const SizedBox(height: Dimensions.paddingSizeDefault),
+            CustomerOrderSummary(order: order),
+            CustomerOrderState(order: order),
+            const OrderPaymentInfoWidget(),
+            PostPaymentRefundCard(order: order),
+            _buildSectionGap(context),
+            _buildPaymentDetailsCard(context, orderProvider),
+            _buildSectionGap(context),
+            ..._buildShippingAndItemsSections(context, orderProvider, totals),
+            ..._buildDeliveryAndVerificationSections(context, orderProvider),
+            CancelAndSupportWidget(orderModel: order, showSupport: true),
+          ]),
+        ),
+        const SizedBox(height: Dimensions.paddingSizeSmall),
+        Container(
+          color: Theme.of(context).cardColor,
+          child: CancelAndSupportWidget(orderModel: order, showSupport: false),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSectionGap(BuildContext context) => Container(
+        height: Dimensions.fontSizeSmall,
+        color: Theme.of(context).primaryColor.withValues(alpha: 0.05),
+      );
+
+  Widget _buildPaymentDivider(BuildContext context, {bool padded = true}) {
+    final line = SizedBox(
+      height: 1,
+      child: Divider(
+        thickness: .200,
+        color: Theme.of(context).hintColor.withValues(alpha: 0.45),
+      ),
+    );
+    return padded
+        ? Padding(
+            padding: const EdgeInsets.symmetric(
+                horizontal: Dimensions.paddingSizeDefault),
+            child: line,
+          )
+        : line;
+  }
+
+  Container _buildPaymentDetailsCard(
+      BuildContext context, OrderDetailsController orderProvider) {
+    final firstLine = orderProvider.orderDetails!.first;
+    final showEditPayment = firstLine.latestEditHistory != null &&
+        !(orderProvider.orders?.paymentStatus == 'unpaid' &&
+            orderProvider.orders?.paymentMethod == 'cash_on_delivery');
+    return Container(
+      decoration: BoxDecoration(
+        boxShadow: [
+          BoxShadow(
+              color: Theme.of(context).hintColor.withValues(alpha: 0.2),
+              spreadRadius: 1.5,
+              blurRadius: 3),
+        ],
+        color: Theme.of(context).cardColor,
+      ),
+      child: Column(
+        children: [
+          const SizedBox(height: Dimensions.paddingSizeSmall),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+                horizontal: Dimensions.paddingSizeDefault),
+            child: _buildPaymentInfoRow(context),
+          ),
+          const SizedBox(height: Dimensions.paddingSizeSmall),
+          _buildPaymentDivider(context, padded: false),
+          const SizedBox(height: Dimensions.paddingSizeSmall),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+                horizontal: Dimensions.paddingSizeDefault),
+            child: _buildPaymentStatusTitleRow(context, orderProvider),
+          ),
+          const SizedBox(height: Dimensions.paddingSizeSmall),
+          _buildPaymentDivider(context),
+          const SizedBox(height: Dimensions.paddingSizeSmall),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+                horizontal: Dimensions.paddingSizeDefault),
+            child: _buildPaymentMethodRow(context, orderProvider),
+          ),
+          const SizedBox(height: Dimensions.paddingSizeSmall),
+          _buildPaymentDivider(context),
+          const SizedBox(height: Dimensions.paddingSizeSmall),
+          if (firstLine.order?.offlinePayments != null) ...[
+            const SizedBox(height: Dimensions.paddingSizeSmall),
+            OfflinePaymentSection(orderProvider: orderProvider),
+          ],
+          if (showEditPayment)
+            ..._buildCustomerPaymentSectionChildren(context, orderProvider),
+          if (firstLine.order?.editedStatus == 1)
+            ..._buildAmountToBeReturnedChildren(orderProvider, context),
+          const SizedBox(height: Dimensions.paddingSizeSmall),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _buildShippingAndItemsSections(
+    BuildContext context,
+    OrderDetailsController orderProvider,
+    ({
+      double itemTotal,
+      double discount,
+      double eeDiscount,
+      double tax,
+      double shippingCost,
+      double referDiscount,
+    }) totals,
+  ) {
+    final order = orderProvider.orders!;
+    return [
+      if (order.orderType != 'POS')
+        ShippingAndBillingWidget(orderProvider: orderProvider),
+      if (order.orderNote != null &&
+          order.orderType != 'POS' &&
+          order.orderNote!.isNotEmpty)
+        _buildOrderProviderContainer(context, orderProvider),
+      if (order.orderType != 'POS')
+        const SizedBox(height: Dimensions.paddingSizeSmall),
+      SellerSectionWidget(order: orderProvider),
+      _buildFromTrackOrderProductListWidget(orderProvider),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+      OrderAmountCalculation(
+        orderProvider: orderProvider,
+        itemTotalAmount: totals.itemTotal,
+        discount: totals.discount,
+        eeDiscount: totals.eeDiscount,
+        shippingCost: totals.shippingCost,
+        tax: totals.tax,
+        referAndEarnDiscount: totals.referDiscount,
+      ),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+    ];
+  }
+
+  List<Widget> _buildDeliveryAndVerificationSections(
+      BuildContext context, OrderDetailsController orderProvider) {
+    final order = orderProvider.orders!;
+    final hasVerificationImages =
+        orderProvider.orderDetails?.isNotEmpty == true &&
+            (orderProvider.orderDetails!.first.verificationImages?.isNotEmpty ??
+                false);
+    final hasShippingInfo = order.deliveryServiceName != null ||
+        order.shipmentReference != null ||
+        order.customerDeliveryConfirmationStatus != null;
+    return [
+      if (order.deliveryMan != null)
+        _buildOrderProviderColumn(context, orderProvider)
+      else if (hasShippingInfo)
+        ShippingInfoWidget(order: orderProvider),
+      if (hasVerificationImages) ...[
+        _buildPictureUploadedByColumn(context, orderProvider),
+        const SizedBox(height: Dimensions.paddingSizeSmall),
+      ],
+    ];
   }
 
   Future<void> _handleIsNotificationPopInvokedWithResult(BuildContext context) async{

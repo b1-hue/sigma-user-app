@@ -108,200 +108,258 @@ class _OfflinePaymentScreenState extends State<OfflinePaymentScreen> {
     }
   }
 
+  OfflineMethods? _resolveSelectedMethod(CheckoutController checkout) {
+    final methods = checkout.offlinePaymentModel?.offlineMethods;
+    if (methods == null || methods.isEmpty) return null;
+    final idx = checkout.offlineMethodSelectedIndex;
+    if (idx < 0 || idx >= methods.length) return methods.first;
+    return methods[idx];
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: CustomAppBar(title: getTranslated('transfer_payment', context)),
       body: SigmaResponsiveContent(
         child: Consumer<CheckoutController>(
-            builder: (context, checkoutProvider, _) {
-          final selectedMethod = checkoutProvider.offlinePaymentModel!
-              .offlineMethods![checkoutProvider.offlineMethodSelectedIndex];
-          final configuredInputs =
-              selectedMethod.methodInformations ?? const <MethodInformations>[];
-          final hasProofField =
-              configuredInputs.any((field) => field.inputType == 'image');
-          return CustomScrollView(slivers: [
-            SliverToBoxAdapter(
-                child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: Dimensions.homePagePadding),
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _buildCheckoutProviderTransferRecipientCard(checkoutProvider),
-                          _buildAmountCenter(context),
-                          Text(
-                            '${getTranslated('payment_info', context)}',
-                            style: textBold.copyWith(
-                                fontSize: Dimensions.fontSizeLarge),
-                          ),
-                          Form(
-                            key: offlineFormKey,
-                            child: RepaintBoundary(
-                              child: ListView.builder(
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  shrinkWrap: true,
-                                  itemCount: configuredInputs.length +
-                                      (hasProofField ? 0 : 1),
-                                  itemBuilder: (context, index) {
-                                    if (index == configuredInputs.length) {
-                                      return Padding(
-                                        padding: const EdgeInsets.only(top: 16),
-                                        child: _buildPaymentScreenshotColumn(context, checkoutProvider),
-                                      );
-                                    }
-                                    final methodInformation =
-                                        configuredInputs[index];
-
-                                    // إذا كان نوع الحقل القادم من الأدمن image يتم رسم زر اختيار صورة بدلاً من الـ TextField
-                                    if (methodInformation.inputType ==
-                                        'image') {
-                                      return _buildMethodInformationPadding(methodInformation, context, checkoutProvider, index);
-                                    }
-
-                                    // الحقول النصية العادية ترسم TextField كما كانت سابقاً
-                                    final fieldKey =
-                                        methodInformation.customerInput ?? '';
-                                    final isSenderName =
-                                        fieldKey == 'sender_name';
-                                    final isSenderIdentifier =
-                                        fieldKey == 'sender_wallet_or_phone' ||
-                                            fieldKey == 'sender_identifier';
-                                    final isInstaPay = checkoutProvider
-                                            .selectedTransferChannel ==
-                                        'instapay';
-                                    final translatedLabel =
-                                        getTranslated(fieldKey, context);
-                                    final fallbackLabel = (methodInformation
-                                                .customerPlaceholder ??
-                                            fieldKey)
-                                        .replaceAll('_', ' ')
-                                        .capitalize();
-                                    final label = isSenderName
-                                        ? (isInstaPay
-                                            ? 'اسم الحساب الخاص بك'
-                                            : 'اسم المحفظة الخاصة بك')
-                                        : isSenderIdentifier
-                                            ? 'الرقم الذي حولت منه'
-                                            : translatedLabel != null &&
-                                                    translatedLabel != fieldKey
-                                                ? translatedLabel
-                                                : fallbackLabel;
-                                    final hint = isSenderName
-                                        ? getTranslated(
-                                                'transfer_sender_full_name_hint',
-                                                context) ??
-                                            label
-                                        : isSenderIdentifier
-                                            ? getTranslated(
-                                                    isInstaPay
-                                                        ? 'transfer_sender_instapay_hint'
-                                                        : 'transfer_sender_wallet_hint',
-                                                    context) ??
-                                                label
-                                            : (methodInformation
-                                                        .customerPlaceholder ??
-                                                    label)
-                                                .replaceAll('_', ' ')
-                                                .capitalize();
-                                    return Padding(
-                                      padding: const EdgeInsets.only(
-                                          top: Dimensions.paddingSizeDefault),
-                                      child: CustomTextFieldWidget(
-                                        controller: checkoutProvider
-                                            .inputFieldControllerList[index],
-                                        required: isSenderName ||
-                                            isSenderIdentifier ||
-                                            methodInformation.isRequired == 1,
-                                        labelText: label,
-                                        hintText: hint,
-                                        inputType: isSenderIdentifier
-                                            ? TextInputType.phone
-                                            : TextInputType.text,
-                                        validator: (value) => _handleIsSenderIdentifierValidator(isSenderIdentifier, value, isSenderName, methodInformation),
-                                      ),
-                                    );
-                                  }),
-                            ),
-                          ),
-                          if (!checkoutProvider.keyList
-                              .contains('sender_name')) ...[
-                            const SizedBox(height: 14),
-                            _buildTransferSenderFullNameCustomTextFieldWidget(context),
-                          ],
-                          if (_senderIdentifierIndex(checkoutProvider) < 0) ...[
-                            const SizedBox(height: 14),
-                            _buildCheckoutProviderCustomTextFieldWidget(checkoutProvider, context),
-                          ],
-                          const SizedBox(
-                            height: 20,
-                          ),
-                          CustomTextFieldWidget(
-                            controller: paymentController,
-                            labelText: getTranslated('note', context),
-                            hintText: getTranslated('note', context),
-                          ),
-                          const SizedBox(
-                            height: 20,
-                          ),
-                        ])))
-          ]);
-        }),
+          builder: (context, checkoutProvider, _) =>
+              _buildPaymentBody(context, checkoutProvider),
+        ),
       ),
-      bottomNavigationBar:
-          Consumer<CheckoutController>(builder: (context, checkoutProvider, _) {
+      bottomNavigationBar: _buildProceedBar(),
+    );
+  }
+
+  Widget _buildPaymentBody(
+      BuildContext context, CheckoutController checkoutProvider) {
+    final selectedMethod = _resolveSelectedMethod(checkoutProvider);
+    if (selectedMethod == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    final configuredInputs =
+        selectedMethod.methodInformations ?? const <MethodInformations>[];
+    final hasProofField =
+        configuredInputs.any((field) => field.inputType == 'image');
+    return CustomScrollView(slivers: [
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+              horizontal: Dimensions.homePagePadding),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildCheckoutProviderTransferRecipientCard(checkoutProvider),
+              _buildAmountCenter(context),
+              Text(
+                '${getTranslated('payment_info', context)}',
+                style: textBold.copyWith(fontSize: Dimensions.fontSizeLarge),
+              ),
+              _buildDynamicInputsForm(
+                  checkoutProvider, configuredInputs, hasProofField),
+              if (!checkoutProvider.keyList.contains('sender_name')) ...[
+                const SizedBox(height: 14),
+                _buildTransferSenderFullNameCustomTextFieldWidget(context),
+              ],
+              if (_senderIdentifierIndex(checkoutProvider) < 0) ...[
+                const SizedBox(height: 14),
+                _buildCheckoutProviderCustomTextFieldWidget(
+                    checkoutProvider, context),
+              ],
+              const SizedBox(height: 20),
+              CustomTextFieldWidget(
+                controller: paymentController,
+                labelText: getTranslated('note', context),
+                hintText: getTranslated('note', context),
+              ),
+              const SizedBox(height: 20),
+            ],
+          ),
+        ),
+      ),
+    ]);
+  }
+
+  Form _buildDynamicInputsForm(
+    CheckoutController checkoutProvider,
+    List<MethodInformations> configuredInputs,
+    bool hasProofField,
+  ) {
+    return Form(
+      key: offlineFormKey,
+      child: RepaintBoundary(
+        child: ListView.builder(
+          physics: const NeverScrollableScrollPhysics(),
+          shrinkWrap: true,
+          itemCount: configuredInputs.length + (hasProofField ? 0 : 1),
+          itemBuilder: (context, index) => _buildDynamicInputItem(
+            context,
+            checkoutProvider,
+            configuredInputs,
+            index,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDynamicInputItem(
+    BuildContext context,
+    CheckoutController checkoutProvider,
+    List<MethodInformations> configuredInputs,
+    int index,
+  ) {
+    if (index == configuredInputs.length) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 16),
+        child: _buildPaymentScreenshotColumn(context, checkoutProvider),
+      );
+    }
+    final methodInformation = configuredInputs[index];
+    if (methodInformation.inputType == 'image') {
+      return _buildMethodInformationPadding(
+          methodInformation, context, checkoutProvider, index);
+    }
+    return _buildTextInputField(
+        context, checkoutProvider, methodInformation, index);
+  }
+
+  Widget _buildTextInputField(
+    BuildContext context,
+    CheckoutController checkoutProvider,
+    MethodInformations methodInformation,
+    int index,
+  ) {
+    final fieldKey = methodInformation.customerInput ?? '';
+    final isSenderName = fieldKey == 'sender_name';
+    final isSenderIdentifier = fieldKey == 'sender_wallet_or_phone' ||
+        fieldKey == 'sender_identifier';
+    final isInstaPay = checkoutProvider.selectedTransferChannel == 'instapay';
+    final label = _resolveFieldLabel(
+      context,
+      fieldKey: fieldKey,
+      placeholder: methodInformation.customerPlaceholder,
+      isSenderName: isSenderName,
+      isSenderIdentifier: isSenderIdentifier,
+      isInstaPay: isInstaPay,
+    );
+    final hint = _resolveFieldHint(
+      context,
+      label: label,
+      placeholder: methodInformation.customerPlaceholder,
+      isSenderName: isSenderName,
+      isSenderIdentifier: isSenderIdentifier,
+      isInstaPay: isInstaPay,
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: Dimensions.paddingSizeDefault),
+      child: CustomTextFieldWidget(
+        controller: checkoutProvider.inputFieldControllerList[index],
+        required: isSenderName ||
+            isSenderIdentifier ||
+            methodInformation.isRequired == 1,
+        labelText: label,
+        hintText: hint,
+        inputType:
+            isSenderIdentifier ? TextInputType.phone : TextInputType.text,
+        validator: (value) => _handleIsSenderIdentifierValidator(
+            isSenderIdentifier, value, isSenderName, methodInformation),
+      ),
+    );
+  }
+
+  String _resolveFieldLabel(
+    BuildContext context, {
+    required String fieldKey,
+    required String? placeholder,
+    required bool isSenderName,
+    required bool isSenderIdentifier,
+    required bool isInstaPay,
+  }) {
+    if (isSenderName) {
+      return isInstaPay ? 'اسم الحساب الخاص بك' : 'اسم المحفظة الخاصة بك';
+    }
+    if (isSenderIdentifier) return 'الرقم الذي حولت منه';
+    final translated = getTranslated(fieldKey, context);
+    if (translated != null && translated != fieldKey) return translated;
+    return (placeholder ?? fieldKey).replaceAll('_', ' ').capitalize();
+  }
+
+  String _resolveFieldHint(
+    BuildContext context, {
+    required String label,
+    required String? placeholder,
+    required bool isSenderName,
+    required bool isSenderIdentifier,
+    required bool isInstaPay,
+  }) {
+    if (isSenderName) {
+      return getTranslated('transfer_sender_full_name_hint', context) ?? label;
+    }
+    if (isSenderIdentifier) {
+      final key = isInstaPay
+          ? 'transfer_sender_instapay_hint'
+          : 'transfer_sender_wallet_hint';
+      return getTranslated(key, context) ?? label;
+    }
+    return (placeholder ?? label).replaceAll('_', ' ').capitalize();
+  }
+
+  Widget _buildProceedBar() {
+    return Consumer<CheckoutController>(
+      builder: (context, checkoutProvider, _) {
         return Consumer<ProfileController>(
-            builder: (context, profileProvider, _) {
+          builder: (context, profileProvider, _) {
             return Consumer<AddressController>(
-                builder: (context, locationProvider, _) {
-              return Padding(
+              builder: (context, locationProvider, _) => Padding(
                 padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
                 child: CustomButton(
                   isLoading: checkoutProvider.isLoading,
-                  onTap: () {
-                    final senderName = _senderName(checkoutProvider);
-                    final senderIdentifier =
-                        _senderIdentifier(checkoutProvider);
-                    if (!EgyptPhoneHelper.isValidLocal(senderIdentifier)) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        _buildTransferSenderDetailsRequiredSnackBar(context),
-                      );
-                      return;
-                    }
-                    if (offlineFormKey.currentState?.validate() ?? false) {
-                      String paymentNote = paymentController.text.trim();
-                      String orderNote =
-                          checkoutProvider.orderNoteController.text.trim();
-                      String addressId = checkoutProvider.addressIndex != null
-                          ? locationProvider
-                              .addressList![checkoutProvider.addressIndex!].id
-                              .toString()
-                          : '';
-
-                      const String billingAddressId = '';
-
-                      checkoutProvider.placeOrder(
-                        callback: widget.callback,
-                        paymentNote: paymentNote,
-                        addressID: addressId,
-                        billingAddressId: billingAddressId,
-                        orderNote: orderNote,
-                        senderName: senderName,
-                        senderIdentifier:
-                            EgyptPhoneHelper.normalizeLocal(senderIdentifier),
-                        paymentProofPath: _pickedImage?.path,
-                        isfOffline: true,
-                      );
-                    }
-                  },
+                  onTap: () =>
+                      _submitOfflineOrder(context, checkoutProvider, locationProvider),
                   buttonText: getTranslated('proceed', context),
                 ),
-              );
-            });
-        });
-      }),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _submitOfflineOrder(
+    BuildContext context,
+    CheckoutController checkoutProvider,
+    AddressController locationProvider,
+  ) {
+    if (checkoutProvider.isLoading) return;
+    final senderName = _senderName(checkoutProvider);
+    final senderIdentifier = _senderIdentifier(checkoutProvider);
+    if (!EgyptPhoneHelper.isValidLocal(senderIdentifier)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        _buildTransferSenderDetailsRequiredSnackBar(context),
+      );
+      return;
+    }
+    if (!(offlineFormKey.currentState?.validate() ?? false)) return;
+    final addresses = locationProvider.addressList;
+    final addressIndex = checkoutProvider.addressIndex;
+    final String addressId = (addresses != null &&
+            addressIndex != null &&
+            addressIndex >= 0 &&
+            addressIndex < addresses.length)
+        ? addresses[addressIndex].id.toString()
+        : '';
+    checkoutProvider.placeOrder(
+      callback: widget.callback,
+      paymentNote: paymentController.text.trim(),
+      addressID: addressId,
+      billingAddressId: '',
+      orderNote: checkoutProvider.orderNoteController.text.trim(),
+      senderName: senderName,
+      senderIdentifier: EgyptPhoneHelper.normalizeLocal(senderIdentifier),
+      paymentProofPath: _pickedImage?.path,
+      isfOffline: true,
     );
   }
 
@@ -334,15 +392,11 @@ class _OfflinePaymentScreenState extends State<OfflinePaymentScreen> {
   }
 
   TransferRecipientCard _buildCheckoutProviderTransferRecipientCard(CheckoutController checkoutProvider) {
+    final selectedMethod = _resolveSelectedMethod(checkoutProvider);
     return TransferRecipientCard(
       channel: checkoutProvider.selectedTransferChannel,
       details: [
-        for (final field in checkoutProvider
-                .offlinePaymentModel!
-                .offlineMethods![checkoutProvider
-                    .offlineMethodSelectedIndex]
-                .methodFields ??
-            const <MethodFields>[])
+        for (final field in selectedMethod?.methodFields ?? const <MethodFields>[])
           TransferRecipientDetail(field.inputName ?? '',
               field.inputData ?? ''),
       ],

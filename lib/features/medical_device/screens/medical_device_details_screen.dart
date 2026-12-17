@@ -28,6 +28,7 @@ class _MedicalDeviceDetailsScreenState extends State<MedicalDeviceDetailsScreen>
   String? _error;
   bool _busy = false;
   int _image = 0;
+  int _loadSerial = 0;
 
   @override
   void initState() {
@@ -35,13 +36,32 @@ class _MedicalDeviceDetailsScreenState extends State<MedicalDeviceDetailsScreen>
     _load();
   }
 
+  @override
+  void didUpdateWidget(covariant MedicalDeviceDetailsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.deviceId != widget.deviceId) {
+      _page = null;
+      _error = null;
+      _image = 0;
+      _load();
+    }
+  }
+
   Future<void> _load() async {
+    final serial = ++_loadSerial;
+    final requestedId = widget.deviceId;
     setState(() => _error = null);
     try {
-      final page = await MedicalDeviceApi.show(widget.deviceId);
-      if (mounted) setState(() => _page = page);
+      final page = await MedicalDeviceApi.show(requestedId);
+      if (!mounted || serial != _loadSerial || widget.deviceId != requestedId) {
+        return;
+      }
+      setState(() => _page = page);
     } catch (_) {
-      if (mounted) setState(() => _error = 'تعذر تحميل الجهاز. حاول تاني.');
+      if (!mounted || serial != _loadSerial || widget.deviceId != requestedId) {
+        return;
+      }
+      setState(() => _error = 'تعذر تحميل الجهاز. حاول تاني.');
     }
   }
 
@@ -343,10 +363,12 @@ class _RequestSection extends StatelessWidget {
                   fontWeight: FontWeight.w800,
                   color: SigmaCare.primary)),
           const SizedBox(width: 8),
-          const Padding(
-            padding: EdgeInsets.only(bottom: 4),
-            child: Text('بيتخصم من رصيد المحفظة',
-                style: TextStyle(fontSize: 11, color: SigmaCare.muted)),
+          const Flexible(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: 4),
+              child: Text('بيتخصم من رصيد المحفظة',
+                  style: TextStyle(fontSize: 11, color: SigmaCare.muted)),
+            ),
           ),
         ]),
         const SizedBox(height: 12),

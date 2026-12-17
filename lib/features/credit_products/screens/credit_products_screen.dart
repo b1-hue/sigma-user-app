@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_sixvalley_ecommerce/common/basewidget/custom_app_bar_widget.dart';
 import 'package:flutter_sixvalley_ecommerce/theme/sigma_care_tokens.dart';
@@ -22,7 +23,9 @@ class _CreditProductsScreenState extends State<CreditProductsScreen> {
   List<Map<String, dynamic>> _requests = [];
   bool _loading = true;
   bool _failed = false;
+  bool _requestsFailed = false;
   bool _sendingLimit = false;
+  int _loadSerial = 0;
   final Set<int> _sending = {};
 
   bool get _loggedIn =>
@@ -42,28 +45,37 @@ class _CreditProductsScreenState extends State<CreditProductsScreen> {
       : <Map<String, dynamic>>[];
 
   Future<void> _load() async {
+    final serial = ++_loadSerial;
     setState(() {
       _loading = true;
       _failed = false;
+      _requestsFailed = false;
     });
     try {
       final dio = di.sl<DioClient>();
       final products = await dio.get('/api/v1/credit-products');
       List<Map<String, dynamic>> requests = [];
+      bool requestsFailed = false;
       if (_loggedIn) {
         try {
           final mine = await dio.get('/api/v1/credit-products/my-requests');
-          requests = _asList(mine.data['requests']);
-        } catch (_) {}
+          final rawMine = mine.data is Map ? mine.data['requests'] : null;
+          requests = _asList(rawMine);
+        } catch (error) {
+          debugPrint('Credit requests load failed (${error.runtimeType})');
+          requestsFailed = true;
+        }
       }
-      if (!mounted) return;
+      if (!mounted || serial != _loadSerial) return;
+      final rawProducts = products.data is Map ? products.data['data'] : null;
       setState(() {
-        _products = _asList(products.data['data']);
+        _products = _asList(rawProducts);
         _requests = requests;
+        _requestsFailed = requestsFailed;
         _loading = false;
       });
     } catch (_) {
-      if (mounted) {
+      if (mounted && serial == _loadSerial) {
         setState(() {
           _loading = false;
           _failed = true;
@@ -79,10 +91,10 @@ class _CreditProductsScreenState extends State<CreditProductsScreen> {
   }
 
   String _error(Object e) {
-    try {
-      final dynamic data = (e as dynamic).response?.data;
-      if (data is Map && data['message'] != null) return '${data['message']}';
-    } catch (_) {}
+    if (e is DioException && e.response?.data is Map) {
+      final message = (e.response!.data as Map)['message'];
+      if (message != null && '$message'.trim().isNotEmpty) return '$message';
+    }
     return _t('تعذر إرسال الطلب. حاول مرة أخرى.',
         'Could not send the request. Try again.');
   }
@@ -113,7 +125,7 @@ class _CreditProductsScreenState extends State<CreditProductsScreen> {
       return;
     }
     final id = int.tryParse('${product['id']}') ?? 0;
-    if (_sending.contains(id)) return;
+    if (id <= 0 || _sending.contains(id)) return;
     final controller = TextEditingController();
     final send = await showDialog<bool>(
       context: context,
@@ -132,7 +144,7 @@ class _CreditProductsScreenState extends State<CreditProductsScreen> {
     );
     final message = controller.text.trim();
     controller.dispose();
-    if (send != true) return;
+    if (send != true || !mounted) return;
     setState(() => _sending.add(id));
     try {
       final response = await di.sl<DioClient>().post(
@@ -444,6 +456,16 @@ class _CreditProductsScreenState extends State<CreditProductsScreen> {
               if (!_loggedIn)
                 _empty(SigmaIcons.person,
                     _t('سجّل الدخول لمتابعة طلباتك.', 'Sign in to follow your requests.'))
+              else if (_requestsFailed)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 32),
+                  child: Column(children: [
+                    Text(_t('تعذر تحميل طلباتك.', 'Could not load your requests.')),
+                    TextButton(
+                        onPressed: _load,
+                        child: Text(_t('إعادة المحاولة', 'Retry'))),
+                  ]),
+                )
               else if (_requests.isEmpty)
                 _empty(SigmaIcons.clipboard2Pulse,
                     _t('لا توجد طلبات ائتمان بعد.', 'No credit requests yet.'))
