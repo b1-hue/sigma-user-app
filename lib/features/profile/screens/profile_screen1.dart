@@ -2,6 +2,7 @@ import 'package:flutter_sixvalley_ecommerce/features/splash/domain/models/config
 import 'package:dio/dio.dart';
 import 'package:flutter_sixvalley_ecommerce/di_container.dart' as di;
 import 'package:flutter_sixvalley_ecommerce/data/datasource/remote/dio/dio_client.dart';
+import 'package:flutter_sixvalley_ecommerce/data/model/response_model.dart';
 import 'package:flutter_sixvalley_ecommerce/common/basewidget/sigma_section.dart';
 import 'package:flutter_sixvalley_ecommerce/theme/sigma_care_tokens.dart';
 import 'package:flutter_sixvalley_ecommerce/theme/sigma_icons.dart';
@@ -103,57 +104,74 @@ class _ProfileScreen1State extends State<ProfileScreen1> {
   final emailToolTipKey = GlobalKey<State<Tooltip>>();
 
   Future<void> _updateUserAccount() async {
-    String firstName = _firstNameController.text.trim();
-    String lastName = _lastNameController.text.trim();
-    String phoneNumber = _phoneController.text.trim();
-    String password = _passwordController.text.trim();
-    String confirmPassword = _confirmPasswordController.text.trim();
-
-    if(Provider.of<ProfileController>(context, listen: false).userInfoModel!.fName == _firstNameController.text
-       && Provider.of<ProfileController>(context, listen: false).userInfoModel!.lName == _lastNameController.text
-       && Provider.of<ProfileController>(context, listen: false).userInfoModel!.phone == _phoneController.text
-       && Provider.of<ProfileController>(context, listen: false).userInfoModel!.email == _emailController.text
-       && _passwordController.text.isEmpty && _confirmPasswordController.text.isEmpty
-    ) {
-      showCustomSnackBarWidget(getTranslated('change_something_to_update', context), context, snackBarType: SnackBarType.warning);
-    } else if (firstName.isEmpty) {
-      showCustomSnackBarWidget(getTranslated('first_name_is_required', context), context, snackBarType: SnackBarType.warning);
-    } else if(lastName.isEmpty) {
-      showCustomSnackBarWidget(getTranslated('last_name_is_required', context), context, snackBarType: SnackBarType.warning);
-    } else if (phoneNumber.isEmpty) {
-      showCustomSnackBarWidget(getTranslated('phone_must_be_required', context), context, snackBarType: SnackBarType.warning);
-    } else if((password.isNotEmpty && password.length < 8) || (confirmPassword.isNotEmpty && confirmPassword.length < 8)) {
-      showCustomSnackBarWidget(getTranslated('minimum_password_is_8_character', context), context, snackBarType: SnackBarType.warning);
-    } else if (password.isNotEmpty && _currentPasswordController.text.isEmpty) {
-      showCustomSnackBarWidget('أدخل كلمة المرور الحالية لتغييرها.', context, snackBarType: SnackBarType.warning);
-    } else if(password != confirmPassword) {
-      showCustomSnackBarWidget(getTranslated('confirm_password_not_matched', context), context, snackBarType: SnackBarType.warning);
+    final validationError = _validateUpdateUserAccount();
+    if (validationError != null) {
+      showCustomSnackBarWidget(validationError, context, snackBarType: SnackBarType.warning);
+      return;
     }
+    ProfileModel updateUserInfoModel = Provider.of<ProfileController>(context, listen: false).userInfoModel!;
+    updateUserInfoModel.method = 'put';
+    updateUserInfoModel.fName = _firstNameController.text;
+    updateUserInfoModel.lName = _lastNameController.text;
+    updateUserInfoModel.phone = _phoneController.text;
+    updateUserInfoModel.email = _emailController.text;
+    String pass = _passwordController.text;
+    updateUserInfoModel.currentPassword = _currentPasswordController.text;
 
-    else {
-      ProfileModel updateUserInfoModel = Provider.of<ProfileController>(context, listen: false).userInfoModel!;
-      updateUserInfoModel.method = 'put';
-      updateUserInfoModel.fName = _firstNameController.text;
-      updateUserInfoModel.lName = _lastNameController.text;
-      updateUserInfoModel.phone = _phoneController.text;
-      updateUserInfoModel.email = _emailController.text;
-      String pass = _passwordController.text;
-      updateUserInfoModel.currentPassword = _currentPasswordController.text;
+    await Provider.of<ProfileController>(context, listen: false).updateUserInfo(
+      updateUserInfoModel, pass, null, Provider.of<AuthController>(context, listen: false).getUserToken(),
+    ).then((response) => _handleUpdateUserAccountResponse(response));
+  }
 
-      await Provider.of<ProfileController>(context, listen: false).updateUserInfo(
-        updateUserInfoModel, pass, null, Provider.of<AuthController>(context, listen: false).getUserToken(),
-      ).then((response) {
-        if(response.isSuccess) {
-          Provider.of<ProfileController>(Get.context!, listen: false).getUserInfo(Get.context!);
-          showCustomSnackBarWidget(getTranslated('profile_info_updated_successfully', Get.context!), Get.context!, snackBarType: SnackBarType.success);
-          _passwordController.clear();
-          _currentPasswordController.clear();
-          _confirmPasswordController.clear();
-          setState(() {});
-        } else {
-          showCustomSnackBarWidget(response.message??'', Get.context!, snackBarType: SnackBarType.error);
-        }
-      });
+  String? _validateUpdateUserAccount() {
+    final userInfo = Provider.of<ProfileController>(context, listen: false).userInfoModel!;
+    final firstName = _firstNameController.text.trim();
+    final lastName = _lastNameController.text.trim();
+    final phoneNumber = _phoneController.text.trim();
+    final password = _passwordController.text.trim();
+    final confirmPassword = _confirmPasswordController.text.trim();
+    if (userInfo.fName == _firstNameController.text &&
+        userInfo.lName == _lastNameController.text &&
+        userInfo.phone == _phoneController.text &&
+        userInfo.email == _emailController.text &&
+        _passwordController.text.isEmpty &&
+        _confirmPasswordController.text.isEmpty) {
+      return getTranslated('change_something_to_update', context);
+    }
+    if (firstName.isEmpty) {
+      return getTranslated('first_name_is_required', context);
+    }
+    if (lastName.isEmpty) {
+      return getTranslated('last_name_is_required', context);
+    }
+    if (phoneNumber.isEmpty) {
+      return getTranslated('phone_must_be_required', context);
+    }
+    if ((password.isNotEmpty && password.length < 8) ||
+        (confirmPassword.isNotEmpty && confirmPassword.length < 8)) {
+      return getTranslated('minimum_password_is_8_character', context);
+    }
+    if (password.isNotEmpty && _currentPasswordController.text.isEmpty) {
+      return 'أدخل كلمة المرور الحالية لتغييرها.';
+    }
+    if (password != confirmPassword) {
+      return getTranslated('confirm_password_not_matched', context);
+    }
+    return null;
+  }
+
+  void _handleUpdateUserAccountResponse(ResponseModel response) {
+    if (response.isSuccess) {
+      Provider.of<ProfileController>(Get.context!, listen: false).getUserInfo(Get.context!);
+      showCustomSnackBarWidget(getTranslated('profile_info_updated_successfully', Get.context!), Get.context!, snackBarType: SnackBarType.success);
+      if (mounted) {
+        _passwordController.clear();
+        _currentPasswordController.clear();
+        _confirmPasswordController.clear();
+        setState(() {});
+      }
+    } else {
+      showCustomSnackBarWidget(response.message??'', Get.context!, snackBarType: SnackBarType.error);
     }
   }
 
@@ -182,58 +200,74 @@ class _ProfileScreen1State extends State<ProfileScreen1> {
       child: Scaffold(
         appBar: _buildProfileCustomAppBar(context),
         body: Consumer<AuthController>(
-          builder: (context,authController,_) {
+          builder: (context, authController, _) {
             return Consumer<ProfileController>(
-              builder: (context,profile,_) {
-                final info = profile.userInfoModel;
-                if (!identical(info, _loadedProfile)) {
-                  if (_loadedProfile?.fName == _firstNameController.text || _loadedProfile == null) {
-                    _firstNameController.text = info?.fName ?? '';
-                  }
-                  if (_loadedProfile?.lName == _lastNameController.text || _loadedProfile == null) {
-                    _lastNameController.text = info?.lName ?? '';
-                  }
-                  if (_loadedProfile?.email == _emailController.text || _loadedProfile == null) {
-                    _emailController.text = info?.email ?? '';
-                  }
-                  if (_loadedProfile?.phone == _phoneController.text || _loadedProfile == null) {
-                    _phoneController.text = info?.phone ?? '';
-                  }
-                  _loadedProfile = info;
-                }
-                final ar = Directionality.of(context) == TextDirection.rtl;
-                final memberSince = DateTime.tryParse(info?.createdAt ?? '')?.toLocal();
-                return profile.userInfoModel != null ?  Column(children: [
-                  Expanded(
-                    child: ListView(
-                      physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.only(top: SigmaCare.space16),
-                      children: [
-                        // Photo, name and customer number, like the account card.
-                        _buildInfoCenter(ar, info),
-                        const SizedBox(height: SigmaCare.space12),
-                        Text('${info?.fName ?? ''} ${info?.lName ?? ''}'.trim(),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: SigmaCare.ink)),
-                        if (info?.accountNumber != null)
-                          _buildCustomerNumberPadding(context, info),
-                        const SizedBox(height: SigmaCare.space12),
-                        _buildPauseCircleOutlineSigmaSection(ar, authController, memberSince, context),
-                        _buildFirstNameSigmaSection(ar, context, profile, config, authController),
-                        _buildPhoneNumberNotVerifiedSigmaSection(ar, profile, config, context, authController),
-                        _buildPasswordSigmaSection(ar, context),
-                      ],
-                    ),
-                  ),
-
-                  _buildUpdateProfileContainer(context, profile),
-                ]) : CustomLoaderWidget(height: MediaQuery.sizeOf(context).height);
-              }
+              builder: (context, profile, _) =>
+                  _buildProfileBody(context, profile, authController, config),
             );
-          }
+          },
         ),
       ),
     );
+  }
+
+  Widget _buildProfileBody(BuildContext context, ProfileController profile,
+      AuthController authController, ConfigModel? config) {
+    final info = profile.userInfoModel;
+    _syncProfileControllers(info);
+    final ar = Directionality.of(context) == TextDirection.rtl;
+    final memberSince = DateTime.tryParse(info?.createdAt ?? '')?.toLocal();
+    return profile.userInfoModel != null
+        ? _buildProfileColumn(
+            context, info, ar, memberSince, authController, profile, config)
+        : CustomLoaderWidget(height: MediaQuery.sizeOf(context).height);
+  }
+
+  void _syncProfileControllers(ProfileModel? info) {
+    if (!identical(info, _loadedProfile)) {
+      if (_loadedProfile?.fName == _firstNameController.text || _loadedProfile == null) {
+        _firstNameController.text = info?.fName ?? '';
+      }
+      if (_loadedProfile?.lName == _lastNameController.text || _loadedProfile == null) {
+        _lastNameController.text = info?.lName ?? '';
+      }
+      if (_loadedProfile?.email == _emailController.text || _loadedProfile == null) {
+        _emailController.text = info?.email ?? '';
+      }
+      if (_loadedProfile?.phone == _phoneController.text || _loadedProfile == null) {
+        _phoneController.text = info?.phone ?? '';
+      }
+      _loadedProfile = info;
+    }
+  }
+
+  Widget _buildProfileColumn(
+      BuildContext context, ProfileModel? info, bool ar, DateTime? memberSince,
+      AuthController authController, ProfileController profile, ConfigModel? config) {
+    return Column(children: [
+      Expanded(
+        child: ListView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.only(top: SigmaCare.space16),
+          children: [
+            // Photo, name and customer number, like the account card.
+            _buildInfoCenter(ar, info),
+            const SizedBox(height: SigmaCare.space12),
+            Text('${info?.fName ?? ''} ${info?.lName ?? ''}'.trim(),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: SigmaCare.ink)),
+            if (info?.accountNumber != null)
+              _buildCustomerNumberPadding(context, info),
+            const SizedBox(height: SigmaCare.space12),
+            _buildPauseCircleOutlineSigmaSection(ar, authController, memberSince, context),
+            _buildFirstNameSigmaSection(ar, context, profile, config, authController),
+            _buildPhoneNumberNotVerifiedSigmaSection(ar, profile, config, context, authController),
+            _buildPasswordSigmaSection(ar, context),
+          ],
+        ),
+      ),
+      _buildUpdateProfileContainer(context, profile),
+    ]);
   }
 
   Future<void> _handleFormVerificationPopInvokedWithResult() async{

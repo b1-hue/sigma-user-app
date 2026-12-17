@@ -38,168 +38,164 @@ class _SavedAddressListScreenState extends State<SavedAddressListScreen> {
           title: widget.fromGuest
               ? getTranslated('ADDRESS_LIST', context)
               : getTranslated('SHIPPING_ADDRESS_LIST', context)),
-      body: SafeArea(child: Consumer<AddressController>(
-        builder: (context, locationProvider, child) {
-          return SingleChildScrollView(
-            child: Column(
-              children: [
-                locationProvider.addressList != null
-                    ? locationProvider.addressList!.isNotEmpty
-                        ? ListView.builder(
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: locationProvider.addressList?.length,
-                            shrinkWrap: true,
-                            itemBuilder: (context, index) {
-                              return InkWell(
-                                  onTap: () async {
-                                    final addressId =
-                                        locationProvider.addressList![index].id;
-                                    if (addressId == null ||
-                                        !await Provider.of<ShippingController>(
-                                                context,
-                                                listen: false)
-                                            .quoteForAddress(
-                                                context, addressId)) {
-                                      return;
-                                    }
-                                    if (!context.mounted) return;
-                                    final selectedOption =
-                                        await showModalBottomSheet<String>(
-                                      context: context,
-                                      isScrollControlled: true,
-                                      builder: (sheetContext) =>
-                                          Consumer<ShippingController>(
-                                        builder:
-                                            (context, shippingController, _) =>
-                                                SafeArea(
-                                          child: Padding(
-                                            padding: const EdgeInsets.all(
-                                                Dimensions.paddingSizeDefault),
-                                            child: Column(
-                                                mainAxisSize: MainAxisSize.min,
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                children: [
-                                                  _buildChooseShippingMethodRow(context),
-                                                  const SizedBox(
-                                                      height: Dimensions
-                                                          .paddingSizeSmall),
-                                                  _buildShippingPriceCalculatedText(context),
-                                                  const SizedBox(
-                                                      height: Dimensions
-                                                          .paddingSizeDefault),
-                                                  ...shippingController
-                                                      .quotedOptions
-                                                      .map((option) {
-                                                    final key =
-                                                        '${option['key']}';
-                                                    final isSigma =
-                                                        key == 'sigma';
-                                                    final price = double.tryParse(
-                                                            '${option['shipping_cost']}') ??
-                                                        0;
-                                                    final minDays = option[
-                                                            'minimum_business_days'] ??
-                                                        '';
-                                                    final maxDays = option[
-                                                            'maximum_business_days'] ??
-                                                        '';
-                                                    return Padding(
-                                                      padding: const EdgeInsets
-                                                          .only(
-                                                          bottom: Dimensions
-                                                              .paddingSizeSmall),
-                                                      child: OutlinedButton(
-                                                        onPressed:
-                                                            shippingController
-                                                                    .isLoading
-                                                                ? null
-                                                                : () => _handleSelectQuoteForAddressAction(shippingController, context, addressId, key, sheetContext),
-                                                        style: OutlinedButton
-                                                            .styleFrom(
-                                                          padding: const EdgeInsets
-                                                              .all(Dimensions
-                                                                  .paddingSizeDefault),
-                                                          alignment: Alignment
-                                                              .centerRight,
-                                                          backgroundColor: isSigma
-                                                              ? Theme.of(
-                                                                      context)
-                                                                  .primaryColor
-                                                                  .withValues(
-                                                                      alpha:
-                                                                          .08)
-                                                              : Theme.of(
-                                                                      context)
-                                                                  .cardColor,
-                                                          side: BorderSide(
-                                                              color: isSigma
-                                                                  ? Theme.of(
-                                                                          context)
-                                                                      .primaryColor
-                                                                  : Theme.of(
-                                                                          context)
-                                                                      .dividerColor,
-                                                              width: isSigma
-                                                                  ? 1.5
-                                                                  : 1),
-                                                          shape: RoundedRectangleBorder(
-                                                              borderRadius:
-                                                                  BorderRadius
-                                                                      .circular(
-                                                                          18)),
-                                                        ),
-                                                        child: Row(children: [
-                                                          _buildIsSigmaContainer(isSigma, context),
-                                                          const SizedBox(
-                                                              width: Dimensions
-                                                                  .paddingSizeSmall),
-                                                          Expanded(
-                                                              child: Column(
-                                                                  crossAxisAlignment:
-                                                                      CrossAxisAlignment
-                                                                          .start,
-                                                                  children: [
-                                                                _buildSigmaShippingRow(isSigma, context),
-                                                                const SizedBox(
-                                                                    height: 4),
-                                                                Text(
-                                                                    (getTranslated('shipping_delivery_days', context) ?? '')
-                                                                        .replaceAll('{min}', '$minDays')
-                                                                        .replaceAll('{max}', '$maxDays'),
-                                                                    style: TextStyle(
-                                                                        color: Theme.of(context)
-                                                                            .hintColor)),
-                                                              ])),
-                                                          _buildPriceText(context, price),
-                                                        ]),
-                                                      ),
-                                                    );
-                                                  }),
-                                                ]),
-                                          ),
-                                        ),
-                                      ),
-                                    );
-                                    if (selectedOption == null ||
-                                        !context.mounted) return;
-                                    Provider.of<CheckoutController>(context,
-                                            listen: false)
-                                        .setAddressIndex(index,
-                                            addressId: addressId);
-                                    Navigator.pop(context);
-                                  },
-                                  child: _buildAddressTypeWidgetPadding(context, index, locationProvider));
-                            },
-                          )
-                        : _buildNoAddressPadding(context)
-                    : const AddressShimmerWidget(),
-              ],
-            ),
-          );
-        },
-      )),
+      body: SafeArea(
+        child: Consumer<AddressController>(
+          builder: (context, locationProvider, child) =>
+              _buildAddressListContent(context, locationProvider),
+        ),
+      ),
     );
+  }
+
+  Widget _buildAddressListContent(
+      BuildContext context, AddressController locationProvider) {
+    if (locationProvider.addressList == null) {
+      return const AddressShimmerWidget();
+    }
+    return SingleChildScrollView(
+      child: Column(
+        children: [
+          locationProvider.addressList!.isNotEmpty
+              ? _buildAddressList(context, locationProvider)
+              : _buildNoAddressPadding(context),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAddressList(
+      BuildContext context, AddressController locationProvider) {
+    return ListView.builder(
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: locationProvider.addressList?.length,
+      shrinkWrap: true,
+      itemBuilder: (context, index) =>
+          _buildAddressItem(context, locationProvider, index),
+    );
+  }
+
+  Widget _buildAddressItem(BuildContext context,
+      AddressController locationProvider, int index) {
+    return InkWell(
+        onTap: () => _handleAddressTap(context, locationProvider, index),
+        child: _buildAddressTypeWidgetPadding(context, index, locationProvider));
+  }
+
+  Future<void> _handleAddressTap(BuildContext context,
+      AddressController locationProvider, int index) async {
+    final addressId = locationProvider.addressList![index].id;
+    if (addressId == null ||
+        !await Provider.of<ShippingController>(context, listen: false)
+            .quoteForAddress(context, addressId)) {
+      return;
+    }
+    if (!context.mounted) return;
+    final selectedOption = await _showShippingMethodSheet(context, addressId);
+    if (selectedOption == null || !context.mounted) return;
+    Provider.of<CheckoutController>(context, listen: false)
+        .setAddressIndex(index, addressId: addressId);
+    Navigator.pop(context);
+  }
+
+  Future<String?> _showShippingMethodSheet(
+      BuildContext context, int addressId) {
+    return showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) =>
+          _buildShippingMethodSheet(sheetContext, addressId),
+    );
+  }
+
+  Widget _buildShippingMethodSheet(BuildContext sheetContext, int addressId) {
+    return Consumer<ShippingController>(
+      builder: (context, shippingController, _) =>
+          _buildShippingMethodSheetContent(
+              context, shippingController, addressId, sheetContext),
+    );
+  }
+
+  Widget _buildShippingMethodSheetContent(BuildContext context,
+      ShippingController shippingController, int addressId,
+      BuildContext sheetContext) {
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+        child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildChooseShippingMethodRow(context),
+              const SizedBox(height: Dimensions.paddingSizeSmall),
+              _buildShippingPriceCalculatedText(context),
+              const SizedBox(height: Dimensions.paddingSizeDefault),
+              ...shippingController.quotedOptions.map((option) =>
+                  _buildQuoteOption(context, shippingController, option,
+                      addressId, sheetContext)),
+            ]),
+      ),
+    );
+  }
+
+  Widget _buildQuoteOption(
+      BuildContext context,
+      ShippingController shippingController,
+      Map<String, dynamic> option,
+      int addressId,
+      BuildContext sheetContext) {
+    final key = '${option['key']}';
+    final isSigma = key == 'sigma';
+    final price = double.tryParse('${option['shipping_cost']}') ?? 0;
+    final minDays = option['minimum_business_days'] ?? '';
+    final maxDays = option['maximum_business_days'] ?? '';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
+      child: OutlinedButton(
+        onPressed: shippingController.isLoading
+            ? null
+            : () => _handleSelectQuoteForAddressAction(
+                shippingController, context, addressId, key, sheetContext),
+        style: _buildQuoteOptionStyle(context, isSigma),
+        child: _buildQuoteOptionRow(context, isSigma, price, minDays, maxDays),
+      ),
+    );
+  }
+
+  ButtonStyle _buildQuoteOptionStyle(BuildContext context, bool isSigma) {
+    return OutlinedButton.styleFrom(
+      padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+      alignment: Alignment.centerRight,
+      backgroundColor: isSigma
+          ? Theme.of(context).primaryColor.withValues(alpha: .08)
+          : Theme.of(context).cardColor,
+      side: BorderSide(
+          color: isSigma
+              ? Theme.of(context).primaryColor
+              : Theme.of(context).dividerColor,
+          width: isSigma ? 1.5 : 1),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+    );
+  }
+
+  Widget _buildQuoteOptionRow(BuildContext context, bool isSigma, double price,
+      Object? minDays, Object? maxDays) {
+    return Row(children: [
+      _buildIsSigmaContainer(isSigma, context),
+      const SizedBox(width: Dimensions.paddingSizeSmall),
+      Expanded(
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+            _buildSigmaShippingRow(isSigma, context),
+            const SizedBox(height: 4),
+            Text(
+                (getTranslated('shipping_delivery_days', context) ?? '')
+                    .replaceAll('{min}', '$minDays')
+                    .replaceAll('{max}', '$maxDays'),
+                style: TextStyle(color: Theme.of(context).hintColor)),
+          ])),
+      _buildPriceText(context, price),
+    ]);
   }
 
   Text _buildShippingPriceCalculatedText(BuildContext context) {

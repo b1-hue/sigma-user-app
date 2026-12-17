@@ -32,17 +32,30 @@ class ProfileRepository implements ProfileRepositoryInterface {
   @override
   Future<http.StreamedResponse> updateProfile(
       ProfileModel userInfoModel, String pass, File? file, String token) async {
+    http.MultipartRequest request = _buildUpdateProfileRequest(token);
+    if (file != null) {
+      request.files.add(http.MultipartFile(
+          'image', file.readAsBytes().asStream(), file.lengthSync(),
+          filename: file.path.split('/').last));
+    }
+    request.fields.addAll(_buildUpdateProfileFields(userInfoModel, pass));
+
+    http.StreamedResponse response = await request.send();
+    return response;
+  }
+
+  http.MultipartRequest _buildUpdateProfileRequest(String token) {
     http.MultipartRequest request = http.MultipartRequest('POST',
         Uri.parse('${AppConstants.baseUrl}${AppConstants.updateProfileUri}'));
     request.headers.addAll(<String, String>{
       'Authorization': 'Bearer $token',
       'Accept': 'application/json'
     });
-    if (file != null) {
-      request.files.add(http.MultipartFile(
-          'image', file.readAsBytes().asStream(), file.lengthSync(),
-          filename: file.path.split('/').last));
-    }
+    return request;
+  }
+
+  Map<String, String> _buildUpdateProfileFields(
+      ProfileModel userInfoModel, String pass) {
     Map<String, String> fields = {};
     if (pass.isEmpty) {
       fields.addAll(<String, String>{
@@ -68,10 +81,7 @@ class ProfileRepository implements ProfileRepositoryInterface {
       fields['current_password'] = currentPassword ?? '';
       fields['password_confirmation'] = pass;
     }
-    request.fields.addAll(fields);
-
-    http.StreamedResponse response = await request.send();
-    return response;
+    return fields;
   }
 
   @override

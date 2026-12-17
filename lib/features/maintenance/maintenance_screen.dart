@@ -61,47 +61,65 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> with WidgetsBindi
       },
       child: Scaffold(
         body: Padding(padding: EdgeInsets.all(MediaQuery.of(context).size.height * 0.025),
-          child: Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Image.asset(Images.maintenance, width: 200, height: 200),
-
-              if(configModel?.maintenanceModeData?.maintenanceMessages?.maintenanceMessage != null && configModel!.maintenanceModeData!.maintenanceMessages!.maintenanceMessage!.isNotEmpty)..._buildConfigModelChildren(configModel, context),
-
-
-            if(configModel?.maintenanceModeData?.maintenanceMessages?.maintenanceMessage == null || (configModel?.maintenanceModeData?.maintenanceMessages?.maintenanceMessage == null && configModel!.maintenanceModeData!.maintenanceMessages!.maintenanceMessage!.isEmpty))..._buildMaintenanceTitleChildren(context),
-              const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-              if(configModel?.maintenanceModeData?.maintenanceMessages?.messageBody != null && configModel!.maintenanceModeData!.maintenanceMessages!.messageBody!.isNotEmpty)...[
-                Text(configModel.maintenanceModeData?.maintenanceMessages?.messageBody ?? '' ,
-                  textAlign: TextAlign.justify, style: titilliumRegular),
-                SizedBox(height: size.height * 0.07),
-              ],
-
-
-
-            if(configModel?.maintenanceModeData?.maintenanceMessages?.messageBody == null || (configModel?.maintenanceModeData?.maintenanceMessages?.messageBody == null && configModel!.maintenanceModeData!.maintenanceMessages!.messageBody!.isEmpty) )...[
-              Text(getTranslated('maintenance_body', context)!, textAlign: TextAlign.justify, style: titilliumRegular),
-              SizedBox(height: size.height * 0.07),
-            ],
-
-
-
-              if(configModel?.maintenanceModeData?.maintenanceMessages?.businessEmail == 1 ||
-              configModel?.maintenanceModeData?.maintenanceMessages?.businessNumber == 1) ..._buildAnyQueryFeelFreeToCallChildren(configModel, size, context),
-
-
-              if (configModel?.maintenanceModeData?.maintenanceMessages?.businessNumber == 1 )...[
-                _buildLaunchUrlInkWell2(context, configModel),
-              ],
-
-              if(configModel!.maintenanceModeData?.maintenanceMessages?.businessEmail == 1)...[
-                  const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                  _buildLaunchUrlInkWell(context, configModel),
-                ],
-          ]),
-          ),
+          child: Center(child: _buildMaintenanceContent(configModel, size, context)),
         ),
       ),
     );
+  }
+
+  Widget _buildMaintenanceContent(ConfigModel? configModel, Size size, BuildContext context) {
+    return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+      Image.asset(Images.maintenance, width: 200, height: 200),
+      ..._buildTitleWidgets(configModel, context),
+      const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+      ..._buildBodyWidgets(configModel, size, context),
+      ..._buildContactWidgets(configModel, size, context),
+    ]);
+  }
+
+  List<Widget> _buildTitleWidgets(ConfigModel? configModel, BuildContext context) {
+    final message = configModel?.maintenanceModeData?.maintenanceMessages?.maintenanceMessage;
+    if (message != null && message.isNotEmpty) {
+      return _buildConfigModelChildren(configModel!, context);
+    }
+    if (message == null) {
+      return _buildMaintenanceTitleChildren(context);
+    }
+    return const [];
+  }
+
+  List<Widget> _buildBodyWidgets(ConfigModel? configModel, Size size, BuildContext context) {
+    final body = configModel?.maintenanceModeData?.maintenanceMessages?.messageBody;
+    if (body != null && body.isNotEmpty) {
+      return [
+        Text(body, textAlign: TextAlign.justify, style: titilliumRegular),
+        SizedBox(height: size.height * 0.07),
+      ];
+    }
+    if (body == null) {
+      return [
+        Text(getTranslated('maintenance_body', context)!,
+            textAlign: TextAlign.justify, style: titilliumRegular),
+        SizedBox(height: size.height * 0.07),
+      ];
+    }
+    return const [];
+  }
+
+  List<Widget> _buildContactWidgets(ConfigModel? configModel, Size size, BuildContext context) {
+    final messages = configModel?.maintenanceModeData?.maintenanceMessages;
+    final widgets = <Widget>[];
+    if (messages?.businessEmail == 1 || messages?.businessNumber == 1) {
+      widgets.addAll(_buildAnyQueryFeelFreeToCallChildren(configModel, size, context));
+    }
+    if (messages?.businessNumber == 1) {
+      widgets.add(_buildLaunchUrlInkWell2(context, configModel));
+    }
+    if (messages?.businessEmail == 1) {
+      widgets.add(const SizedBox(height: Dimensions.paddingSizeExtraSmall));
+      widgets.add(_buildLaunchUrlInkWell(context, configModel!));
+    }
+    return widgets;
   }
 
   List<Widget> _buildConfigModelChildren(ConfigModel configModel, BuildContext context) {
