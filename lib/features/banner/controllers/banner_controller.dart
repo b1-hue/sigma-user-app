@@ -42,40 +42,56 @@ class BannerController extends ChangeNotifier {
           bannerServiceInterface!.getList(source: DataSourceEnum.local),
       fetchFromClient: () =>
           bannerServiceInterface!.getList(source: DataSourceEnum.client),
-      onResponse: (data, _) {
-        _mainBannerList = [];
-        _footerBannerList = [];
-
-        data.forEach((bannerModel) {
-          if (bannerModel['banner_type'] == 'Main Banner') {
-            _mainBannerList!.add(BannerModel.fromJson(bannerModel));
-          } else if (bannerModel['banner_type'] == 'Promo Banner Middle Top') {
-            promoBannerMiddleTop = BannerModel.fromJson(bannerModel);
-          } else if (bannerModel['banner_type'] == 'Promo Banner Right') {
-            promoBannerRight = BannerModel.fromJson(bannerModel);
-          } else if (bannerModel['banner_type'] ==
-              'Promo Banner Middle Bottom') {
-            promoBannerMiddleBottom = BannerModel.fromJson(bannerModel);
-          } else if (bannerModel['banner_type'] == 'Promo Banner Bottom') {
-            promoBannerBottom = BannerModel.fromJson(bannerModel);
-          } else if (bannerModel['banner_type'] == 'Promo Banner Left') {
-            promoBannerLeft = BannerModel.fromJson(bannerModel);
-          } else if (bannerModel['banner_type'] == 'Sidebar Banner') {
-            sideBarBanner = BannerModel.fromJson(bannerModel);
-          } else if (bannerModel['banner_type'] == 'Top Side Banner') {
-            topSideBarBannerBottom = BannerModel.fromJson(bannerModel);
-          } else if (bannerModel['banner_type'] == 'Footer Banner') {
-            _footerBannerList?.add(BannerModel.fromJson(bannerModel));
-          } else if (bannerModel['banner_type'] == 'Main Section Banner') {
-            mainSectionBanner = BannerModel.fromJson(bannerModel);
-          }
-        });
-
-        _currentIndex = 0;
-
-        notifyListeners();
-      },
+      onResponse: (data, _) => _applyBannerList(data),
     );
+  }
+
+  void _applyBannerList(dynamic data) {
+    _mainBannerList = [];
+    _footerBannerList = [];
+
+    data.forEach((bannerModel) {
+      _applyBannerType(bannerModel['banner_type'], bannerModel);
+    });
+
+    _currentIndex = 0;
+
+    notifyListeners();
+  }
+
+  void _applyBannerType(dynamic bannerType, dynamic bannerModel) {
+    switch (bannerType) {
+      case 'Main Banner':
+        _mainBannerList!.add(BannerModel.fromJson(bannerModel));
+        break;
+      case 'Promo Banner Middle Top':
+        promoBannerMiddleTop = BannerModel.fromJson(bannerModel);
+        break;
+      case 'Promo Banner Right':
+        promoBannerRight = BannerModel.fromJson(bannerModel);
+        break;
+      case 'Promo Banner Middle Bottom':
+        promoBannerMiddleBottom = BannerModel.fromJson(bannerModel);
+        break;
+      case 'Promo Banner Bottom':
+        promoBannerBottom = BannerModel.fromJson(bannerModel);
+        break;
+      case 'Promo Banner Left':
+        promoBannerLeft = BannerModel.fromJson(bannerModel);
+        break;
+      case 'Sidebar Banner':
+        sideBarBanner = BannerModel.fromJson(bannerModel);
+        break;
+      case 'Top Side Banner':
+        topSideBarBannerBottom = BannerModel.fromJson(bannerModel);
+        break;
+      case 'Footer Banner':
+        _footerBannerList?.add(BannerModel.fromJson(bannerModel));
+        break;
+      case 'Main Section Banner':
+        mainSectionBanner = BannerModel.fromJson(bannerModel);
+        break;
+    }
   }
 
   void setCurrentIndex(int index) {
@@ -94,44 +110,58 @@ class BannerController extends ChangeNotifier {
     if (type == 'custom' && url != null && url.isNotEmpty) {
       launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
     } else if (type == 'category') {
-      final cIndex = Provider.of<CategoryController>(context, listen: false)
-          .categoryList
-          .indexWhere((element) => element.id == id);
-
-      if (Provider.of<CategoryController>(context, listen: false)
-              .categoryList[cIndex]
-              .name !=
-          null) {
-        RouterHelper.getBrandCategoryRoute(
-            action: RouteAction.push,
-            isBrand: false,
-            id: id ?? 1,
-            name:
-                '${Provider.of<CategoryController>(context, listen: false).categoryList[cIndex].name}');
-      }
+      _redirectToCategoryBanner(context, id);
     } else if (type == 'product') {
-      if (product != null && product.status == 1) {
-        RouterHelper.getProductDetailsRoute(
-            action: RouteAction.push,
-            productId: product.id!,
-            slug: product.slug!);
-      }
+      _redirectToProductBanner(product);
     } else if (type == 'brand') {
-      final bIndex = Provider.of<BrandController>(context, listen: false)
-          .brandList
-          .indexWhere((element) => element.id == id);
+      _redirectToBrandBanner(context, id);
+    }
+  }
 
-      if (Provider.of<BrandController>(context, listen: false)
-              .brandList[bIndex]
-              .name !=
-          null) {
-        RouterHelper.getBrandCategoryRoute(
-            action: RouteAction.push,
-            isBrand: true,
-            id: id!,
-            name:
-                '${Provider.of<BrandController>(context, listen: false).brandList[bIndex].name}');
-      }
+  void _redirectToCategoryBanner(BuildContext context, int? id) {
+    final cIndex = Provider.of<CategoryController>(context, listen: false)
+        .categoryList
+        .indexWhere((element) => element.id == id);
+    if (cIndex < 0) return;
+
+    if (Provider.of<CategoryController>(context, listen: false)
+            .categoryList[cIndex]
+            .name !=
+        null) {
+      RouterHelper.getBrandCategoryRoute(
+          action: RouteAction.push,
+          isBrand: false,
+          id: id ?? 1,
+          name:
+              '${Provider.of<CategoryController>(context, listen: false).categoryList[cIndex].name}');
+    }
+  }
+
+  void _redirectToProductBanner(Product? product) {
+    if (product != null && product.status == 1) {
+      RouterHelper.getProductDetailsRoute(
+          action: RouteAction.push,
+          productId: product.id!,
+          slug: product.slug!);
+    }
+  }
+
+  void _redirectToBrandBanner(BuildContext context, int? id) {
+    final bIndex = Provider.of<BrandController>(context, listen: false)
+        .brandList
+        .indexWhere((element) => element.id == id);
+    if (bIndex < 0) return;
+
+    if (Provider.of<BrandController>(context, listen: false)
+            .brandList[bIndex]
+            .name !=
+        null) {
+      RouterHelper.getBrandCategoryRoute(
+          action: RouteAction.push,
+          isBrand: true,
+          id: id!,
+          name:
+              '${Provider.of<BrandController>(context, listen: false).brandList[bIndex].name}');
     }
   }
 }

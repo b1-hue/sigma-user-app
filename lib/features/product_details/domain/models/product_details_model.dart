@@ -143,201 +143,70 @@ class ProductDetailsModel {
         this.restockRequestedList,
         this.isRestockRequested,
         this.clearanceSale
-      }) {
-    if (id != null) {
-      _id = id;
-    }
-    if (addedBy != null) {
-      _addedBy = addedBy;
-    }
-    if (userId != null) {
-      _userId = userId;
-    }
-    if (name != null) {
-      _name = name;
-    }
-    if (slug != null) {
-      _slug = slug;
-    }
-    if (productType != null) {
-      _productType = productType;
-    }
-    if (categoryIds != null) {
-      _categoryIds = categoryIds;
-    }
-    if (brandId != null) {
-      _brandId = brandId;
-    }
-    if (unit != null) {
-      _unit = unit;
-    }
-    if (minQty != null) {
-      _minQty = minQty;
-    }
-    if (refundable != null) {
-      _refundable = refundable;
-    }
-    if (digitalProductType != null) {
-      _digitalProductType = digitalProductType;
-    }
-    if (digitalFileReady != null) {
-      _digitalFileReady = digitalFileReady;
-    }
-    if (images != null) {
-      _images = images;
-    }
-    _imagesFullUrl = imagesFullUrl;
-    if (colorImage != null) {
-      _colorImage = colorImage;
-    }
-
-    if (colorImagesFullUrl != null) {
-      _colorImagesFullUrl = colorImagesFullUrl;
-    }
-    if (thumbnail != null) {
-      _thumbnail = thumbnail;
-    }
-    _thumbnailFullUrl = thumbnailFullUrl;
-    if (featured != null) {
-      _featured = featured;
-    }
-
-    if (videoProvider != null) {
-      _videoProvider = videoProvider;
-    }
-    if (videoUrl != null) {
-      _videoUrl = videoUrl;
-    }
-    if (colors != null) {
-      _colors = colors;
-    }
-    if (variantProduct != null) {
-      _variantProduct = variantProduct;
-    }
-    if (attributes != null) {
-      _attributes = attributes;
-    }
-    if (choiceOptions != null) {
-      _choiceOptions = choiceOptions;
-    }
-    if (variation != null) {
-      _variation = variation;
-    }
-    if (published != null) {
-      _published = published;
-    }
-    if (unitPrice != null) {
-      _unitPrice = unitPrice;
-    }
-    if (purchasePrice != null) {
-      _purchasePrice = purchasePrice;
-    }
-    if (tax != null) {
-      _tax = tax;
-    }
-    if (taxModel != null) {
-      _taxModel = taxModel;
-    }
-    if (taxType != null) {
-      _taxType = taxType;
-    }
-    if (discount != null) {
-      _discount = discount;
-    }
-    if (discountType != null) {
-      _discountType = discountType;
-    }
-    if (currentStock != null) {
-      _currentStock = currentStock;
-    }
-    if (minimumOrderQty != null) {
-      _minimumOrderQty = minimumOrderQty;
-    }
-    if (details != null) {
-      _details = details;
-    }
-    if (freeShipping != null) {
-      _freeShipping = freeShipping;
-    }
-
-    if (createdAt != null) {
-      _createdAt = createdAt;
-    }
-    if (updatedAt != null) {
-      _updatedAt = updatedAt;
-    }
-    if (status != null) {
-      _status = status;
-    }
-    if (featuredStatus != null) {
-      _featuredStatus = featuredStatus;
-    }
-    if (metaTitle != null) {
-      _metaTitle = metaTitle;
-    }
-    if (metaDescription != null) {
-      _metaDescription = metaDescription;
-    }
-    if (metaImage != null) {
-      _metaImage = metaImage;
-    }
-    if (requestStatus != null) {
-      _requestStatus = requestStatus;
-    }
-    if (deniedNote != null) {
-      _deniedNote = deniedNote;
-    }
-    if (shippingCost != null) {
-      _shippingCost = shippingCost;
-    }
-    if (multiplyQty != null) {
-      _multiplyQty = multiplyQty;
-    }
-    if (code != null) {
-      _code = code;
-    }
-    if (reviewsCount != null) {
-      _reviewsCount = reviewsCount;
-    }
-    if (averageReview != null) {
-      _averageReview = averageReview;
-    }
-    if (reviews != null) {
-      _reviews = reviews;
-    }
-    if (seller != null) {
-      _seller = seller;
-    }
-    if (digitalProductFileTypes != null) {
-      _digitalProductFileTypes = digitalProductFileTypes;
-    }
-
-    if (digitalProductExtensions != null) {
-      _digitalProductExtensions = digitalProductExtensions;
-    }
-
-    if (digitalVariation != null) {
-      _digitalVariation = digitalVariation;
-    }
-
-    if (productImagesNull != null) {
-      _productImagesNull = productImagesNull;
-    }
-
-    if(previewFileFullUrl != null){
-      _previewFileFullUrl = previewFileFullUrl;
-    }
-
-    if(authors != null){
-      _authors = authors;
-    }
-
-    if(publishingHouse != null){
-      _publishingHouse = publishingHouse;
-    }
-
-    this.wishList;
-    clearanceSale;
+      }) :
+        _id = id,
+        _addedBy = addedBy,
+        _userId = userId,
+        _name = name,
+        _slug = slug,
+        _productType = productType,
+        _categoryIds = categoryIds,
+        _brandId = brandId,
+        _unit = unit,
+        _minQty = minQty,
+        _refundable = refundable,
+        _digitalProductType = digitalProductType,
+        _digitalFileReady = digitalFileReady,
+        _images = images,
+        _imagesFullUrl = imagesFullUrl,
+        _colorImage = colorImage,
+        _colorImagesFullUrl = colorImagesFullUrl,
+        _thumbnail = thumbnail,
+        _thumbnailFullUrl = thumbnailFullUrl,
+        _featured = featured,
+        _videoProvider = videoProvider,
+        _videoUrl = videoUrl,
+        _colors = colors,
+        _variantProduct = variantProduct,
+        _attributes = attributes,
+        _choiceOptions = choiceOptions,
+        _variation = variation,
+        _published = published,
+        _unitPrice = unitPrice,
+        _purchasePrice = purchasePrice,
+        _tax = tax,
+        _taxModel = taxModel,
+        _taxType = taxType,
+        _discount = discount,
+        _discountType = discountType,
+        _currentStock = currentStock,
+        _minimumOrderQty = minimumOrderQty,
+        _details = details,
+        _freeShipping = freeShipping,
+        _createdAt = createdAt,
+        _updatedAt = updatedAt,
+        _status = status,
+        _featuredStatus = featuredStatus,
+        _metaTitle = metaTitle,
+        _metaDescription = metaDescription,
+        _metaImage = metaImage,
+        _requestStatus = requestStatus,
+        _deniedNote = deniedNote,
+        _shippingCost = shippingCost,
+        _multiplyQty = multiplyQty,
+        _code = code,
+        _reviewsCount = reviewsCount,
+        _averageReview = averageReview,
+        _reviews = reviews,
+        _seller = seller,
+        _digitalProductFileTypes = digitalProductFileTypes,
+        _digitalProductExtensions = digitalProductExtensions,
+        _digitalVariation = digitalVariation,
+        _productImagesNull = productImagesNull,
+        _previewFileFullUrl = previewFileFullUrl,
+        _authors = authors,
+        _publishingHouse = publishingHouse {
+    if (wishList != null) this.wishList = wishList;
   }
 
   int? get id => _id;

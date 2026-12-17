@@ -114,15 +114,34 @@ class CustomTextFieldWidget extends StatefulWidget {
 class _CustomTextFieldWidgetState extends State<CustomTextFieldWidget> {
   bool _obscureText = true;
   bool isFocusActive = false;
+  late final VoidCallback _focusListener = _handleFocusChange;
 
   @override
   void initState() {
-    widget.focusNode?.addListener(() {
-      isFocusActive = widget.focusNode!.hasFocus;
-      setState(() {});
-    });
+    widget.focusNode?.addListener(_focusListener);
     widget.toolTipKey != null ? showAndCloseTooltip(widget.toolTipKey) : null;
     super.initState();
+  }
+
+  @override
+  void didUpdateWidget(covariant CustomTextFieldWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusNode != widget.focusNode) {
+      oldWidget.focusNode?.removeListener(_focusListener);
+      widget.focusNode?.addListener(_focusListener);
+    }
+  }
+
+  void _handleFocusChange() {
+    if (!mounted) return;
+    isFocusActive = widget.focusNode!.hasFocus;
+    setState(() {});
+  }
+
+  @override
+  void dispose() {
+    widget.focusNode?.removeListener(_focusListener);
+    super.dispose();
   }
 
   Future showAndCloseTooltip(dynamic key) async {
@@ -142,84 +161,142 @@ class _CustomTextFieldWidgetState extends State<CustomTextFieldWidget> {
         if (widget.titleText != null)
           _buildTitleTextRichText(context),
         if (widget.titleText != null) const SizedBox(height: 8),
-        TextFormField(
-          maxLines: widget.maxLines,
-          controller: widget.controller,
-          focusNode: widget.focusNode,
-          validator: widget.validator,
-          textAlign: widget.textAlign,
-          readOnly: widget.readOnly,
-          onTap: widget.onTap,
-          autovalidateMode: AutovalidateMode.onUserInteraction,
-          style: textRegular.copyWith(fontSize: Dimensions.fontSizeLarge),
-          textInputAction: widget.inputAction,
-          keyboardType:widget.inputType,
-          cursorColor: Theme.of(context).primaryColor,
-          textCapitalization: widget.capitalization,
-          enabled: widget.isEnabled,
-          autofocus: false,
-          autofillHints: widget.inputType == TextInputType.name ? [AutofillHints.name]
-              : widget.inputType == TextInputType.emailAddress ? [AutofillHints.email]
-              : widget.inputType == TextInputType.phone ? [AutofillHints.telephoneNumber]
-              : widget.inputType == TextInputType.streetAddress ? [AutofillHints.fullStreetAddress]
-              : widget.inputType == TextInputType.url ? [AutofillHints.url]
-              : widget.inputType == TextInputType.visiblePassword ? [AutofillHints.password] : null,
-          obscureText: widget.isPassword ? _obscureText : false,
-          inputFormatters: widget.inputFormatters ?? (widget.inputType == TextInputType.phone
-              ? EgyptPhoneHelper.inputFormatters
-              : widget.isAmount ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))] : null),
-          decoration: InputDecoration(
-            isDense: widget.isDense,
-            contentPadding: widget.padding ?? EdgeInsets.all(Dimensions.fontSizeDefault),
-            alignLabelWithHint: false,
-            floatingLabelBehavior: FloatingLabelBehavior.auto,
-            border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: widget.showBorder ? widget.borderColor: Colors.transparent,
-                  width: widget.showBorder ? 0 : .75,)),
-
-            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: widget.showBorder ? Theme.of(context).primaryColor : Colors.transparent,
-                  width: widget.showBorder ? 0 : .75,)),
-
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: widget.showBorder ? widget.borderColor: Colors.transparent,
-                width: widget.showBorder ? 0 : .75,)),
-
-            fillColor: Theme.of(context).cardColor,
-            floatingLabelStyle: widget.showLabelText ? textRegular.copyWith(fontSize: Dimensions.fontSizeSmall,
-                color: Theme.of(context).hintColor.withValues(alpha:.75)) : null,
-            filled: widget.filled,
-           // labelText : widget.showLabelText? widget.labelText?? widget.hintText : null,
-            labelStyle : widget.showLabelText ? textRegular.copyWith(
-                fontSize: Dimensions.fontSizeDefault,
-                color: Theme.of(context).hintColor) : null,
-
-            label: Text.rich(TextSpan(children: [
-              TextSpan(text: widget.labelText??'', style: widget.labelTextStyle ?? textRegular.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge!.color)),
-              if(widget.required && widget.labelText != null)
-              TextSpan(text : ' *', style: textRegular.copyWith(color: Theme.of(context).colorScheme.error, fontSize: Dimensions.fontSizeLarge))
-            ])),
-            hintText : widget.hintText,
-            hintStyle: widget.showLabelText ? textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor) : textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor),
-            prefixIcon: widget.prefixIcon != null ? _buildPrefixOnTapInkWell(context) :
-            widget.showCodePicker ? _buildIsShowBorderPadding(context) : null,
-
-            suffixIcon: widget.isToolTipSuffix ?
-            _buildToolTipKeyTooltip() :
-            (widget.suffixIcon2 == null && !widget.isPassword && widget.suffixIcon == null) ? null :
-            _buildSuffixIcon2Row(context),
-
-          ),
-          onFieldSubmitted: (text) => widget.nextFocus != null ? FocusScope.of(context).requestFocus(widget.nextFocus) : null,
-          onChanged: (value) {
-            if (widget.onChanged != null) {
-              widget.onChanged!(value);
-            }
-          }
-        ),
+        _buildTextFormField(context),
       ],
     );
+  }
+
+  Widget _buildTextFormField(BuildContext context) {
+    return TextFormField(
+      maxLines: widget.maxLines,
+      controller: widget.controller,
+      focusNode: widget.focusNode,
+      validator: widget.validator,
+      textAlign: widget.textAlign,
+      readOnly: widget.readOnly,
+      onTap: widget.onTap,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
+      style: textRegular.copyWith(fontSize: Dimensions.fontSizeLarge),
+      textInputAction: widget.inputAction,
+      keyboardType: widget.inputType,
+      cursorColor: Theme.of(context).primaryColor,
+      textCapitalization: widget.capitalization,
+      enabled: widget.isEnabled,
+      autofocus: false,
+      autofillHints: _autofillHints(),
+      obscureText: widget.isPassword ? _obscureText : false,
+      inputFormatters: _resolvedInputFormatters(),
+      decoration: _buildInputDecoration(context),
+      onFieldSubmitted: (text) => _onFieldSubmitted(context, text),
+      onChanged: _onChanged,
+    );
+  }
+
+  List<String>? _autofillHints() {
+    if (widget.inputType == TextInputType.name) return [AutofillHints.name];
+    if (widget.inputType == TextInputType.emailAddress) return [AutofillHints.email];
+    if (widget.inputType == TextInputType.phone) return [AutofillHints.telephoneNumber];
+    if (widget.inputType == TextInputType.streetAddress) {
+      return [AutofillHints.fullStreetAddress];
+    }
+    if (widget.inputType == TextInputType.url) return [AutofillHints.url];
+    if (widget.inputType == TextInputType.visiblePassword) return [AutofillHints.password];
+    return null;
+  }
+
+  List<TextInputFormatter>? _resolvedInputFormatters() {
+    if (widget.inputFormatters != null) return widget.inputFormatters;
+    if (widget.inputType == TextInputType.phone) return EgyptPhoneHelper.inputFormatters;
+    if (widget.isAmount) {
+      return [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))];
+    }
+    return null;
+  }
+
+  InputDecoration _buildInputDecoration(BuildContext context) {
+    return InputDecoration(
+      isDense: widget.isDense,
+      contentPadding: widget.padding ?? EdgeInsets.all(Dimensions.fontSizeDefault),
+      alignLabelWithHint: false,
+      floatingLabelBehavior: FloatingLabelBehavior.auto,
+      border: _outlineBorder(widget.showBorder ? widget.borderColor : Colors.transparent),
+      focusedBorder: _outlineBorder(
+          widget.showBorder ? Theme.of(context).primaryColor : Colors.transparent),
+      enabledBorder: _outlineBorder(
+          widget.showBorder ? widget.borderColor : Colors.transparent),
+      fillColor: Theme.of(context).cardColor,
+      floatingLabelStyle: widget.showLabelText
+          ? textRegular.copyWith(
+              fontSize: Dimensions.fontSizeSmall,
+              color: Theme.of(context).hintColor.withValues(alpha: .75))
+          : null,
+      filled: widget.filled,
+      labelStyle: widget.showLabelText
+          ? textRegular.copyWith(
+              fontSize: Dimensions.fontSizeDefault,
+              color: Theme.of(context).hintColor)
+          : null,
+      label: _buildLabel(context),
+      hintText: widget.hintText,
+      hintStyle: textRegular.copyWith(
+          fontSize: Dimensions.fontSizeDefault,
+          color: Theme.of(context).hintColor),
+      prefixIcon: _buildPrefixIcon(context),
+      suffixIcon: _buildSuffixIcon(context),
+    );
+  }
+
+  OutlineInputBorder _outlineBorder(Color color) {
+    return OutlineInputBorder(
+      borderRadius: BorderRadius.circular(8),
+      borderSide: BorderSide(
+        color: color,
+        width: widget.showBorder ? 0 : .75,
+      ),
+    );
+  }
+
+  Text _buildLabel(BuildContext context) {
+    return Text.rich(TextSpan(children: [
+      TextSpan(
+          text: widget.labelText ?? '',
+          style: widget.labelTextStyle ??
+              textRegular.copyWith(
+                  fontSize: Dimensions.fontSizeLarge,
+                  color: Theme.of(context).textTheme.bodyLarge!.color)),
+      if (widget.required && widget.labelText != null)
+        TextSpan(
+            text: ' *',
+            style: textRegular.copyWith(
+                color: Theme.of(context).colorScheme.error,
+                fontSize: Dimensions.fontSizeLarge))
+    ]));
+  }
+
+  Widget? _buildPrefixIcon(BuildContext context) {
+    if (widget.prefixIcon != null) return _buildPrefixOnTapInkWell(context);
+    if (widget.showCodePicker) return _buildIsShowBorderPadding(context);
+    return null;
+  }
+
+  Widget? _buildSuffixIcon(BuildContext context) {
+    if (widget.isToolTipSuffix) return _buildToolTipKeyTooltip();
+    if (widget.suffixIcon2 == null && !widget.isPassword && widget.suffixIcon == null) {
+      return null;
+    }
+    return _buildSuffixIcon2Row(context);
+  }
+
+  void _onFieldSubmitted(BuildContext context, String text) {
+    if (widget.nextFocus != null) {
+      FocusScope.of(context).requestFocus(widget.nextFocus);
+    }
+  }
+
+  void _onChanged(String value) {
+    if (widget.onChanged != null) {
+      widget.onChanged!(value);
+    }
   }
 
   RichText _buildTitleTextRichText(BuildContext context) {

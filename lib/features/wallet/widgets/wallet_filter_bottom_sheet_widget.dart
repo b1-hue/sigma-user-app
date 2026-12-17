@@ -38,76 +38,83 @@ class _WalletFilterBottomSheetWidgetState extends State<WalletFilterBottomSheetW
     final Size size = MediaQuery.sizeOf(context);
 
     return Consumer<WalletController>(builder: (context, walletController, _) {
-      return Container(
-        constraints: BoxConstraints(maxHeight: size.height * 0.70),
-        decoration: BoxDecoration(
-            color: Theme.of(context).highlightColor,
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(Dimensions.paddingSizeTwelve),
-              topRight: Radius.circular(Dimensions.paddingSizeTwelve),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Theme.of(context).primaryColor.withValues(alpha: .05),
-                blurRadius: 17.89,
-                offset: const Offset(0, 4.77),
-              ),
-            ]
-        ),
-        child: Column(children: [
-
-          const _FilterTitleWidget(),
-          Divider(height: 1, color: Theme.of(context).hintColor.withValues(alpha: .15), thickness: 1),
-
-          Expanded(child: SizedBox(child: SingleChildScrollView(child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ///Filter by
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall, horizontal: Dimensions.paddingSizeDefault),
-                child: Text(getTranslated('filter_by', context)!, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge, color:  Theme.of(context).textTheme.bodyLarge?.color)),
-              ),
-
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraSmall),
-                child: SizedBox(height: 60, width: size.width, child: _buildWalletControllerListView(walletController)),
-              ),
-              const SizedBox(height: Dimensions.paddingSizeDefault),
-
-              Divider(height: 1, color: Theme.of(context).hintColor.withValues(alpha: .15), thickness: 1),
-
-
-              ///Date Range
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall, horizontal: Dimensions.paddingSizeDefault),
-                child: Text(getTranslated('date_range', context)!, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge, color:  Theme.of(context).textTheme.bodyLarge?.color)),
-              ),
-
-              _buildShowDialogInkWell(context, walletController),
-              const SizedBox(height: Dimensions.paddingSizeDefault),
-
-              Divider(height: 1, color: Theme.of(context).hintColor.withValues(alpha: .15), thickness: 1),
-
-
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall, horizontal: Dimensions.paddingSizeDefault),
-                child: Text(getTranslated('earn_by', context)!, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge, color:  Theme.of(context).textTheme.bodyLarge?.color)),
-              ),
-
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                child: _buildWalletControllerListView2(walletController),
-              ),
-              const SizedBox(height: Dimensions.paddingSizeSmall,),
-
-            ],
-          )))),
-
-          ///Bottom button
-          _buildClearFilterSafeArea(context, walletController),
-        ]),
-      );
+      return _buildSheet(context, walletController, size);
     });
+  }
+
+  Widget _buildSheet(BuildContext context, WalletController walletController, Size size) {
+    return Container(
+      constraints: BoxConstraints(maxHeight: size.height * 0.70),
+      decoration: BoxDecoration(
+          color: Theme.of(context).highlightColor,
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(Dimensions.paddingSizeTwelve),
+            topRight: Radius.circular(Dimensions.paddingSizeTwelve),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Theme.of(context).primaryColor.withValues(alpha: .05),
+              blurRadius: 17.89,
+              offset: const Offset(0, 4.77),
+            ),
+          ]
+      ),
+      child: Column(children: [
+
+        const _FilterTitleWidget(),
+        _buildDivider(context),
+
+        Expanded(child: _buildScrollContent(context, walletController, size)),
+
+        ///Bottom button
+        _buildClearFilterSafeArea(context, walletController),
+      ]),
+    );
+  }
+
+  Widget _buildScrollContent(BuildContext context, WalletController walletController, Size size) {
+    return SizedBox(child: SingleChildScrollView(child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ///Filter by
+        _buildSectionTitle(context, 'filter_by'),
+
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraSmall),
+          child: SizedBox(height: 60, width: size.width, child: _buildWalletControllerListView(walletController)),
+        ),
+        const SizedBox(height: Dimensions.paddingSizeDefault),
+
+        _buildDivider(context),
+
+        ///Date Range
+        _buildSectionTitle(context, 'date_range'),
+
+        _buildShowDialogInkWell(context, walletController),
+        const SizedBox(height: Dimensions.paddingSizeDefault),
+
+        _buildDivider(context),
+
+        _buildSectionTitle(context, 'earn_by'),
+
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+          child: _buildWalletControllerListView2(walletController),
+        ),
+        const SizedBox(height: Dimensions.paddingSizeSmall,),
+      ],
+    )));
+  }
+
+  Padding _buildSectionTitle(BuildContext context, String key) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall, horizontal: Dimensions.paddingSizeDefault),
+      child: Text(getTranslated(key, context)!, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge?.color)),
+    );
+  }
+
+  Divider _buildDivider(BuildContext context) {
+    return Divider(height: 1, color: Theme.of(context).hintColor.withValues(alpha: .15), thickness: 1);
   }
 
   ListView _buildWalletControllerListView(WalletController walletController) {

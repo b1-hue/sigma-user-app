@@ -18,22 +18,10 @@ class FacebookLoginController with ChangeNotifier {
 
     // 2. Platform-specific pre-login setup
     if (defaultTargetPlatform == TargetPlatform.iOS) {
-      try {
-        final status = await AppTrackingTransparency.requestTrackingAuthorization();
-        debugPrint('ATT Status: $status');
-
-        loginTracking = LoginTracking.enabled;
-      } catch (e) {
-        // Handle potential PlatformException if the plugin setup is incomplete
-        debugPrint('Facebook login controller request failed');
-        loginStatusMessage = 'iOS ATT failed: $e';
-        notifyListeners();
-        return;
-      }
+      final bool authorized = await _requestTrackingAuthorization();
+      if (!authorized) return;
+      loginTracking = LoginTracking.enabled;
     }
-
-
-
 
     try {
       result = await facebookAuth.login(
@@ -41,14 +29,36 @@ class FacebookLoginController with ChangeNotifier {
         loginTracking: loginTracking,
       );
     } catch (e) {
-      loginStatusMessage = 'Login Exception: $e';
-      debugPrint('Social sign-in status changed');
-      notifyListeners();
+      _handleLoginException(e);
       return;
     }
 
-
     // 4. Handle the Login Result
+    await _handleLoginResult();
+    notifyListeners();
+  }
+
+  Future<bool> _requestTrackingAuthorization() async {
+    try {
+      final status = await AppTrackingTransparency.requestTrackingAuthorization();
+      debugPrint('ATT Status: $status');
+      return true;
+    } catch (e) {
+      // Handle potential PlatformException if the plugin setup is incomplete
+      debugPrint('Facebook login controller request failed');
+      loginStatusMessage = 'iOS ATT failed: $e';
+      notifyListeners();
+      return false;
+    }
+  }
+
+  void _handleLoginException(Object e) {
+    loginStatusMessage = 'Login Exception: $e';
+    debugPrint('Social sign-in status changed');
+    notifyListeners();
+  }
+
+  Future<void> _handleLoginResult() async {
     if (result.status == LoginStatus.success) {
       final accessToken = result.accessToken!;
 
@@ -62,17 +72,15 @@ class FacebookLoginController with ChangeNotifier {
         loginStatusMessage = 'Login Success (Classic Token). User Data fetched.';
       } else {
         // This is a limited token (usually iOS/ATT denied). Graph API calls will fail.
-        loginStatusMessage = 'Login Success (Limited Token). Cannot use for Graph API requests.';
+        loginStatusMessage =
+            'Login Success (Limited Token). Cannot use for Graph API requests.';
         debugPrint('Social sign-in status changed');
       }
-
     } else if (result.status == LoginStatus.cancelled) {
       loginStatusMessage = 'Login Cancelled.';
     } else if (result.status == LoginStatus.failed) {
       loginStatusMessage = 'Login Failed: ${result.message}';
       debugPrint('Facebook login controller request failed');
     }
-
-    notifyListeners();
   }
 }

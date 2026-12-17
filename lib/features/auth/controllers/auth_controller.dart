@@ -135,61 +135,75 @@ class AuthController with ChangeNotifier {
         await authServiceInterface.socialLogin(socialLogin.toJson());
     if (apiResponse.response != null &&
         apiResponse.response?.statusCode == 200) {
-      final CustomerVerification? customerVerification =
-          Provider.of<SplashController>(Get.context!, listen: false)
-              .configModel!
-              .customerVerification;
-
-      _isLoading = false;
-      Map map = apiResponse.response!.data;
-
-      final String? token = map['token'];
-      final String? temporaryToken = map['temp_token'];
-      final Map? user = map['user'];
-      final String? phone = user?['phone'];
-      final bool phoneVerified =
-          user?['is_phone_verified'] == true || user?['is_phone_verified'] == 1;
-      if (token != null && token.isNotEmpty) {
-        await authServiceInterface.saveUserToken(token);
-        await authServiceInterface.updateDeviceToken();
-        setCurrentLanguage(
-            Provider.of<LocalizationController>(Get.context!, listen: false)
-                    .getCurrentLanguage() ??
-                'ar');
-        callback(true, token, null, null, null, socialLogin.medium, null,
-            socialLogin.email, socialLogin.name, fromPage, onLoginSuccess);
-      } else if (temporaryToken != null && temporaryToken.isNotEmpty) {
-        callback(
-            true,
-            null,
-            temporaryToken,
-            null,
-            null,
-            socialLogin.medium,
-            null,
-            socialLogin.email,
-            socialLogin.name,
-            fromPage,
-            onLoginSuccess);
-      } else if (phone != null &&
-          phone.isNotEmpty &&
-          !phoneVerified &&
-          (customerVerification?.phone == 1 ||
-              customerVerification?.firebase == 1)) {
-        callback(true, null, null, null, null, socialLogin.medium, phone,
-            socialLogin.email, socialLogin.name, fromPage, onLoginSuccess);
-      } else {
-        showCustomSnackBarWidget(
-            Localizations.localeOf(Get.context!).languageCode == 'ar'
-                ? 'بيانات تسجيل الدخول غير صحيحة'
-                : 'Invalid login credentials',
-            Get.context!);
-      }
+      await _handleSocialLoginSuccess(
+          apiResponse, socialLogin, callback, fromPage, onLoginSuccess);
     } else {
       ApiChecker.checkApi(apiResponse);
     }
     _isLoading = false;
     notifyListeners();
+  }
+
+  Future<void> _handleSocialLoginSuccess(
+      ApiResponseModel apiResponse,
+      SocialLoginModel socialLogin,
+      Function callback,
+      String? fromPage,
+      VoidCallback? onLoginSuccess) async {
+    final CustomerVerification? customerVerification =
+        Provider.of<SplashController>(Get.context!, listen: false)
+            .configModel!
+            .customerVerification;
+
+    _isLoading = false;
+    Map map = apiResponse.response!.data;
+
+    final String? token = map['token'];
+    final String? temporaryToken = map['temp_token'];
+    final Map? user = map['user'];
+    final String? phone = user?['phone'];
+    final bool phoneVerified =
+        user?['is_phone_verified'] == true || user?['is_phone_verified'] == 1;
+    if (token != null && token.isNotEmpty) {
+      await _completeSocialTokenLogin(
+          token, socialLogin, callback, fromPage, onLoginSuccess);
+    } else if (temporaryToken != null && temporaryToken.isNotEmpty) {
+      callback(true, null, temporaryToken, null, null, socialLogin.medium,
+          null, socialLogin.email, socialLogin.name, fromPage, onLoginSuccess);
+    } else if (phone != null &&
+        phone.isNotEmpty &&
+        !phoneVerified &&
+        (customerVerification?.phone == 1 ||
+            customerVerification?.firebase == 1)) {
+      callback(true, null, null, null, null, socialLogin.medium, phone,
+          socialLogin.email, socialLogin.name, fromPage, onLoginSuccess);
+    } else {
+      _showInvalidSocialLoginCredentials();
+    }
+  }
+
+  Future<void> _completeSocialTokenLogin(
+      String token,
+      SocialLoginModel socialLogin,
+      Function callback,
+      String? fromPage,
+      VoidCallback? onLoginSuccess) async {
+    await authServiceInterface.saveUserToken(token);
+    await authServiceInterface.updateDeviceToken();
+    setCurrentLanguage(
+        Provider.of<LocalizationController>(Get.context!, listen: false)
+                .getCurrentLanguage() ??
+            'ar');
+    callback(true, token, null, null, null, socialLogin.medium, null,
+        socialLogin.email, socialLogin.name, fromPage, onLoginSuccess);
+  }
+
+  void _showInvalidSocialLoginCredentials() {
+    showCustomSnackBarWidget(
+        Localizations.localeOf(Get.context!).languageCode == 'ar'
+            ? 'بيانات تسجيل الدخول غير صحيحة'
+            : 'Invalid login credentials',
+        Get.context!);
   }
 
   Future<String> onConfigurationAppleEmail(
@@ -223,40 +237,49 @@ class AuthController with ChangeNotifier {
     }
     if (apiResponse.response != null &&
         apiResponse.response!.statusCode == 200) {
-      Map map = apiResponse.response!.data;
-      String? tempToken = '', token = '';
-
-      if (map.containsKey('temporary_token')) {
-        tempToken = map["temporary_token"];
-      } else if (map.containsKey('token')) {
-        token = map["token"];
-      }
-
-      if (token != null && token.isNotEmpty) {
-        await authServiceInterface.saveUserToken(token);
-        await authServiceInterface.updateDeviceToken();
-        // A newly-created account always starts from the real home screen.
-        // Returning to the profile route made registration appear to finish on
-        // a nearly-empty page when sign-up was opened from the Profile tab.
-        navigateToHome(null, onLoginSuccess);
-      } else if (tempToken != null && tempToken.isNotEmpty) {
-        String type;
-        if (config.customerVerification?.firebase == 1) {
-          type = 'phone';
-        } else if (config.customerVerification?.phone == 1) {
-          type = 'phone';
-        } else {
-          type = 'email';
-        }
-        await sendVerificationCode(
-            config, SignUpModel(email: register.email, phone: register.phone),
-            type: type, fromPage: FromPage.login);
-      }
+      await _handleRegistrationSuccess(
+          apiResponse, register, config, onLoginSuccess);
       notifyListeners();
     } else {
       ApiChecker.checkApi(apiResponse);
     }
     notifyListeners();
+  }
+
+  Future<void> _handleRegistrationSuccess(
+      ApiResponseModel apiResponse,
+      RegisterModel register,
+      ConfigModel config,
+      VoidCallback? onLoginSuccess) async {
+    Map map = apiResponse.response!.data;
+    String? tempToken = '', token = '';
+
+    if (map.containsKey('temporary_token')) {
+      tempToken = map["temporary_token"];
+    } else if (map.containsKey('token')) {
+      token = map["token"];
+    }
+
+    if (token != null && token.isNotEmpty) {
+      await authServiceInterface.saveUserToken(token);
+      await authServiceInterface.updateDeviceToken();
+      // A newly-created account always starts from the real home screen.
+      // Returning to the profile route made registration appear to finish on
+      // a nearly-empty page when sign-up was opened from the Profile tab.
+      navigateToHome(null, onLoginSuccess);
+    } else if (tempToken != null && tempToken.isNotEmpty) {
+      String type;
+      if (config.customerVerification?.firebase == 1) {
+        type = 'phone';
+      } else if (config.customerVerification?.phone == 1) {
+        type = 'phone';
+      } else {
+        type = 'email';
+      }
+      await sendVerificationCode(
+          config, SignUpModel(email: register.email, phone: register.phone),
+          type: type, fromPage: FromPage.login);
+    }
   }
 
   Future logOut() async {
@@ -292,82 +315,8 @@ class AuthController with ChangeNotifier {
     _isLoading = false;
     if (apiResponse.response != null &&
         apiResponse.response!.statusCode == 200) {
-      final ConfigModel config =
-          Provider.of<SplashController>(Get.context!, listen: false)
-              .configModel!;
-      Map map = apiResponse.response!.data;
-
-      String? temporaryToken = '', token = '', email, phone;
-      bool isPhoneVerified = false;
-      bool isMailVerified = false;
-
-      try {
-        token = map["token"];
-        temporaryToken = map["temporary_token"];
-        email = map["email"];
-        phone = map["phone"];
-        isPhoneVerified = map["is_phone_verified"] ?? false;
-        isMailVerified = map["is_email_verified"] ?? false;
-      } catch (e) {
-        token = null;
-        temporaryToken = null;
-      }
-
-      if (isPhoneVerified &&
-          !isMailVerified &&
-          config.customerVerification?.phone == 0 &&
-          config.customerVerification?.email == 1 &&
-          email != null) {
-        type0 = 'email';
-        userInputData = email;
-      }
-
-      if (!isPhoneVerified &&
-          isMailVerified &&
-          config.customerVerification?.phone == 1 &&
-          config.customerVerification?.email == 0 &&
-          phone != null) {
-        type0 = 'phone';
-        userInputData = phone;
-      }
-
-      if (!isPhoneVerified &&
-          !isMailVerified &&
-          config.customerVerification?.phone == 0 &&
-          config.customerVerification?.email == 1 &&
-          email != null) {
-        type0 = 'email';
-        userInputData = email;
-      }
-
-      if (!isPhoneVerified &&
-          !isMailVerified &&
-          config.customerVerification?.phone == 1 &&
-          config.customerVerification?.email == 0 &&
-          phone != null) {
-        type0 = 'phone';
-        userInputData = phone;
-      }
-
-      if (token != null && token.isNotEmpty) {
-        await authServiceInterface.saveUserToken(token);
-        setPasswordChangeRequired(map['must_change_password'] == true);
-        setAccountSuspended(map['account_suspended'] == true);
-        if (!mustChangePassword) await authServiceInterface.updateDeviceToken();
-      } else if (temporaryToken != null) {
-        await sendVerificationCode(
-            Provider.of<SplashController>(Get.context!, listen: false)
-                .configModel!,
-            SignUpModel(email: userInputData, phone: userInputData),
-            type: type0,
-            fromPage: fromPage,
-            toNavigateScreen: toNavigateScreen,
-            onLoginSuccess: onLoginSuccess);
-      }
-
-      responseModel = ResponseModel('verification', token != null);
-      // callback(true, token, temporaryToken, message);
-      notifyListeners();
+      responseModel = await _handleLoginSuccess(apiResponse, type0,
+          userInputData, fromPage, toNavigateScreen, onLoginSuccess);
     } else {
       notifyListeners();
       responseModel = ResponseModel(apiResponse.error, false);
@@ -377,6 +326,123 @@ class AuthController with ChangeNotifier {
     _isLoading = false;
     notifyListeners();
     return responseModel;
+  }
+
+  Future<ResponseModel> _handleLoginSuccess(
+      ApiResponseModel apiResponse,
+      String? type,
+      String? userInput,
+      FromPage? fromPage,
+      String? toNavigateScreen,
+      VoidCallback? onLoginSuccess) async {
+    final ConfigModel config =
+        Provider.of<SplashController>(Get.context!, listen: false)
+            .configModel!;
+    Map map = apiResponse.response!.data;
+    final fields = _readLoginResponseFields(map);
+    final resolved = _resolveLoginVerificationInput(
+        type: type,
+        input: userInput,
+        email: fields.email,
+        phone: fields.phone,
+        isPhoneVerified: fields.isPhoneVerified,
+        isMailVerified: fields.isMailVerified,
+        config: config);
+
+    if (fields.token != null && fields.token!.isNotEmpty) {
+      await authServiceInterface.saveUserToken(fields.token!);
+      setPasswordChangeRequired(map['must_change_password'] == true);
+      setAccountSuspended(map['account_suspended'] == true);
+      if (!mustChangePassword) await authServiceInterface.updateDeviceToken();
+    } else if (fields.temporaryToken != null) {
+      await sendVerificationCode(
+          Provider.of<SplashController>(Get.context!, listen: false)
+              .configModel!,
+          SignUpModel(email: resolved.input, phone: resolved.input),
+          type: resolved.type,
+          fromPage: fromPage,
+          toNavigateScreen: toNavigateScreen,
+          onLoginSuccess: onLoginSuccess);
+    }
+
+    final ResponseModel responseModel =
+        ResponseModel('verification', fields.token != null);
+    // callback(true, token, temporaryToken, message);
+    notifyListeners();
+    return responseModel;
+  }
+
+  ({
+    String? token,
+    String? temporaryToken,
+    String? email,
+    String? phone,
+    bool isPhoneVerified,
+    bool isMailVerified
+  }) _readLoginResponseFields(Map map) {
+    String? temporaryToken = '', token = '', email, phone;
+    bool isPhoneVerified = false;
+    bool isMailVerified = false;
+
+    try {
+      token = map["token"];
+      temporaryToken = map["temporary_token"];
+      email = map["email"];
+      phone = map["phone"];
+      isPhoneVerified = map["is_phone_verified"] ?? false;
+      isMailVerified = map["is_email_verified"] ?? false;
+    } catch (e) {
+      token = null;
+      temporaryToken = null;
+    }
+    return (
+      token: token,
+      temporaryToken: temporaryToken,
+      email: email,
+      phone: phone,
+      isPhoneVerified: isPhoneVerified,
+      isMailVerified: isMailVerified,
+    );
+  }
+
+  ({String? type, String? input}) _resolveLoginVerificationInput({
+    required String? type,
+    required String? input,
+    required String? email,
+    required String? phone,
+    required bool isPhoneVerified,
+    required bool isMailVerified,
+    required ConfigModel config,
+  }) {
+    if (isPhoneVerified &&
+        !isMailVerified &&
+        config.customerVerification?.phone == 0 &&
+        config.customerVerification?.email == 1 &&
+        email != null) {
+      return (type: 'email', input: email);
+    }
+    if (!isPhoneVerified &&
+        isMailVerified &&
+        config.customerVerification?.phone == 1 &&
+        config.customerVerification?.email == 0 &&
+        phone != null) {
+      return (type: 'phone', input: phone);
+    }
+    if (!isPhoneVerified &&
+        !isMailVerified &&
+        config.customerVerification?.phone == 0 &&
+        config.customerVerification?.email == 1 &&
+        email != null) {
+      return (type: 'email', input: email);
+    }
+    if (!isPhoneVerified &&
+        !isMailVerified &&
+        config.customerVerification?.phone == 1 &&
+        config.customerVerification?.email == 0 &&
+        phone != null) {
+      return (type: 'phone', input: phone);
+    }
+    return (type: type, input: input);
   }
 
   Future<void> updateToken(BuildContext context) async {
@@ -505,39 +571,8 @@ class AuthController with ChangeNotifier {
       verificationCompleted: (PhoneAuthCredential credential) {},
       verificationFailed: (FirebaseAuthException e) => _handlePleaseSubmitAValidPhoneNumberVerificationFailed(e, completer),
       codeSent: (String vId, int? resendToken) async {
-        _isPhoneNumberVerificationButtonLoading = false;
-
-        bool callRoute = fromPage != FromPage.verification;
-
-        await callFirebaseStoretiken(phoneNumber, vId);
-
-        _verificationID = vId;
-
-        if (fromPage == FromPage.verification) {
-          showCustomSnackBarWidget(
-            getTranslated('resend_code_successful', Get.context!),
-            Get.context!,
-            snackBarType: SnackBarType.success,
-          );
-        }
-
-        if (callRoute) {
-          RouterHelper.getVerificationRoute(
-            userInput: phoneNumber,
-            fromPage: fromPage,
-            session: vId,
-            action: RouteAction.push,
-            toNavigateScreen: toNavigateScreen,
-            onLoginSuccess: onLoginSuccess,
-          );
-        }
-
-        _resendButtonLoading = false;
-        notifyListeners();
-
-        if (!completer.isCompleted) {
-          completer.complete();
-        }
+        await _handleFirebaseCodeSent(
+            phoneNumber, vId, fromPage, toNavigateScreen, onLoginSuccess, completer);
       },
       codeAutoRetrievalTimeout: (String verificationId) => _handleCompleterCodeAutoRetrievalTimeout(completer),
     )
@@ -548,6 +583,48 @@ class AuthController with ChangeNotifier {
 
     // 🔥 This makes the method truly await
     await completer.future;
+  }
+
+  Future<void> _handleFirebaseCodeSent(
+      String phoneNumber,
+      String vId,
+      FromPage fromPage,
+      String? toNavigateScreen,
+      VoidCallback? onLoginSuccess,
+      Completer<void> completer) async {
+    _isPhoneNumberVerificationButtonLoading = false;
+
+    bool callRoute = fromPage != FromPage.verification;
+
+    await callFirebaseStoretiken(phoneNumber, vId);
+
+    _verificationID = vId;
+
+    if (fromPage == FromPage.verification) {
+      showCustomSnackBarWidget(
+        getTranslated('resend_code_successful', Get.context!),
+        Get.context!,
+        snackBarType: SnackBarType.success,
+      );
+    }
+
+    if (callRoute) {
+      RouterHelper.getVerificationRoute(
+        userInput: phoneNumber,
+        fromPage: fromPage,
+        session: vId,
+        action: RouteAction.push,
+        toNavigateScreen: toNavigateScreen,
+        onLoginSuccess: onLoginSuccess,
+      );
+    }
+
+    _resendButtonLoading = false;
+    notifyListeners();
+
+    if (!completer.isCompleted) {
+      completer.complete();
+    }
   }
 
   void _handlePleaseSubmitAValidPhoneNumberVerificationFailed(FirebaseAuthException e, Completer<void> completer) {
@@ -708,46 +785,69 @@ class AuthController with ChangeNotifier {
 
     if (apiResponse.response != null &&
         apiResponse.response!.statusCode == 200) {
-      Map map = apiResponse.response!.data;
-      final token = map['token'] is String ? map['token'] as String : null;
-      final tempToken = map['temp_token'] is String ? map['temp_token'] as String : null;
-
-      if (isForgetPassword) {
-        RouterHelper.getResetPasswordRoute(
-          mobileNumber: phoneNumber,
-          otp: otp,
-          action: RouteAction.push,
-        );
-      } else {
-        String countryCode = CountryCodeHelper.getCountryCode(phoneNumber)!;
-        if (_isActiveRememberMe) {
-          saveUserEmailAndPassword(UserLogData(
-              countryCode: countryCode,
-              phoneNumber: CountryCodeHelper.extractPhoneNumber(
-                  countryCode, phoneNumber),
-              email: null,
-              password: null));
-        }
-        if (token != null) {
-          await authServiceInterface.saveUserToken(token);
-          await authServiceInterface.updateDeviceToken();
-          navigateToHome(toNavigateScreen, onLoginSuccess);
-        } else if (tempToken != null) {
-          RouterHelper.getOtpRegistrationRoute(
-            tempToken: tempToken,
-            userInput: phoneNumber,
-            action: RouteAction.push,
-            toNavigateScreen: toNavigateScreen,
-            onLoginSuccess: onLoginSuccess,
-          );
-        }
-      }
+      await _handleFirebaseOtpLoginSuccess(
+        apiResponse.response!.data,
+        phoneNumber: phoneNumber,
+        otp: otp,
+        isForgetPassword: isForgetPassword,
+        toNavigateScreen: toNavigateScreen,
+        onLoginSuccess: onLoginSuccess,
+      );
     } else {
       ApiChecker.checkApi(apiResponse, firebaseResponse: true);
     }
 
     _isPhoneNumberVerificationButtonLoading = false;
     notifyListeners();
+  }
+
+  Future<void> _handleFirebaseOtpLoginSuccess(
+    Map map, {
+    required String phoneNumber,
+    required String otp,
+    required bool isForgetPassword,
+    String? toNavigateScreen,
+    VoidCallback? onLoginSuccess,
+  }) async {
+    final token = map['token'] is String ? map['token'] as String : null;
+    final tempToken =
+        map['temp_token'] is String ? map['temp_token'] as String : null;
+
+    if (isForgetPassword) {
+      RouterHelper.getResetPasswordRoute(
+        mobileNumber: phoneNumber,
+        otp: otp,
+        action: RouteAction.push,
+      );
+      return;
+    }
+
+    final String countryCode = CountryCodeHelper.getCountryCode(phoneNumber)!;
+    if (_isActiveRememberMe) {
+      _rememberFirebasePhoneLogin(countryCode, phoneNumber);
+    }
+    if (token != null) {
+      await authServiceInterface.saveUserToken(token);
+      await authServiceInterface.updateDeviceToken();
+      navigateToHome(toNavigateScreen, onLoginSuccess);
+    } else if (tempToken != null) {
+      RouterHelper.getOtpRegistrationRoute(
+        tempToken: tempToken,
+        userInput: phoneNumber,
+        action: RouteAction.push,
+        toNavigateScreen: toNavigateScreen,
+        onLoginSuccess: onLoginSuccess,
+      );
+    }
+  }
+
+  void _rememberFirebasePhoneLogin(String countryCode, String phoneNumber) {
+    saveUserEmailAndPassword(UserLogData(
+        countryCode: countryCode,
+        phoneNumber:
+            CountryCodeHelper.extractPhoneNumber(countryCode, phoneNumber),
+        email: null,
+        password: null));
   }
 
   Future<ResponseModel> registerWithOtp(String name,
@@ -771,7 +871,7 @@ class AuthController with ChangeNotifier {
       responseModel = ResponseModel('verification', token != null);
     } else {
       _loginErrorMessage = ApiChecker.getError(apiResponse).errors![0].message;
-      showCustomSnackBarWidget(_verificationMsg, Get.context!,
+      showCustomSnackBarWidget(_loginErrorMessage, Get.context!,
           snackBarType: SnackBarType.error);
       responseModel = ResponseModel(_loginErrorMessage, false);
     }
