@@ -23,21 +23,6 @@ class SettingsScreen extends StatelessWidget {
     final signedIn = context.watch<AuthController>().isLoggedIn();
     final profile = context.watch<ProfileController>();
 
-    Future<void> chooseLanguage() async {
-      final splash = context.read<SplashController>();
-      splash.setFromSetting(true);
-      try {
-        await showModalBottomSheet<void>(
-          backgroundColor: Colors.transparent,
-          isScrollControlled: true,
-          context: context,
-          builder: (_) => const SelectLanguageBottomSheetWidget(),
-        );
-      } finally {
-        splash.setFromSetting(false);
-      }
-    }
-
     return Scaffold(
       appBar: CustomAppBar(title: ar ? 'الإعدادات' : 'Settings'),
       body: Center(
@@ -51,7 +36,7 @@ class SettingsScreen extends StatelessWidget {
                   icon: SigmaIcons.translate,
                   title: ar ? 'اللغة' : 'Language',
                   subtitle: ar ? 'العربية' : 'English',
-                  onTap: chooseLanguage,
+                  onTap: () => _chooseLanguage(context),
                 ),
               ]),
               if (signedIn) ...[
@@ -63,6 +48,21 @@ class SettingsScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _chooseLanguage(BuildContext context) async {
+    final splash = context.read<SplashController>();
+    splash.setFromSetting(true);
+    try {
+      await showModalBottomSheet<void>(
+        backgroundColor: Colors.transparent,
+        isScrollControlled: true,
+        context: context,
+        builder: (_) => const SelectLanguageBottomSheetWidget(),
+      );
+    } finally {
+      splash.setFromSetting(false);
+    }
   }
 
   SigmaSection _buildSigmaSection(bool ar, BuildContext context) {

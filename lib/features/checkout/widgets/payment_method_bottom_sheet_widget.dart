@@ -22,81 +22,116 @@ class PaymentMethodBottomSheetWidget extends StatelessWidget {
         Provider.of<SplashController>(context, listen: false).configModel;
 
     return Consumer<CheckoutController>(
-      builder: (context, checkoutController, _) {
-        final hasPurchaseBalance = configModel?.walletStatus == 1 &&
-            Provider.of<AuthController>(context, listen: false).isLoggedIn();
-        final hasOffline = !onlyDigital &&
-            configModel?.offlinePayment != null &&
-            (checkoutController
-                    .offlinePaymentModel?.offlineMethods?.isNotEmpty ??
-                false);
-        final methods =
-            checkoutController.offlinePaymentModel?.offlineMethods ?? [];
-        final walletIndex = hasOffline ? _channelIndex(methods, 'wallet') : -1;
-        final instaPayIndex =
-            hasOffline ? _channelIndex(methods, 'instapay') : -1;
-        final hasAnyMethod =
-            hasPurchaseBalance || walletIndex >= 0 || instaPayIndex >= 0;
+      builder: (context, checkoutController, _) =>
+          _buildSheetBody(context, configModel, checkoutController),
+    );
+  }
 
-        final canContinue = checkoutController.isWalletChecked ||
-            (checkoutController.isOfflineChecked &&
-                checkoutController.hasValidSelectedTransferMethod);
-        return Container(
-          constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(context).size.height * .8),
-          padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-          decoration: BoxDecoration(
-            color: Theme.of(context).highlightColor,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+  Widget _buildSheetBody(
+    BuildContext context,
+    ConfigModel? configModel,
+    CheckoutController checkoutController,
+  ) {
+    final hasPurchaseBalance = configModel?.walletStatus == 1 &&
+        Provider.of<AuthController>(context, listen: false).isLoggedIn();
+    final hasOffline = !onlyDigital &&
+        configModel?.offlinePayment != null &&
+        (checkoutController.offlinePaymentModel?.offlineMethods?.isNotEmpty ??
+            false);
+    final methods =
+        checkoutController.offlinePaymentModel?.offlineMethods ?? [];
+    final walletIndex = hasOffline ? _channelIndex(methods, 'wallet') : -1;
+    final instaPayIndex = hasOffline ? _channelIndex(methods, 'instapay') : -1;
+    final hasAnyMethod =
+        hasPurchaseBalance || walletIndex >= 0 || instaPayIndex >= 0;
+
+    final canContinue = checkoutController.isWalletChecked ||
+        (checkoutController.isOfflineChecked &&
+            checkoutController.hasValidSelectedTransferMethod);
+    final Widget content = hasAnyMethod
+        ? _buildPaymentOptionsList(
+            context,
+            checkoutController,
+            methods,
+            hasPurchaseBalance: hasPurchaseBalance,
+            walletIndex: walletIndex,
+            instaPayIndex: instaPayIndex,
+          )
+        : const NoInternetOrDataScreenWidget(
+            isNoInternet: false,
+            message: 'no_payment_method_available_right_now');
+    return _buildSheetContainer(
+      context,
+      content: content,
+      canContinue: canContinue,
+    );
+  }
+
+  Widget _buildSheetContainer(
+    BuildContext context, {
+    required Widget content,
+    required bool canContinue,
+  }) {
+    return Container(
+      constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * .8),
+      padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+      decoration: BoxDecoration(
+        color: Theme.of(context).highlightColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      child: Column(
+        children: [
+          _buildContainer(context),
+          const SizedBox(height: Dimensions.paddingSizeDefault),
+          Row(children: [
+            Text(getTranslated('choose_payment_method', context) ?? '',
+                style: titilliumSemiBold.copyWith(
+                    fontSize: Dimensions.fontSizeDefault)),
+          ]),
+          const SizedBox(height: Dimensions.paddingSizeDefault),
+          Expanded(child: content),
+          const SizedBox(height: Dimensions.paddingSizeSmall),
+          SizedBox(
+            width: double.infinity,
+            child: _buildCanContinueFilledButton(canContinue, context),
           ),
-          child: Column(
-            children: [
-              _buildContainer(context),
-              const SizedBox(height: Dimensions.paddingSizeDefault),
-              Row(children: [
-                Text(getTranslated('choose_payment_method', context) ?? '',
-                    style: titilliumSemiBold.copyWith(
-                        fontSize: Dimensions.fontSizeDefault)),
-              ]),
-              const SizedBox(height: Dimensions.paddingSizeDefault),
-              Expanded(
-                child: hasAnyMethod
-                    ? SingleChildScrollView(
-                        child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if (hasPurchaseBalance)
-                                _buildPurchaseWalletPaymentOptionTile(context, checkoutController),
-                              if (hasPurchaseBalance &&
-                                  (walletIndex >= 0 || instaPayIndex >= 0))
-                                const SizedBox(
-                                    height: Dimensions.paddingSizeSmall),
-                              if (walletIndex >= 0)
-                                _buildElectronicWalletPaymentPaymentOptionTile(context, checkoutController, walletIndex),
-                              if (walletIndex >= 0 && instaPayIndex >= 0)
-                                const SizedBox(
-                                    height: Dimensions.paddingSizeSmall),
-                              if (instaPayIndex >= 0)
-                                _buildInstapayPaymentPaymentOptionTile(context, checkoutController, instaPayIndex),
-                              if (checkoutController.hasValidSelectedTransferMethod) ...[
-                                const SizedBox(height: Dimensions.paddingSizeDefault),
-                                _buildCheckoutControllerTransferRecipientCard(checkoutController, methods),
-                              ],
-                            ]),
-                      )
-                    : const NoInternetOrDataScreenWidget(
-                        isNoInternet: false,
-                        message: 'no_payment_method_available_right_now'),
-              ),
-              const SizedBox(height: Dimensions.paddingSizeSmall),
-              SizedBox(
-                width: double.infinity,
-                child: _buildCanContinueFilledButton(canContinue, context),
-              ),
-            ],
-          ),
-        );
-      },
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPaymentOptionsList(
+    BuildContext context,
+    CheckoutController checkoutController,
+    List<OfflineMethods> methods, {
+    required bool hasPurchaseBalance,
+    required int walletIndex,
+    required int instaPayIndex,
+  }) {
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (hasPurchaseBalance)
+            _buildPurchaseWalletPaymentOptionTile(context, checkoutController),
+          if (hasPurchaseBalance && (walletIndex >= 0 || instaPayIndex >= 0))
+            const SizedBox(height: Dimensions.paddingSizeSmall),
+          if (walletIndex >= 0)
+            _buildElectronicWalletPaymentPaymentOptionTile(
+                context, checkoutController, walletIndex),
+          if (walletIndex >= 0 && instaPayIndex >= 0)
+            const SizedBox(height: Dimensions.paddingSizeSmall),
+          if (instaPayIndex >= 0)
+            _buildInstapayPaymentPaymentOptionTile(
+                context, checkoutController, instaPayIndex),
+          if (checkoutController.hasValidSelectedTransferMethod) ...[
+            const SizedBox(height: Dimensions.paddingSizeDefault),
+            _buildCheckoutControllerTransferRecipientCard(
+                checkoutController, methods),
+          ],
+        ],
+      ),
     );
   }
 
