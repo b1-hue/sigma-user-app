@@ -32,14 +32,7 @@ class StatusStepperWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Color myColor;
-    if (checked && !isStatusCanceled) {
-      myColor = Provider.of<ThemeController>(context, listen: false).darkTheme? Colors.white  : Theme.of(context).primaryColor;
-    } else {
-      myColor = Provider.of<ThemeController>(context, listen: false).darkTheme? Theme.of(context).hintColor.withValues(alpha:.75) :
-      Theme.of(context).hintColor;
-    }
-
+    final Color myColor = _resolveColor(context);
     bool isOrderOnTheWay = statusKey == 'order_is_on_the_way';
     // bool isOrderOnTheWay = true;
 
@@ -48,14 +41,7 @@ class StatusStepperWidget extends StatelessWidget {
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             _buildCustomAssetImageWidgetRow(context),
-
-            isLastItem ? const SizedBox.shrink() :
-            isNextTrue || (!isNextTrue && isCanceled && !isStatusCanceled) ?
-            _buildLineSolidWidgetPadding(context) :
-            Padding(padding: const EdgeInsets.only(top: Dimensions.paddingSizeExtraSmall, left: 35),
-              child: CustomPaint(painter: LineDashedWidget(myColor))
-            )
-
+            _buildConnector(context, myColor),
             ]
           )
         ),
@@ -73,6 +59,24 @@ class StatusStepperWidget extends StatelessWidget {
 
 
       ]),
+    );
+  }
+
+  Color _resolveColor(BuildContext context) {
+    if (checked && !isStatusCanceled) {
+      return Provider.of<ThemeController>(context, listen: false).darkTheme? Colors.white  : Theme.of(context).primaryColor;
+    }
+    return Provider.of<ThemeController>(context, listen: false).darkTheme? Theme.of(context).hintColor.withValues(alpha:.75) :
+    Theme.of(context).hintColor;
+  }
+
+  Widget _buildConnector(BuildContext context, Color myColor) {
+    if (isLastItem) return const SizedBox.shrink();
+    if (isNextTrue || (!isNextTrue && isCanceled && !isStatusCanceled)) {
+      return _buildLineSolidWidgetPadding(context);
+    }
+    return Padding(padding: const EdgeInsets.only(top: Dimensions.paddingSizeExtraSmall, left: 35),
+      child: CustomPaint(painter: LineDashedWidget(myColor))
     );
   }
 

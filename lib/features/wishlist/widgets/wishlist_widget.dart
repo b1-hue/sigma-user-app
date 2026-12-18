@@ -19,84 +19,93 @@ class WishListWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    double ratting = (wishlistModel?.productFullInfo?.reviewsAvgRating != null) ?  double.parse('${wishlistModel?.productFullInfo?.reviewsAvgRating}') : 0;
-
-    bool hasDiscount() => (wishlistModel?.productFullInfo != null &&  wishlistModel?.productFullInfo?.discount != null && (wishlistModel?.productFullInfo?.discount ?? 0) > 0) || (wishlistModel?.productFullInfo?.clearanceSale?.discountAmount ?? 0) > 0;
+    double ratting = (wishlistModel?.productFullInfo?.reviewsAvgRating != null) ? (double.tryParse('${wishlistModel?.productFullInfo?.reviewsAvgRating}') ?? 0) : 0;
     return InkWell(
       onTap: () => _handleTap(),
       child: Stack(
         children: [
-          Container(
-            padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-            margin: const EdgeInsets.only(top: Dimensions.marginSizeSmall),
-            decoration: BoxDecoration(
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha:0.05),
-                  spreadRadius: 0,
-                  blurRadius: 7,
-                  offset: const Offset(0, 1)
-                ),
-              ],
-              color: Theme.of(context).cardColor,
-              borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-            ),
-
-            child: IntrinsicHeight(
-              child: Stack(
-                children: [
-                  _buildShoppingCartPositioned(context),
-
-
-
-                  Row(mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Stack(children: [
-                        _buildCustomImageWidgetContainer(),
-
-                        if((wishlistModel?.productFullInfo?.currentStock ?? 0) < 1)
-                          _buildStockOutPositioned(context),
-
-                          if(hasDiscount())
-                            DiscountTagWidget(productModel: wishlistModel!.productFullInfo! , positionedTop: 0, topLeftBorderRadius: Dimensions.radiusDefault, bottomRightBorderRadius: Dimensions.radiusDefault)
-                      ]),
-
-
-                      const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        _buildDeleteRow(context),
-                        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                        Row(children: [
-                          (hasDiscount()) ?
-                          _buildBodyLargeCustomDirectionalityWidget(context) : const SizedBox(),
-
-
-                          (hasDiscount()) ?
-                          const SizedBox(width: Dimensions.paddingSizeSmall) : const SizedBox(),
-
-                          _buildCustomDirectionalityWidgetFlexible(context),
-                        ]),
-                        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                        if(ratting > 0) _buildStarRateRoundedRow(ratting, context),
-
-                        const Spacer(),
-                      ])),
-                      const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
+          _buildCard(context, ratting),
         ],
       )
     );
+  }
+
+  bool _hasDiscount() => (wishlistModel?.productFullInfo != null &&  wishlistModel?.productFullInfo?.discount != null && (wishlistModel?.productFullInfo?.discount ?? 0) > 0) || (wishlistModel?.productFullInfo?.clearanceSale?.discountAmount ?? 0) > 0;
+
+  Widget _buildCard(BuildContext context, double ratting) {
+    final bool hasDiscount = _hasDiscount();
+    return Container(
+      padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+      margin: const EdgeInsets.only(top: Dimensions.marginSizeSmall),
+      decoration: BoxDecoration(
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha:0.05),
+            spreadRadius: 0,
+            blurRadius: 7,
+            offset: const Offset(0, 1)
+          ),
+        ],
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
+      ),
+
+      child: IntrinsicHeight(
+        child: Stack(
+          children: [
+            _buildShoppingCartPositioned(context),
+            _buildContentRow(context, ratting, hasDiscount),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Row _buildContentRow(BuildContext context, double ratting, bool hasDiscount) {
+    return Row(mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildImageStack(context, hasDiscount),
+        const SizedBox(width: Dimensions.paddingSizeSmall),
+        Expanded(child: _buildInfoColumn(context, ratting, hasDiscount)),
+        const SizedBox(width: Dimensions.paddingSizeExtraSmall),
+      ],
+    );
+  }
+
+  Stack _buildImageStack(BuildContext context, bool hasDiscount) {
+    return Stack(children: [
+      _buildCustomImageWidgetContainer(),
+
+      if((wishlistModel?.productFullInfo?.currentStock ?? 0) < 1)
+        _buildStockOutPositioned(context),
+
+        if(hasDiscount)
+          DiscountTagWidget(productModel: wishlistModel!.productFullInfo! , positionedTop: 0, topLeftBorderRadius: Dimensions.radiusDefault, bottomRightBorderRadius: Dimensions.radiusDefault)
+    ]);
+  }
+
+  Column _buildInfoColumn(BuildContext context, double ratting, bool hasDiscount) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _buildDeleteRow(context),
+      const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+
+      Row(children: [
+        (hasDiscount) ?
+        _buildBodyLargeCustomDirectionalityWidget(context) : const SizedBox(),
+
+        (hasDiscount) ?
+        const SizedBox(width: Dimensions.paddingSizeSmall) : const SizedBox(),
+
+        _buildCustomDirectionalityWidgetFlexible(context),
+      ]),
+      const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+
+      if(ratting > 0) _buildStarRateRoundedRow(ratting, context),
+
+      const Spacer(),
+    ]);
   }
 
   void _handleTap() {
@@ -244,7 +253,7 @@ class WishListWidget extends StatelessWidget {
       discountType: (wishlistModel?.productFullInfo?.clearanceSale?.discountAmount ?? 0)  > 0
         ? wishlistModel?.productFullInfo?.clearanceSale?.discountType
         : wishlistModel?.productFullInfo?.discountType,
-      discount: (wishlistModel!.productFullInfo?.clearanceSale?.discountAmount ?? 0)  > 0
+      discount: (wishlistModel?.productFullInfo?.clearanceSale?.discountAmount ?? 0)  > 0
         ? wishlistModel?.productFullInfo?.clearanceSale?.discountAmount
         : wishlistModel?.productFullInfo?.discount,
     );

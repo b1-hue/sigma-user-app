@@ -126,30 +126,23 @@ class _CreditProductsScreenState extends State<CreditProductsScreen> {
     }
     final id = int.tryParse('${product['id']}') ?? 0;
     if (id <= 0 || _sending.contains(id)) return;
-    final controller = TextEditingController();
-    final send = await showDialog<bool>(
+    final message = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('${_t('طلب ائتمان', 'Credit request')}: ${product['name'] ?? ''}'),
-        content: _buildTextField(controller),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(_t('إلغاء', 'Cancel'))),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(_t('إرسال الطلب', 'Send request'))),
-        ],
+      builder: (ctx) => _CreditRequestDialog(
+        title: '${_t('طلب ائتمان', 'Credit request')}: ${product['name'] ?? ''}',
+        hintText: _t('رسالة للإدارة (اختياري)',
+            'Message to the administration (optional)'),
+        cancelLabel: _t('إلغاء', 'Cancel'),
+        sendLabel: _t('إرسال الطلب', 'Send request'),
       ),
     );
-    final message = controller.text.trim();
-    controller.dispose();
-    if (send != true || !mounted) return;
+    if (message == null || !mounted) return;
+    final trimmed = message.trim();
     setState(() => _sending.add(id));
     try {
       final response = await di.sl<DioClient>().post(
           '/api/v1/credit-products/$id/request',
-          data: {if (message.isNotEmpty) 'message': message});
+          data: {if (trimmed.isNotEmpty) 'message': trimmed});
       _toast('${response.data['message'] ?? _t('تم إرسال طلب الائتمان.', 'Credit request sent.')}');
       await _load();
     } catch (e) {
@@ -157,17 +150,6 @@ class _CreditProductsScreenState extends State<CreditProductsScreen> {
     } finally {
       if (mounted) setState(() => _sending.remove(id));
     }
-  }
-
-  TextField _buildTextField(TextEditingController controller) {
-    return TextField(
-      controller: controller,
-      maxLength: 189,
-      maxLines: 3,
-      decoration: InputDecoration(
-          hintText: _t('رسالة للإدارة (اختياري)',
-              'Message to the administration (optional)')),
-    );
   }
 
   String? _image(dynamic value) {
@@ -214,35 +196,40 @@ class _CreditProductsScreenState extends State<CreditProductsScreen> {
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         _thumb(_image(p['thumbnail_full_url'])),
         const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${p['name'] ?? ''}',
-                style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
-                    color: SigmaCare.ink),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis),
-            if (code.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Text('${_t('كود', 'Code')}: \u2066$code\u2069',
-                    style: const TextStyle(fontSize: 12, color: SigmaCare.muted)),
-              ),
-            const SizedBox(height: 6),
-            Row(children: [
-              _buildPriceExpanded(price),
-              FilledButton(
-                  style: FilledButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      shape: RoundedRectangleBorder(
-                          borderRadius:
-                              BorderRadius.circular(SigmaCare.radiusField))),
-                  onPressed: _sending.contains(id) ? null : () => _requestCredit(p),
-                  child: Text(_t('طلب ائتمان', 'Request credit'))),
-            ]),
-          ]),
-        ),
+        _buildProductDetails(p, price, id, code),
+      ]),
+    );
+  }
+
+  Expanded _buildProductDetails(
+      Map<String, dynamic> p, double price, int id, String code) {
+    return Expanded(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('${p['name'] ?? ''}',
+            style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+                color: SigmaCare.ink),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis),
+        if (code.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text('${_t('كود', 'Code')}: \u2066$code\u2069',
+                style: const TextStyle(fontSize: 12, color: SigmaCare.muted)),
+          ),
+        const SizedBox(height: 6),
+        Row(children: [
+          _buildPriceExpanded(price),
+          FilledButton(
+              style: FilledButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  shape: RoundedRectangleBorder(
+                      borderRadius:
+                          BorderRadius.circular(SigmaCare.radiusField))),
+              onPressed: _sending.contains(id) ? null : () => _requestCredit(p),
+              child: Text(_t('طلب ائتمان', 'Request credit'))),
+        ]),
       ]),
     );
   }
@@ -474,5 +461,52 @@ class _CreditProductsScreenState extends State<CreditProductsScreen> {
             ]),
       ),
     ]);
+  }
+}
+
+class _CreditRequestDialog extends StatefulWidget {
+  final String title;
+  final String hintText;
+  final String cancelLabel;
+  final String sendLabel;
+  const _CreditRequestDialog({
+    required this.title,
+    required this.hintText,
+    required this.cancelLabel,
+    required this.sendLabel,
+  });
+
+  @override
+  State<_CreditRequestDialog> createState() => _CreditRequestDialogState();
+}
+
+class _CreditRequestDialogState extends State<_CreditRequestDialog> {
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: TextField(
+        controller: _controller,
+        maxLength: 189,
+        maxLines: 3,
+        decoration: InputDecoration(hintText: widget.hintText),
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(widget.cancelLabel)),
+        FilledButton(
+            onPressed: () => Navigator.pop(context, _controller.text),
+            child: Text(widget.sendLabel)),
+      ],
+    );
   }
 }

@@ -44,6 +44,15 @@ class DashBoardScreenState extends State<DashBoardScreen> {
   void initState() {
     super.initState();
 
+    _loadStartupData();
+    final SplashController splashController = _setupSplashAndSearch();
+    _applyInitialPage();
+    _loadThemeHomeData(splashController);
+    _screens = _buildScreens(splashController);
+    NetworkInfo.checkConnectivity(context);
+  }
+
+  void _loadStartupData() {
     Provider.of<FlashDealController>(context, listen: false)
         .getFlashDealList(true, true);
     Provider.of<SplashController>(context, listen: false)
@@ -60,7 +69,9 @@ class DashBoardScreenState extends State<DashBoardScreen> {
       Provider.of<ProfileController>(context, listen: false)
           .getUserInfo(context);
     }
+  }
 
+  SplashController _setupSplashAndSearch() {
     final SplashController splashController =
         Provider.of<SplashController>(context, listen: false);
     singleVendor = splashController.configModel?.businessMode == "single";
@@ -68,11 +79,16 @@ class DashBoardScreenState extends State<DashBoardScreen> {
         .getAuthorList(null);
     Provider.of<SearchProductController>(context, listen: false)
         .getPublishingHouseList(null);
+    return splashController;
+  }
 
+  void _applyInitialPage() {
     if (widget.pageIndex != null) {
       _pageIndex = widget.pageIndex!;
     }
+  }
 
+  void _loadThemeHomeData(SplashController splashController) {
     if (splashController.configModel?.activeTheme == "default" ||
         splashController.configModel?.activeTheme == "theme_sigma_care") {
       HomePage.loadData(false);
@@ -81,8 +97,10 @@ class DashBoardScreenState extends State<DashBoardScreen> {
     } else {
       FashionThemeHomePage.loadData(false);
     }
+  }
 
-    _screens = [
+  List<NavigationModel> _buildScreens(SplashController splashController) {
+    return [
       NavigationModel(
         name: 'home',
         icon: Images.homeImage,
@@ -114,8 +132,6 @@ class DashBoardScreenState extends State<DashBoardScreen> {
       NavigationModel(
           name: 'profile', icon: Images.moreImage, screen: const MoreScreen()),
     ];
-
-    NetworkInfo.checkConnectivity(context);
   }
 
   @override

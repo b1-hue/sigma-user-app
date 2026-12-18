@@ -32,36 +32,43 @@ class BrandController extends ChangeNotifier {
     }
 
     if(offset == 1) {
-      await DataSyncHelper.fetchAndSyncData(
-        fetchFromLocal: ()=> brandRepo!.getBrandList(offset: offset, source: DataSourceEnum.local),
-        fetchFromClient: ()=> brandRepo!.getBrandList(offset: offset, source: DataSourceEnum.client),
-        onResponse: (data, source) {
-          _brandModel = Brand.fromJson(data);
-
-          onUpdateFiltererBrandList();
-          sortBrandList(0);
-
-          notifyListeners();
-        },
-      );
+      await _syncFirstPage(offset);
     }else {
+      await _loadMoreBrands(offset);
+    }
+  }
 
-      final ApiResponseModel apiResponse = await brandRepo!.getBrandList(offset: offset, source: DataSourceEnum.client);
-
-      if(apiResponse.response?.statusCode == 200) {
-        final Brand parsedBrand = Brand.fromJson(apiResponse.response?.data);
-
-        _brandModel?.offset = parsedBrand.offset;
-        _brandModel?.limit = parsedBrand.limit;
-        _brandModel?.brands?.addAll(parsedBrand.brands ?? []);
+  Future<void> _syncFirstPage(int offset) async {
+    await DataSyncHelper.fetchAndSyncData(
+      fetchFromLocal: ()=> brandRepo!.getBrandList(offset: offset, source: DataSourceEnum.local),
+      fetchFromClient: ()=> brandRepo!.getBrandList(offset: offset, source: DataSourceEnum.client),
+      onResponse: (data, source) {
+        _brandModel = Brand.fromJson(data);
 
         onUpdateFiltererBrandList();
-
+        sortBrandList(0);
 
         notifyListeners();
-      }
+      },
+    );
+  }
 
+  Future<void> _loadMoreBrands(int offset) async {
+    final ApiResponseModel apiResponse = await brandRepo!.getBrandList(offset: offset, source: DataSourceEnum.client);
+
+    if(apiResponse.response?.statusCode == 200) {
+      final Brand parsedBrand = Brand.fromJson(apiResponse.response?.data);
+
+      _brandModel?.offset = parsedBrand.offset;
+      _brandModel?.limit = parsedBrand.limit;
+      _brandModel?.brands?.addAll(parsedBrand.brands ?? []);
+
+      onUpdateFiltererBrandList();
+
+
+      notifyListeners();
     }
+
   }
 
 
