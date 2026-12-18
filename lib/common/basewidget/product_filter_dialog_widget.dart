@@ -65,6 +65,8 @@ class ProductFilterDialogState extends State<ProductFilterDialog> {
   }
 
   void _populateFilterIndices(List<AuthorModel> authorList, List<AuthorModel> publishingHouse) {
+    authors.clear();
+    publishingHouses.clear();
     if(authorList.isNotEmpty) {
       for (int i = 0; i < authorList.length; i++) {
         authors.add(i);
@@ -133,7 +135,7 @@ class ProductFilterDialogState extends State<ProductFilterDialog> {
               ..._buildCategorySection(context, categoryProvider),
               if((searchProvider.productTypeIndex == 0 || searchProvider.productTypeIndex == 1) && brandProvider.brandList.isNotEmpty)
                 ..._buildBrandChildren(context, brandProvider),
-              if((authorList.isNotEmpty) && searchProvider.productTypeIndex == 0 || searchProvider.productTypeIndex == 2)
+              if((authorList.isNotEmpty) && (searchProvider.productTypeIndex == 0 || searchProvider.productTypeIndex == 2))
                 ..._buildSearchableFilterSection(
                   context,
                   titleKey: 'author_creator_artist',
@@ -142,7 +144,7 @@ class ProductFilterDialogState extends State<ProductFilterDialog> {
                   indices: authors,
                   onToggle: searchProvider.checkedToggleAuthors,
                 ),
-              if((publishingHouse.isNotEmpty) && searchProvider.productTypeIndex == 0 || searchProvider.productTypeIndex == 2)
+              if((publishingHouse.isNotEmpty) && (searchProvider.productTypeIndex == 0 || searchProvider.productTypeIndex == 2))
                 ..._buildSearchableFilterSection(
                   context,
                   titleKey: 'publishing_house',
@@ -302,15 +304,15 @@ class ProductFilterDialogState extends State<ProductFilterDialog> {
     CategoryController categoryProvider,
     BrandController brandProvider,
   ) {
-    searchProvider.setFilterApply(isFiltered: true);
     final List<int> selectedCategoryIdsList = _collectSelectedCategoryIds(categoryProvider);
     final List<int> selectedBrandIdsList = _collectSelectedBrandIds(brandProvider);
 
-    if(searchProvider.productTypeIndex == 1 && selectedCategoryIdsList.isEmpty && selectedBrandIdsList.isEmpty && searchProvider.productTypeIndex == 0) {
+    if(searchProvider.productTypeIndex == 1 && selectedCategoryIdsList.isEmpty && selectedBrandIdsList.isEmpty) {
       showCustomSnackBarWidget(getTranslated('select_brand_or_category_first', context), context, snackBarType: SnackBarType.warning);
-    } else if (searchProvider.productTypeIndex == 2 && (searchProvider.selectedAuthorIds.isEmpty && searchProvider.publishingHouseIds.isEmpty) && searchProvider.productTypeIndex == 0) {
+    } else if (searchProvider.productTypeIndex == 2 && (searchProvider.selectedAuthorIds.isEmpty && searchProvider.publishingHouseIds.isEmpty)) {
       showCustomSnackBarWidget(getTranslated('select_author_or_publishing_first', context), context, snackBarType: SnackBarType.warning);
     } else {
+      searchProvider.setFilterApply(isFiltered: true);
       String selectedCategoryId = selectedCategoryIdsList.isNotEmpty ? jsonEncode(selectedCategoryIdsList) : '[]';
       String selectedBrandId = selectedBrandIdsList.isNotEmpty ? jsonEncode(selectedBrandIdsList) : '[]';
       String selectedAuthorId = searchProvider.selectedAuthorIds.isNotEmpty ? jsonEncode(searchProvider.selectedAuthorIds) : '[]';

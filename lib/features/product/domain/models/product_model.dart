@@ -432,14 +432,14 @@ class Product {
 
   void _readPricing(Map<String, dynamic> json) {
     if(json['unit_price'] != null){
-      _unitPrice = json['unit_price'].toDouble();
+      _unitPrice = double.tryParse(json['unit_price'].toString());
     }
     if(json['purchase_price']!=null){
-      _purchasePrice = json['purchase_price'].toDouble();
+      _purchasePrice = double.tryParse(json['purchase_price'].toString());
     }
 
     if(json['tax'] != null){
-      _tax = json['tax'].toDouble();
+      _tax = double.tryParse(json['tax'].toString());
     }
 
     if(json['tax_model'] != null){
@@ -450,7 +450,7 @@ class Product {
 
     _taxType = json['tax_type'];
     if(json['discount'] != null ){
-      _discount = json['discount'].toDouble();
+      _discount = double.tryParse(json['discount'].toString());
     }
     _discountType = json['discount_type'];
     _currentStock = json['current_stock']??0;
@@ -469,13 +469,13 @@ class Product {
 
     }
     if(json['shipping_cost']!=null){
-      _shippingCost = double.parse(json['shipping_cost'].toString());
+      _shippingCost = double.tryParse(json['shipping_cost'].toString());
     }
     if(json['multiply_qty']!=null){
-      _isMultiPly = int.parse(json['multiply_qty'].toString());
+      _isMultiPly = int.tryParse(json['multiply_qty'].toString());
     }
     if(json['reviews_count']!=null){
-      _reviewCount = int.parse(json['reviews_count'].toString());
+      _reviewCount = int.tryParse(json['reviews_count'].toString());
     }
     _videoUrl = json['video_url'];
     if(json['minimum_order_qty'] != null){

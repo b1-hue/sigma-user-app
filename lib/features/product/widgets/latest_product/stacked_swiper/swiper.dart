@@ -351,13 +351,11 @@ abstract class _SwiperTimerMixin extends State<Swiper> {
   @override
   void didUpdateWidget(Swiper oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_controller != oldWidget.controller) {
-      final oldController = oldWidget.controller;
-      if (oldController != null) {
-        oldController.removeListener(_onController);
-        _controller = oldController;
-        _controller.addListener(_onController);
-      }
+    if (widget.controller != oldWidget.controller) {
+      _controller.removeListener(_onController);
+      if (oldWidget.controller == null) _controller.dispose();
+      _controller = widget.controller ?? SwiperController();
+      _controller.addListener(_onController);
     }
     if (widget.autoplay != oldWidget.autoplay) {
       if (widget.autoplay) {
@@ -371,6 +369,7 @@ abstract class _SwiperTimerMixin extends State<Swiper> {
   @override
   void dispose() {
     _controller.removeListener(_onController);
+    if (widget.controller == null) _controller.dispose();
     _stopAutoplay();
     super.dispose();
   }
@@ -701,8 +700,8 @@ class _SwiperState extends _SwiperTimerMixin {
   ) {
     final list = <Widget>[];
     //Only support bottom yet!
-    if (widget.containerHeight != null || widget.containerWidth != null) {
-      list.add(swiper);
+    if (widget.containerHeight != null) {
+      list.add(SizedBox(height: widget.containerHeight, width: widget.containerWidth, child: swiper));
     } else {
       list.add(Expanded(child: swiper));
     }

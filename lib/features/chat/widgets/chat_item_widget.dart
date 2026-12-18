@@ -48,7 +48,7 @@ class _ChatItemWidgetState extends State<ChatItemWidget> {
 
   void _resolveChatDetails(SplashController splashController) {
     image = widget.chatProvider.userTypeIndex != 0 ?
-    widget.chat!.sellerInfo != null ? widget.chat?.sellerInfo?.shops![0].imageFullUrl?.path : '' : widget.chat?.deliveryMan?.imageFullUrl?.path ?? '';
+    widget.chat!.sellerInfo != null ? widget.chat?.sellerInfo?.shops?.firstOrNull?.imageFullUrl?.path : '' : widget.chat?.deliveryMan?.imageFullUrl?.path ?? '';
 
     call = widget.chatProvider.userTypeIndex != 0 ?
     '' : '${widget.chat!.deliveryMan?.code}${widget.chat!.deliveryMan?.phone}';
@@ -57,7 +57,7 @@ class _ChatItemWidgetState extends State<ChatItemWidget> {
     widget.chat?.sellerId??widget.chat?.adminId : widget.chat!.deliveryManId;
     if(widget.chatProvider.userTypeIndex != 0){
       if(widget.chat!.sellerInfo != null && widget.chat?.adminId == null){
-        name = widget.chat!.sellerInfo!.shops![0].name ?? '';
+        name = widget.chat?.sellerInfo?.shops?.firstOrNull?.name ?? '';
       }else if(widget.chat?.adminId == 0){
         name = splashController.configModel?.inHouseShop?.name;
       }else{
@@ -70,13 +70,17 @@ class _ChatItemWidgetState extends State<ChatItemWidget> {
 
   void _resolveVacation(SplashController splashController, BuildContext context) {
     if(widget.chatProvider.userTypeIndex != 0) {
-      if (widget.chat?.sellerInfo?.shops![0].vacationEndDate != null) {
+      final shop = widget.chat?.sellerInfo?.shops?.firstOrNull;
+      final start = DateTime.tryParse(shop?.vacationStartDate ?? '');
+      final end = DateTime.tryParse(shop?.vacationEndDate ?? '');
+      vacationIsOn = false;
+      if (start != null && end != null) {
         vacationIsOn = ShopHelper.isVacationActive(
           context,
-          startDate: DateTime.parse(widget.chat!.sellerInfo!.shops![0].vacationStartDate!),
-          endDate: DateTime.parse(widget.chat!.sellerInfo!.shops![0].vacationEndDate!),
-          vacationDurationType: widget.chat!.sellerInfo!.shops![0].vacationDurationType,
-          vacationStatus: widget.chat!.sellerInfo!.shops![0].vacationStatus,
+          startDate: start,
+          endDate: end,
+          vacationDurationType: widget.chat?.sellerInfo?.shops?.firstOrNull?.vacationDurationType,
+          vacationStatus: widget.chat?.sellerInfo?.shops?.firstOrNull?.vacationStatus,
           isInHouseSeller: false,
         );
       }
@@ -119,7 +123,7 @@ class _ChatItemWidgetState extends State<ChatItemWidget> {
                   ? false
                   : widget.chat?.adminId == 0
                   ? splashController.configModel?.inhouseTemporaryClose?.status ?? false
-                  : widget.chat?.sellerInfo?.shops?[0].temporaryClose ?? false,
+                  : widget.chat?.sellerInfo?.shops?.firstOrNull?.temporaryClose ?? false,
                userType: widget.chatProvider.userTypeIndex,
               );
             }
@@ -254,5 +258,5 @@ class _ChatItemWidgetState extends State<ChatItemWidget> {
     ]);
   }
 
-  bool isShopTemporaryClose(SplashController splashController) => widget.chat?.sellerInfo?.shops?[0].temporaryClose ?? false || ((widget.chat?.adminId == 0) && (splashController.configModel?.inhouseTemporaryClose?.status ?? false));
+  bool isShopTemporaryClose(SplashController splashController) => widget.chat?.sellerInfo?.shops?.firstOrNull?.temporaryClose ?? false || ((widget.chat?.adminId == 0) && (splashController.configModel?.inhouseTemporaryClose?.status ?? false));
 }

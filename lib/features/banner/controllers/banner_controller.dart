@@ -37,7 +37,7 @@ class BannerController extends ChangeNotifier {
   BannerModel? topSideBarBannerBottom;
 
   Future<void> getBannerList() async {
-    DataSyncHelper.fetchAndSyncData(
+    await DataSyncHelper.fetchAndSyncData(
       fetchFromLocal: () =>
           bannerServiceInterface!.getList(source: DataSourceEnum.local),
       fetchFromClient: () =>

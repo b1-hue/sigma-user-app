@@ -107,6 +107,22 @@ Future<void> _pumpItem(
 }
 
 void main() {
+  testWidgets('seller without shops still renders the message', (tester) async {
+    final controller = ChatController(chatServiceInterface: _RecordingChatService());
+    final splash = _FakeSplash(_config());
+    addTearDown(controller.dispose);
+    addTearDown(splash.dispose);
+    await _pumpItem(tester,
+        chat: Chat.fromJson({
+          'id': 3, 'message': 'No shop yet', 'seller_id': 5,
+          'unseen_message_count': 0, 'created_at': _recentIso(),
+          'seller_info': {'shops': []},
+        }),
+        controller: controller, splash: splash, callBack: () {}, userTypeIndex: 1);
+    expect(find.text('No shop yet'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('seller chat shows shop, message, unseen badge; tap marks seen',
       (tester) async {
     final service = _RecordingChatService();

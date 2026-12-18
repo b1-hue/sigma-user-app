@@ -433,6 +433,11 @@ void main() {
       expect(failed, isFalse);
       expect(controller.isConfirmingReceipt, isFalse);
       expect(service.calls, ['confirm:100', 'order:100', 'details:100', 'confirm:100']);
+
+      service.onConfirmReceipt = (id) async => _ok({});
+      service.onGetOrderFromOrderId = (id) async => throw StateError('refresh failed');
+      await expectLater(controller.confirmReceipt(100, ctx), throwsStateError);
+      expect(controller.isConfirmingReceipt, isFalse);
     });
 
     testWidgets('downloadDigitalProduct stores resend time and releases loading on errors',

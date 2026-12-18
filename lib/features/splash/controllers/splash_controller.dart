@@ -182,6 +182,8 @@ class SplashController extends ChangeNotifier {
   }
 
   void _scheduleMaintenanceTimerIfNeeded() {
+    _maintenanceTimer?.cancel();
+    if (_disposed) return;
     if (_configModel?.maintenanceModeData?.maintenanceStatus == 0) {
       if (_configModel
               ?.maintenanceModeData?.selectedMaintenanceSystem?.customerApp ==
@@ -298,8 +300,19 @@ class SplashController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Timer? _maintenanceTimer;
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _maintenanceTimer?.cancel();
+    super.dispose();
+  }
+
   void _startTimer(DateTime startTime) {
-    Timer.periodic(const Duration(seconds: 30), (Timer timer) {
+    _maintenanceTimer?.cancel();
+    _maintenanceTimer = Timer.periodic(const Duration(seconds: 30), (Timer timer) {
       DateTime now = DateTime.now();
 
       if (now.isAfter(startTime) || now.isAtSameMomentAs(startTime)) {

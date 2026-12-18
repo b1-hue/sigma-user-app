@@ -112,15 +112,12 @@ class _StubReviewService extends Fake implements ReviewServiceInterface {
         data: const {'message': 'ok'},
       ));
     }
-    return ApiResponseModel.withSuccess(
-        _FakeStatusResponse(statusCode, reasonPhrase ?? ''));
+    return ApiResponseModel.withSuccess(Response(
+      requestOptions: RequestOptions(path: '/delivery-review'),
+      statusCode: statusCode,
+      statusMessage: reasonPhrase,
+    ));
   }
-}
-
-class _FakeStatusResponse extends Fake {
-  _FakeStatusResponse(this.statusCode, this.reasonPhrase);
-  int statusCode;
-  String reasonPhrase;
 }
 
 String _price(double value) =>

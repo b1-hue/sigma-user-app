@@ -52,7 +52,7 @@ class CheckoutRepository implements CheckoutRepositoryInterface{
  @override
   Future<ApiResponseModel> offlinePaymentPlaceOrder(String? addressID, String? billingAddressId, String? orderNote, List <String?> typeKey, List<String> typeValue, int? id, String name, String? paymentNote, bool? isCheckCreateAccount, String? password, String? imagePath) async {
     try {
-      int isCheckAccount = isCheckCreateAccount! ? 1: 0;
+      int isCheckAccount = isCheckCreateAccount == true ? 1: 0;
 
       // 1. تجهيز كافة الحقول الأصلية الخاصة بالسيستم داخل Map عادي
       Map<String, dynamic> fields = _buildOfflinePaymentFields(
@@ -155,7 +155,7 @@ class CheckoutRepository implements CheckoutRepositoryInterface{
       ) async {
 
     try {
-      int isCheckAccount = isCheckCreateAccount! ? 1: 0;
+      int isCheckAccount = isCheckCreateAccount == true ? 1: 0;
       final response = await dioClient!.post(AppConstants.digitalPayment, data: {
         "order_note": orderNote,
         "customer_id":  customerId,
@@ -172,8 +172,8 @@ class CheckoutRepository implements CheckoutRepositoryInterface{
       });
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
-      final error = e as DioException;
-      return ApiResponseModel.withError( ApiErrorHandler.getMessage(e), responseValue: (error.response) );
+      final error = e is DioException ? e : null;
+      return ApiResponseModel.withError( ApiErrorHandler.getMessage(e), responseValue: error?.response );
     }
   }
 

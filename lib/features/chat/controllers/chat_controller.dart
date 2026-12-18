@@ -293,7 +293,7 @@ class ChatController extends ChangeNotifier {
 
   Future<void> _pickCameraImage() async {
     final XFile? pickedImage = await ImageValidationHelper.validateAndPickImage(
-        source: ImageSource.gallery,
+        source: ImageSource.camera,
         context: Get.context!,
         imageQuality: AppConstants.imageQuality, maxWidth: 400
     );

@@ -5,6 +5,18 @@ import 'package:flutter_sixvalley_ecommerce/features/product_details/domain/mode
     show Reviews;
 
 void main() {
+  test('product prices accept decimal strings and missing shipping data', () {
+    final product = Product.fromJson({
+      'unit_price': '12.50', 'purchase_price': '10', 'tax': '2.5',
+      'discount': '1', 'shipping_cost': 'unknown',
+    });
+    expect(product.unitPrice, 12.5);
+    expect(product.purchasePrice, 10);
+    expect(product.tax, 2.5);
+    expect(product.discount, 1);
+    expect(product.shippingCost, isNull);
+  });
+
   group('ProductModel', () {
     test('constructor stores every field and toJson maps them', () {
       final product = Product(id: 9, name: 'Mask', unitPrice: 12.5);

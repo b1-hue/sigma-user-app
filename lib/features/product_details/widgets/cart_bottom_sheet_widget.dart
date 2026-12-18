@@ -1112,7 +1112,7 @@ class QuantityButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasStock = stock != null;
-    final atMax = isIncrement && hasStock && quantity! >= stock! && !digitalProduct;
+    final atMax = isIncrement && !digitalProduct && (!hasStock || quantity! >= stock!);
     final atMin = !isIncrement && quantity == 1;
     final disabled = atMax || atMin;
     return Material(

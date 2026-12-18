@@ -689,7 +689,7 @@ class AuthController with ChangeNotifier {
             action: RouteAction.push,
             toNavigateScreen: toNavigateScreen,
             onLoginSuccess: onLoginSuccess);
-      } else {
+      } else if (apiResponse.response!.data["token"] == 'inactive') {
         showCustomSnackBarWidget(
             apiResponse.response!.data["message"], Get.context!,
             snackBarType: SnackBarType.error);

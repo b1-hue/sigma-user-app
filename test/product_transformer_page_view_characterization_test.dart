@@ -528,7 +528,7 @@ void main() {
       expect(find.text('Page 2'), findsOneWidget);
     });
 
-    testWidgets('didUpdateWidget creates a controller when none is supplied',
+    testWidgets('didUpdateWidget honors an explicit index with an internal controller',
         (tester) async {
       final changed = <int>[];
 
@@ -540,7 +540,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Page 0'), findsOneWidget);
+      expect(changed, [1]);
+      expect(find.text('Page 1'), findsOneWidget);
     });
 
     testWidgets('didUpdateWidget toggles transformer and swaps index controller listener',
@@ -589,18 +590,18 @@ void main() {
         transformer: PageTransformerBuilder(builder: (child, info) => child),
       ));
       await tester.pumpAndSettle();
-      expect(changed, [1, 0]);
-      expect(find.text('Page 0'), findsOneWidget);
+      expect(changed, [1]);
+      expect(find.text('Page 1'), findsOneWidget);
 
       unawaited(c1.move(2, animation: true));
       await tester.pumpAndSettle();
-      expect(changed, [1, 0]);
-      expect(find.text('Page 0'), findsOneWidget);
+      expect(changed, [1]);
+      expect(find.text('Page 1'), findsOneWidget);
 
       final moveToTwo = c2.move(2, animation: true);
       await tester.pumpAndSettle();
       await moveToTwo;
-      expect(changed, [1, 0, 2]);
+      expect(changed, [1, 2]);
       expect(find.text('Page 2'), findsOneWidget);
 
       await tester.pumpWidget(_view(
@@ -610,7 +611,7 @@ void main() {
       ));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.text('Page 0'), findsOneWidget);
+      expect(find.text('Page 2'), findsOneWidget);
     });
 
     testWidgets('drag scrolls a page and reports forward scroll info',
