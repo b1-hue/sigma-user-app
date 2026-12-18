@@ -40,9 +40,6 @@ class _ChatItemWidgetState extends State<ChatItemWidget> {
   Widget build(BuildContext context) {
     final SplashController splashController = Provider.of<SplashController>(context, listen: false);
 
-    _resolveChatDetails(splashController);
-    _resolveVacation(splashController, context);
-
     return _buildUserAccountWasDeletedConsumer(splashController);
   }
 
@@ -102,10 +99,12 @@ class _ChatItemWidgetState extends State<ChatItemWidget> {
   Consumer<ChatController> _buildUserAccountWasDeletedConsumer(SplashController splashController) {
     return Consumer<ChatController>(
       builder: (context, chatController,_) {
+        _resolveChatDetails(splashController);
+        _resolveVacation(splashController, context);
         return InkWell(
           onTap: (){
             chatController.seenMessage( context, id,id,);
-            if((name!.trim().isEmpty || name == 'Shop not found' || name!.trim()=='') && widget.chat?.adminId == null) {
+            if(((name ?? '').trim().isEmpty || name == 'Shop not found') && widget.chat?.adminId == null) {
               showCustomSnackBarWidget(getTranslated('user_account_was_deleted', context), Get.context!, snackBarType: SnackBarType.error);
             }else{
               widget.callBack();

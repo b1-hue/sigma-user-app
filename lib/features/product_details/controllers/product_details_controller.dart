@@ -186,24 +186,27 @@ class ProductDetailsController extends ChangeNotifier {
     _isDownloadLoading = true;
     notifyListeners();
 
-    var status = await Permission.storage.status;
-    if (!status.isGranted) {
-      await Permission.storage.request();
-    }
-
-    var selectedFolderType = AndroidFolderType.download;
     final subFolderPathCtrl = TextEditingController();
-
     try {
+      final status = await Permission.storage.status;
+      if (!status.isGranted) await Permission.storage.request();
+      final selectedFolderType = AndroidFolderType.download;
       if(isIos) {
         await _previewDownloadForIos(url, fileName);
       } else {
         await _previewDownloadForAndroid(url, fileName, subFolderPathCtrl, selectedFolderType);
       }
+    } catch (_) {
+      final context = Get.context;
+      if (context != null && context.mounted) {
+        showCustomSnackBarWidget(getTranslated('product_download_failed', context), context,
+            snackBarType: SnackBarType.error);
+      }
     } finally {
       subFolderPathCtrl.dispose();
+      _isDownloadLoading = false;
+      notifyListeners();
     }
-    notifyListeners();
   }
 
   Future<void> _previewDownloadForIos(String url, String fileName) async {
@@ -228,9 +231,10 @@ class ProductDetailsController extends ChangeNotifier {
         ScaffoldMessenger.of(Get.context!).showSnackBar(const SnackBar(content: Text("File already downloaded")));
         _isDownloadLoading = false;
       } else {
-        apiResponse.listen((d) => downloadData.addAll(d), onDone: () {
-          savedFile.writeAsBytes(downloadData);
-        });
+        await for (final chunk in apiResponse) {
+          downloadData.addAll(chunk);
+        }
+        await savedFile.writeAsBytes(downloadData);
         showCustomSnackBarWidget(getTranslated('product_downloaded_successfully', Get.context!), Get.context!, snackBarType: SnackBarType.success);
 
         _isDownloadLoading = false;

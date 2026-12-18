@@ -188,6 +188,12 @@ void main() {
     expect(find.text('Any query? Feel free to call or mail Us'), findsNothing);
   });
 
+  testWidgets('empty maintenance messages show both defaults', (tester) async {
+    await _pumpMaintenance(tester, _config(message: '', body: '', businessNumber: 0, businessEmail: 0));
+    expect(find.text('We are Working On Something Special!'), findsOneWidget);
+    expect(find.textContaining('We apologize for any inconvenience'), findsOneWidget);
+  });
+
   testWidgets('custom message keeps the default body when body is null',
       (tester) async {
     await _pumpMaintenance(

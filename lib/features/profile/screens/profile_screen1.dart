@@ -422,11 +422,11 @@ class _ProfileScreen1State extends State<ProfileScreen1> {
       toolTipMessage: (config?.customerVerification?.email == 1 && profile.userInfoModel?.emailVerifiedAt == null) ? getTranslated('email_not_verified', context)! : '',
       toolTipKey: emailToolTipKey,
       suffixOnTap: () {
-        if(profile.userInfoModel?.emailVerifiedAt == null) {
+        if(config != null && profile.userInfoModel?.emailVerifiedAt == null) {
           SignUpModel signUpModel = SignUpModel(
             email: _emailController.text.trim(),
           );
-          authController.sendVerificationCode(config!, signUpModel, type: 'email', fromPage: FromPage.profile);
+          authController.sendVerificationCode(config, signUpModel, type: 'email', fromPage: FromPage.profile);
         }
       },
       onChanged: (value) {
@@ -459,10 +459,9 @@ class _ProfileScreen1State extends State<ProfileScreen1> {
           suffixOnTap: () {
             if(profile.userInfoModel?.isPhoneVerified == 0) {
               final configModel = Provider.of<SplashController>(context, listen : false).configModel;
-              SignUpModel signUpModel = SignUpModel(
-                phone : _phoneController.text.trim(),
-              );
-              authController.sendVerificationCode(configModel!, signUpModel, type: 'phone', fromPage: FromPage.profile);
+              if (configModel == null) return;
+              final signUpModel = SignUpModel(phone: _phoneController.text.trim());
+              authController.sendVerificationCode(configModel, signUpModel, type: 'phone', fromPage: FromPage.profile);
             }
           },
           isAmount: true,

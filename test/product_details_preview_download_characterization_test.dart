@@ -297,6 +297,22 @@ void main() {
     expect(find.text('File already downloaded'), findsOneWidget);
   });
 
+  testWidgets('preview transport exceptions reset loading and notify listeners', (tester) async {
+    await _mockChannels(tester, []);
+    await tester.pumpWidget(wrap());
+    final service = _FakeService()
+      ..onPreviewDownload = (_) async => throw const SocketException('offline');
+    final controller = ProductDetailsController(productDetailsServiceInterface: service);
+    addTearDown(controller.dispose);
+    final loading = <bool>[];
+    controller.addListener(() => loading.add(controller.isDownloadLoading));
+    await _runPreview(tester, controller, () => controller.previewDownload(
+      url: 'https://example.test/fail.pdf', fileName: 'fail.pdf', isIos: true));
+    await tester.pumpAndSettle();
+    expect(loading, [true, false]);
+    expect(find.text('Product download failed'), findsOneWidget);
+  });
+
   testWidgets('iOS failure branch shows failure snackbar and pops the route',
       (tester) async {
     final managerCalls = <Map<String, dynamic>>[];

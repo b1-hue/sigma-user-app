@@ -40,24 +40,27 @@ Future<void> _uploadPickedProfileImage(
     progress.dispose();
     return;
   }
-  _showUploadProgressDialog(context, progress);
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final dialog = _uploadProgressDialog(context, progress);
+  navigator.push(dialog);
   try {
     await _sendProfileImageUpload(image, progress);
     if (context.mounted) {
       await Provider.of<ProfileController>(context, listen: false)
           .getUserInfo(context);
     }
+    if (!messenger.mounted) return;
     messenger.showSnackBar(
         const SnackBar(content: Text('تم تحديث صورة الملف الشخصي.')));
   } finally {
-    if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
+    if (dialog.isActive) navigator.removeRoute(dialog);
     progress.dispose();
   }
 }
 
-void _showUploadProgressDialog(
+DialogRoute<void> _uploadProgressDialog(
     BuildContext context, ValueNotifier<double?> progress) {
-  showDialog<void>(
+  return DialogRoute<void>(
       context: context,
       barrierDismissible: false,
       builder: (_) => PopScope(

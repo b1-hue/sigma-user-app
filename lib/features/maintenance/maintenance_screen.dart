@@ -82,10 +82,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> with WidgetsBindi
     if (message != null && message.isNotEmpty) {
       return _buildConfigModelChildren(configModel!, context);
     }
-    if (message == null) {
-      return _buildMaintenanceTitleChildren(context);
-    }
-    return const [];
+    return _buildMaintenanceTitleChildren(context);
   }
 
   List<Widget> _buildBodyWidgets(ConfigModel? configModel, Size size, BuildContext context) {
@@ -96,14 +93,11 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> with WidgetsBindi
         SizedBox(height: size.height * 0.07),
       ];
     }
-    if (body == null) {
-      return [
-        Text(getTranslated('maintenance_body', context)!,
-            textAlign: TextAlign.justify, style: titilliumRegular),
-        SizedBox(height: size.height * 0.07),
-      ];
-    }
-    return const [];
+    return [
+      Text(getTranslated('maintenance_body', context)!,
+          textAlign: TextAlign.justify, style: titilliumRegular),
+      SizedBox(height: size.height * 0.07),
+    ];
   }
 
   List<Widget> _buildContactWidgets(ConfigModel? configModel, Size size, BuildContext context) {

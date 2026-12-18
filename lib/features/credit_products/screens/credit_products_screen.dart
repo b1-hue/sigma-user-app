@@ -56,6 +56,7 @@ class _CreditProductsScreenState extends State<CreditProductsScreen> {
       final products = await dio.get('/api/v1/credit-products');
       List<Map<String, dynamic>> requests = [];
       bool requestsFailed = false;
+      if (!mounted || serial != _loadSerial) return;
       if (_loggedIn) {
         try {
           final mine = await dio.get('/api/v1/credit-products/my-requests');
