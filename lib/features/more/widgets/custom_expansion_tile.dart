@@ -667,22 +667,66 @@ class _CustomExpansionTileState extends State<CustomExpansionTile>
     final ThemeData theme = Theme.of(context);
     final ExpansionTileThemeData customExpansionTileTheme =
         ExpansionTileTheme.of(context);
-    final Color backgroundColor = _backgroundColor.value ??
-        customExpansionTileTheme.backgroundColor ??
-        Colors.transparent;
     final ShapeBorder customExpansionTileBorder = _border.value ??
         const Border(
           top: BorderSide(color: Colors.transparent),
           bottom: BorderSide(color: Colors.transparent),
         );
-    final Clip clipBehavior = widget.clipBehavior ??
-        customExpansionTileTheme.clipBehavior ??
-        Clip.antiAlias;
+    final Color backgroundColor = _backgroundColor.value ??
+        customExpansionTileTheme.backgroundColor ??
+        Colors.transparent;
+    final Decoration decoration = ShapeDecoration(
+      color: backgroundColor,
+      shape: customExpansionTileBorder,
+    );
+    final Widget tile = _buildTile(
+        context, theme, customExpansionTileTheme, decoration, child);
+    final bool isShapeProvided = widget.shape != null ||
+        customExpansionTileTheme.shape != null ||
+        widget.collapsedShape != null ||
+        customExpansionTileTheme.collapsedShape != null;
+    if (isShapeProvided) {
+      return _buildClipBehaviorMaterial(
+          _clipBehavior(customExpansionTileTheme), backgroundColor,
+          customExpansionTileBorder, tile);
+    }
+    return DecoratedBox(
+      decoration: decoration,
+      child: tile,
+    );
+  }
+
+  Clip _clipBehavior(ExpansionTileThemeData customExpansionTileTheme) =>
+      widget.clipBehavior ??
+      customExpansionTileTheme.clipBehavior ??
+      Clip.antiAlias;
+
+  Widget _buildTile(BuildContext context, ThemeData theme,
+      ExpansionTileThemeData customExpansionTileTheme, Decoration decoration,
+      Widget? child) {
     final MaterialLocalizations localizations =
         MaterialLocalizations.of(context);
     final String onTapHint = _isExpanded
         ? localizations.expansionTileExpandedTapHint
         : localizations.expansionTileCollapsedTapHint;
+    return Padding(
+      padding: decoration.padding,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Semantics(
+            hint: _semanticsHint(theme, localizations),
+            onTapHint: onTapHint,
+            child: _buildInkWell(context),
+          ),
+          _buildExpandedAlignmentClipRect(customExpansionTileTheme, child),
+        ],
+      ),
+    );
+  }
+
+  String? _semanticsHint(
+      ThemeData theme, MaterialLocalizations localizations) {
     String? semanticsHint;
     switch (theme.platform) {
       case TargetPlatform.iOS:
@@ -696,40 +740,7 @@ class _CustomExpansionTileState extends State<CustomExpansionTile>
       case TargetPlatform.windows:
         break;
     }
-
-    final Decoration decoration = ShapeDecoration(
-      color: backgroundColor,
-      shape: customExpansionTileBorder,
-    );
-
-    final Widget tile = Padding(
-      padding: decoration.padding,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Semantics(
-            hint: semanticsHint,
-            onTapHint: onTapHint,
-            child: _buildInkWell(context),
-          ),
-          _buildExpandedAlignmentClipRect(customExpansionTileTheme, child),
-        ],
-      ),
-    );
-
-    final bool isShapeProvided = widget.shape != null ||
-        customExpansionTileTheme.shape != null ||
-        widget.collapsedShape != null ||
-        customExpansionTileTheme.collapsedShape != null;
-
-    if (isShapeProvided) {
-      return _buildClipBehaviorMaterial(clipBehavior, backgroundColor, customExpansionTileBorder, tile);
-    }
-
-    return DecoratedBox(
-      decoration: decoration,
-      child: tile,
-    );
+    return semanticsHint;
   }
 
   Material _buildClipBehaviorMaterial(Clip clipBehavior, Color backgroundColor, ShapeBorder customExpansionTileBorder, Widget tile) {

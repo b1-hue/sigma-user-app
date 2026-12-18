@@ -95,12 +95,7 @@ class CustomerOrderState extends StatelessWidget {
           ? 'تم تسجيل رد المبلغ.'
           : getTranslated('order_refund_pending', context)!));
     }
-    final shipments = order.shipmentCount > 1
-        ? Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Text('يُجهَّز طلبك من أكثر من تاجر ويصلك على ${order.shipmentCount} شحنات.',
-                style: Theme.of(context).textTheme.bodySmall))
-        : const SizedBox.shrink();
+    final shipments = _buildShipmentsNotice(context);
     if (order.customerFulfillmentStatus == null ||
         !['pending', 'confirmed', 'processing'].contains(order.orderStatus)) {
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [shipments, _cancelSection(context)]);
@@ -110,6 +105,25 @@ class CustomerOrderState extends StatelessWidget {
         .toList();
     final preparing =
         reasons.isEmpty || order.customerFulfillmentStatus == 'preparing';
+    final message = _buildPendingMessage(reasons, preparing);
+    final colors = Theme.of(context).colorScheme;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      shipments,
+      _buildColorsContainer(colors, preparing, message, reasons, context),
+      _cancelSection(context),
+    ]);
+  }
+
+  Widget _buildShipmentsNotice(BuildContext context) {
+    return order.shipmentCount > 1
+        ? Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text('يُجهَّز طلبك من أكثر من تاجر ويصلك على ${order.shipmentCount} شحنات.',
+                style: Theme.of(context).textTheme.bodySmall))
+        : const SizedBox.shrink();
+  }
+
+  String _buildPendingMessage(List<String> reasons, bool preparing) {
     const labels = {
       'order_payment_rejected': 'إعادة تقديم إثبات الدفع بعد رفضه',
       'order_payment_review': 'الدفع قيد المراجعة',
@@ -119,16 +133,10 @@ class CustomerOrderState extends StatelessWidget {
     // Payment under review is said once, in short words.
     final underReview = order.purchaseEligibility?['stage'] == 'payment_under_review' ||
         (reasons.length == 1 && reasons.first == 'order_payment_review');
-    final message = underReview
+    return underReview
         ? 'الدفع قيد المراجعة'
         : (order.purchaseEligibility?['message'] as String?) ??
             (preparing ? 'قيد التجهيز' : 'الطلب بانتظار ${reasons.map((e) => labels[e] ?? e).join(' و')}');
-    final colors = Theme.of(context).colorScheme;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      shipments,
-      _buildColorsContainer(colors, preparing, message, reasons, context),
-      _cancelSection(context),
-    ]);
   }
 
   Container _buildDeliveredContainer(BuildContext context) {

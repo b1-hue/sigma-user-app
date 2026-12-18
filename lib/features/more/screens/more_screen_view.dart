@@ -455,11 +455,6 @@ class _MoreScreenState extends State<MoreScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthController>();
     final arabic = Directionality.of(context) == TextDirection.rtl;
-    String t(String key) => getTranslated(key, context)!;
-    void openCredit() => Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => const CreditProductsScreen()));
-    void openDevices() => RouterHelper.getDashboardRoute(
-        page: 'medical_devices', action: RouteAction.push);
     return Scaffold(
         body: SigmaResponsiveContent(
             child: RefreshIndicator(
@@ -467,85 +462,91 @@ class _MoreScreenState extends State<MoreScreen> {
                 child: ListView(children: [
                   const ProfileInfoSectionWidget(),
                   if (auth.isLoggedIn()) ...[
-                    _buildLoadWalletOverviewAccountOverviewSection(),
-                    const _QuickBlocks(),
-                    SigmaSection(children: [
-                      SigmaMenuTile(
-                          icon: SigmaIcons.person,
-                          title: t('account_profile'),
-                          onTap: () => RouterHelper.getProfileScreen1Route(
-                              action: RouteAction.push)),
-                      SigmaMenuTile(
-                          icon: SigmaIcons.wallet2,
-                          title: t('account_wallet'),
-                          onTap: () => RouterHelper.getWalletRoute(
-                              action: RouteAction.push)),
-                      SigmaMenuTile(
-                          icon: SigmaIcons.calendarCheck,
-                          title: t('account_subscriptions'),
-                          onTap: () => RouterHelper.getMonthlySubscriptionRoute(
-                              action: RouteAction.push)),
-                      SigmaMenuTile(
-                          icon: SigmaIcons.creditCard2Front,
-                          title: arabic
-                              ? 'اشترِ الآن وادفع لاحقًا'
-                              : 'Buy now, pay later',
-                          onTap: openCredit),
-                      SigmaMenuTile(
-                          icon: SigmaIcons.heartPulse,
-                          title: arabic ? 'الأجهزة الطبية' : 'Medical devices',
-                          onTap: openDevices),
-                      SigmaMenuTile(
-                          icon: SigmaIcons.truck,
-                          title: t('orders_track'),
-                          onTap: () => RouterHelper.getGuestTrackOrderRoute(
-                              action: RouteAction.push)),
-                      SigmaMenuTile(
-                          icon: SigmaIcons.gear,
-                          title: t('account_settings'),
-                          onTap: () => RouterHelper.getSettingsRoute(
-                              action: RouteAction.push)),
-                    ]),
-                    SigmaSection(children: [
-                      SigmaMenuTile(
-                          icon: SigmaIcons.boxArrowLeft,
-                          title: t('account_sign_out'),
-                          danger: true,
-                          onTap: () => showModalBottomSheet<void>(
-                              context: context,
-                              backgroundColor: Colors.transparent,
-                              builder: (_) =>
-                                  const LogoutCustomBottomSheetWidget())),
-                    ]),
+                    ..._buildLoggedInSections(context, arabic),
                   ] else ...[
-                    const MoreHorizontalSection(),
-                    const SizedBox(height: SigmaCare.space16),
-                    _buildArabicSigmaSection(arabic),
-                    SigmaSection(children: [
-                      SigmaMenuTile(
-                          icon: SigmaIcons.truck,
-                          title: t('orders_track'),
-                          onTap: () => RouterHelper.getGuestTrackOrderRoute(
-                              action: RouteAction.push)),
-                      SigmaMenuTile(
-                          icon: SigmaIcons.creditCard2Front,
-                          title: arabic
-                              ? 'اشترِ الآن وادفع لاحقًا'
-                              : 'Buy now, pay later',
-                          onTap: openCredit),
-                      SigmaMenuTile(
-                          icon: SigmaIcons.heartPulse,
-                          title: arabic ? 'الأجهزة الطبية' : 'Medical devices',
-                          onTap: openDevices),
-                      SigmaMenuTile(
-                          icon: SigmaIcons.gear,
-                          title: t('account_settings'),
-                          onTap: () => RouterHelper.getSettingsRoute(
-                              action: RouteAction.push)),
-                    ]),
+                    ..._buildGuestSections(context, arabic),
                   ],
                   const SizedBox(height: SigmaCare.space8),
                 ]))));
+  }
+
+  void _openCredit(BuildContext context) => Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const CreditProductsScreen()));
+
+  void _openDevices() => RouterHelper.getDashboardRoute(
+      page: 'medical_devices', action: RouteAction.push);
+
+  SigmaMenuTile _menuTile(IconData icon, String title, VoidCallback onTap) =>
+      SigmaMenuTile(icon: icon, title: title, onTap: onTap);
+
+  List<Widget> _buildLoggedInSections(BuildContext context, bool arabic) => [
+        _buildLoadWalletOverviewAccountOverviewSection(),
+        const _QuickBlocks(),
+        _buildAccountMenuSection(context, arabic),
+        _buildSignOutSection(context),
+      ];
+
+  List<Widget> _buildGuestSections(BuildContext context, bool arabic) => [
+        const MoreHorizontalSection(),
+        const SizedBox(height: SigmaCare.space16),
+        _buildArabicSigmaSection(arabic),
+        SigmaSection(children: [
+          _menuTile(SigmaIcons.truck, getTranslated('orders_track', context)!,
+              () => RouterHelper.getGuestTrackOrderRoute(
+                  action: RouteAction.push)),
+          _menuTile(
+              SigmaIcons.creditCard2Front,
+              arabic ? 'اشترِ الآن وادفع لاحقًا' : 'Buy now, pay later',
+              () => _openCredit(context)),
+          _menuTile(
+              SigmaIcons.heartPulse,
+              arabic ? 'الأجهزة الطبية' : 'Medical devices',
+              _openDevices),
+          _menuTile(
+              SigmaIcons.gear,
+              getTranslated('account_settings', context)!,
+              () => RouterHelper.getSettingsRoute(action: RouteAction.push)),
+        ]),
+      ];
+
+  SigmaSection _buildAccountMenuSection(BuildContext context, bool arabic) {
+    return SigmaSection(children: [
+      _menuTile(SigmaIcons.person, getTranslated('account_profile', context)!,
+          () => RouterHelper.getProfileScreen1Route(action: RouteAction.push)),
+      _menuTile(SigmaIcons.wallet2, getTranslated('account_wallet', context)!,
+          () => RouterHelper.getWalletRoute(action: RouteAction.push)),
+      _menuTile(
+          SigmaIcons.calendarCheck,
+          getTranslated('account_subscriptions', context)!,
+          () => RouterHelper.getMonthlySubscriptionRoute(
+              action: RouteAction.push)),
+      _menuTile(
+          SigmaIcons.creditCard2Front,
+          arabic ? 'اشترِ الآن وادفع لاحقًا' : 'Buy now, pay later',
+          () => _openCredit(context)),
+      _menuTile(
+          SigmaIcons.heartPulse,
+          arabic ? 'الأجهزة الطبية' : 'Medical devices',
+          _openDevices),
+      _menuTile(SigmaIcons.truck, getTranslated('orders_track', context)!,
+          () => RouterHelper.getGuestTrackOrderRoute(
+              action: RouteAction.push)),
+      _menuTile(SigmaIcons.gear, getTranslated('account_settings', context)!,
+          () => RouterHelper.getSettingsRoute(action: RouteAction.push)),
+    ]);
+  }
+
+  SigmaSection _buildSignOutSection(BuildContext context) {
+    return SigmaSection(children: [
+      SigmaMenuTile(
+          icon: SigmaIcons.boxArrowLeft,
+          title: getTranslated('account_sign_out', context)!,
+          danger: true,
+          onTap: () => showModalBottomSheet<void>(
+              context: context,
+              backgroundColor: Colors.transparent,
+              builder: (_) => const LogoutCustomBottomSheetWidget())),
+    ]);
   }
 
   _AccountOverviewSection _buildLoadWalletOverviewAccountOverviewSection() {

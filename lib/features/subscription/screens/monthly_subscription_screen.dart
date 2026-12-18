@@ -191,39 +191,47 @@ class _MonthlySubscriptionScreenState extends State<MonthlySubscriptionScreen>
     final lower = active &&
         (double.tryParse('${item['purchase_limit']}') ?? 0) <
             (double.tryParse('${allowance?['base_limit']}') ?? 0);
-    String money(double value) =>
-        '${NumberFormat('#,##0.###', 'ar').format(value)} ج.م';
-    final title = renew
-        ? 'تجديد حد الباقة'
-        : !active
-            ? 'الاشتراك في الباقة'
-            : lower
-                ? 'الانتقال لباقة أقل'
-                : 'ترقية الباقة';
-    Widget line(String label, String value, [Color? color]) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: _buildLabelRow(label, value, color),
-        );
+    final title = _confirmTitle(renew, active, lower);
     final accepted = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
               title: Text(title),
-              content: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    line('الباقة', '${item['name']}'),
-                    line('المبلغ', money(amount), SigmaCare.primary),
-                    line('طريقة الدفع', 'رصيد المحفظة'),
-                    if (balance != null) line('رصيدك الآن', money(balance)),
-                    if (balance != null && !short)
-                      line('رصيدك بعد الخصم', money(balance - amount)),
-                    const SizedBox(height: 8),
-                    _buildShortText(short, renew, lower),
-                  ]),
+              content: _buildConfirmContent(
+                  item, amount, balance, short, renew, lower),
               actions: _buildOpenWalletChildren(ctx, short),
             ));
     return accepted == true;
+  }
+
+  String _confirmTitle(bool renew, bool active, bool lower) {
+    if (renew) return 'تجديد حد الباقة';
+    if (!active) return 'الاشتراك في الباقة';
+    return lower ? 'الانتقال لباقة أقل' : 'ترقية الباقة';
+  }
+
+  String _money(double value) =>
+      '${NumberFormat('#,##0.###', 'ar').format(value)} ج.م';
+
+  Widget _confirmLine(String label, String value, [Color? color]) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: _buildLabelRow(label, value, color),
+      );
+
+  Widget _buildConfirmContent(Map item, double amount, double? balance,
+      bool short, bool renew, bool lower) {
+    return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _confirmLine('الباقة', '${item['name']}'),
+          _confirmLine('المبلغ', _money(amount), SigmaCare.primary),
+          _confirmLine('طريقة الدفع', 'رصيد المحفظة'),
+          if (balance != null) _confirmLine('رصيدك الآن', _money(balance)),
+          if (balance != null && !short)
+            _confirmLine('رصيدك بعد الخصم', _money(balance - amount)),
+          const SizedBox(height: 8),
+          _buildShortText(short, renew, lower),
+        ]);
   }
 
   List<Widget> _buildOpenWalletChildren(BuildContext ctx, bool short) {
@@ -345,50 +353,54 @@ class _MonthlySubscriptionScreenState extends State<MonthlySubscriptionScreen>
             child: ListView(
                 controller: scrollController,
                 padding: const EdgeInsets.all(16),
-                children: [
-                  if (error != null)
-                    _buildBusySemantics(context),
-                  if (data == null && error == null)
-                    const Padding(
-                        padding: EdgeInsets.all(40),
-                        child: Center(child: CircularProgressIndicator())),
-                  if (data != null) ...[
-                    walletCard(),
-                    if (subscription['legacy_open_payment'] != null)
-                      const Text(
-                          'توجد عملية سابقة محفوظة في السجل. لا تُخصم تلقائيًا؛ تابع حالتها مع الإدارة.'),
-                    if (subscription['active'] != true &&
-                        data?['auto_renew_waiting'] == true)
-                      const Padding(
-                          padding: EdgeInsets.only(top: 12),
-                          child: Text(
-                              'التجديد التلقائي مفعّل. باقتك متوقفة، وبمجرد إيداع قيمتها في المحفظة تتجدد تلقائيًا.',
-                              style: TextStyle(color: SigmaCare.warning))),
-                    const SizedBox(height: 12),
-                    MonthlySubscriptionSummary(
-                        subscription: subscription,
-                        busy: busy,
-                        onCheckout: null),
-                    if (data?['packages'] != null)
-                      _buildMonthlyPackageChoices(),
-                    if (payments.isNotEmpty) ...[
-                      const SizedBox(height: 20),
-                      SigmaSection(
-                          title: 'سجل دفعات الاشتراك',
-                          margin: EdgeInsets.zero,
-                          children: [
-                            for (final payment in payments)
-                              SigmaMenuTile(
-                                  icon: SigmaIcons.receipt,
-                                  title:
-                                      '${payment['terms_name'] ?? 'باقة'} · ${payment['quoted_amount']} ${payment['currency_code']}',
-                                  subtitle:
-                                      '${_paymentStates[payment['status']] ?? payment['status']} · \u2066#${payment['id']}\u2069${payment['review_note'] == null ? '' : '\n${payment['review_note']}'}'),
-                          ]),
-                    ],
-                  ],
-                ])));
+                children: _buildBodyChildren(context, payments))));
   }
+
+  List<Widget> _buildBodyChildren(BuildContext context, List payments) => [
+        if (error != null) _buildBusySemantics(context),
+        if (data == null && error == null)
+          const Padding(
+              padding: EdgeInsets.all(40),
+              child: Center(child: CircularProgressIndicator())),
+        if (data != null) ..._buildDataChildren(payments),
+      ];
+
+  List<Widget> _buildDataChildren(List payments) => [
+        walletCard(),
+        if (subscription['legacy_open_payment'] != null)
+          const Text(
+              'توجد عملية سابقة محفوظة في السجل. لا تُخصم تلقائيًا؛ تابع حالتها مع الإدارة.'),
+        if (subscription['active'] != true &&
+            data?['auto_renew_waiting'] == true)
+          const Padding(
+              padding: EdgeInsets.only(top: 12),
+              child: Text(
+                  'التجديد التلقائي مفعّل. باقتك متوقفة، وبمجرد إيداع قيمتها في المحفظة تتجدد تلقائيًا.',
+                  style: TextStyle(color: SigmaCare.warning))),
+        const SizedBox(height: 12),
+        MonthlySubscriptionSummary(
+            subscription: subscription,
+            busy: busy,
+            onCheckout: null),
+        if (data?['packages'] != null) _buildMonthlyPackageChoices(),
+        if (payments.isNotEmpty) ..._buildPaymentsSection(payments),
+      ];
+
+  List<Widget> _buildPaymentsSection(List payments) => [
+        const SizedBox(height: 20),
+        SigmaSection(
+            title: 'سجل دفعات الاشتراك',
+            margin: EdgeInsets.zero,
+            children: [
+              for (final payment in payments)
+                SigmaMenuTile(
+                    icon: SigmaIcons.receipt,
+                    title:
+                        '${payment['terms_name'] ?? 'باقة'} · ${payment['quoted_amount']} ${payment['currency_code']}',
+                    subtitle:
+                        '${_paymentStates[payment['status']] ?? payment['status']} · \u2066#${payment['id']}\u2069${payment['review_note'] == null ? '' : '\n${payment['review_note']}'}'),
+            ]),
+      ];
 
   MonthlyPackageChoices _buildMonthlyPackageChoices() {
     return MonthlyPackageChoices(

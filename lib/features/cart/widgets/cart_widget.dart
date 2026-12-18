@@ -180,51 +180,6 @@ class _CartQuantityControlsWidget extends StatelessWidget {
     final digital = cart.productType == 'digital';
     final provider = context.read<CartController>();
 
-    Widget button(bool increment, bool busy) {
-      final disabled = !increment && quantity <= minQty;
-      return SizedBox(
-        width: 36,
-        height: 36,
-        child: busy
-            ? const Padding(
-                padding: EdgeInsets.all(10),
-                child: CircularProgressIndicator(
-                    strokeWidth: 2, color: SigmaCare.primary))
-            : Material(
-                color: increment
-                    ? SigmaCare.primary
-                    : SigmaCare.surface,
-                shape: CircleBorder(
-                    side: BorderSide(
-                        color: increment
-                            ? SigmaCare.primary
-                            : (disabled ? SigmaCare.border : SigmaCare.primary))),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: () {
-                    if (!increment && quantity > minQty) {
-                      provider.updateCartProductQuantity(
-                          cart.id, quantity - 1, context, false, index);
-                    } else if (increment &&
-                        (digital || (maxQty != null && quantity < maxQty))) {
-                      provider.updateCartProductQuantity(
-                          cart.id, quantity + 1, context, true, index);
-                    } else if (increment) {
-                      showCustomSnackBarWidget(
-                          getTranslated('out_of_stock', context), context,
-                          snackBarType: SnackBarType.warning);
-                    }
-                  },
-                  child: Icon(increment ? SigmaIcons.plusLg : SigmaIcons.dashLg,
-                      size: 15,
-                      color: increment
-                          ? Colors.white
-                          : (disabled ? SigmaCare.border : SigmaCare.primary)),
-                ),
-              ),
-      );
-    }
-
     return Directionality(
       textDirection: TextDirection.ltr,
       child: Container(
@@ -235,10 +190,66 @@ class _CartQuantityControlsWidget extends StatelessWidget {
           border: Border.all(color: SigmaCare.subtleBorder),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          button(false, cart.decrement ?? false),
+          _buildButton(context, provider, cart, false, cart.decrement ?? false,
+              quantity, minQty, maxQty, digital),
           _buildQuantitySizedBox(quantity),
-          button(true, cart.increment ?? false),
+          _buildButton(context, provider, cart, true, cart.increment ?? false,
+              quantity, minQty, maxQty, digital),
         ]),
+      ),
+    );
+  }
+
+  Widget _buildButton(BuildContext context, CartController provider,
+      CartModel cart, bool increment, bool busy, int quantity, int minQty,
+      int? maxQty, bool digital) {
+    final disabled = !increment && quantity <= minQty;
+    return SizedBox(
+      width: 36,
+      height: 36,
+      child: busy
+          ? const Padding(
+              padding: EdgeInsets.all(10),
+              child: CircularProgressIndicator(
+                  strokeWidth: 2, color: SigmaCare.primary))
+          : _buildButtonMaterial(context, provider, cart, increment, disabled,
+              quantity, minQty, maxQty, digital),
+    );
+  }
+
+  Widget _buildButtonMaterial(BuildContext context, CartController provider,
+      CartModel cart, bool increment, bool disabled, int quantity, int minQty,
+      int? maxQty, bool digital) {
+    return Material(
+      color: increment
+          ? SigmaCare.primary
+          : SigmaCare.surface,
+      shape: CircleBorder(
+          side: BorderSide(
+              color: increment
+                  ? SigmaCare.primary
+                  : (disabled ? SigmaCare.border : SigmaCare.primary))),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: () {
+          if (!increment && quantity > minQty) {
+            provider.updateCartProductQuantity(
+                cart.id, quantity - 1, context, false, index);
+          } else if (increment &&
+              (digital || (maxQty != null && quantity < maxQty))) {
+            provider.updateCartProductQuantity(
+                cart.id, quantity + 1, context, true, index);
+          } else if (increment) {
+            showCustomSnackBarWidget(
+                getTranslated('out_of_stock', context), context,
+                snackBarType: SnackBarType.warning);
+          }
+        },
+        child: Icon(increment ? SigmaIcons.plusLg : SigmaIcons.dashLg,
+            size: 15,
+            color: increment
+                ? Colors.white
+                : (disabled ? SigmaCare.border : SigmaCare.primary)),
       ),
     );
   }

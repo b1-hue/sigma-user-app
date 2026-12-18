@@ -650,56 +650,72 @@ class _ConfirmSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enough = balance >= fee;
-    String money(double v) => PriceConverter.convertPrice(context, v);
-    Widget line(String label, String value, {bool total = false}) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: _buildLabelRow(label, total, value),
-        );
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
         child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text('تأكيد طلب الكشف',
-                  style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      color: SigmaCare.ink)),
-              const SizedBox(height: 10),
-              line('سعر الكشف', money(fee)),
-              line('رصيد المحفظة', money(balance)),
-              if (enough) ...[
-                const Divider(color: SigmaCare.subtleBorder),
-                line('رصيدك بعد الخصم', money(balance - fee), total: true),
-                const SizedBox(height: 8),
-                Text(
-                    'هيتم خصم ${money(fee)} من محفظتك، وبعدها يتم مراجعة طلبك ويوصلك التقرير الفني في الرسائل.',
-                    style: const TextStyle(
-                        fontSize: 12, height: 1.7, color: SigmaCare.muted)),
-              ] else ...[
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                      color: SigmaCare.warningSurface,
-                      borderRadius:
-                          BorderRadius.circular(SigmaCare.radiusControl)),
-                  child: Text(
-                      'رصيدك مش مكفي. اشحن محفظتك بـ ${money(fee - balance)} على الأقل وارجع اطلب الكشف.',
-                      style: const TextStyle(
-                          fontSize: 12.5,
-                          height: 1.7,
-                          color: SigmaCare.warning)),
-                ),
-              ],
-              const SizedBox(height: 16),
-              _buildEnoughRow(context, enough),
-            ]),
+            children: _buildSheetChildren(context, enough)),
       ),
     );
   }
+
+  List<Widget> _buildSheetChildren(BuildContext context, bool enough) => [
+        const Text('تأكيد طلب الكشف',
+            style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: SigmaCare.ink)),
+        const SizedBox(height: 10),
+        _line(context, 'سعر الكشف', _money(context, fee)),
+        _line(context, 'رصيد المحفظة', _money(context, balance)),
+        if (enough)
+          ..._buildEnoughSection(context)
+        else
+          ..._buildNotEnoughSection(context),
+        const SizedBox(height: 16),
+        _buildEnoughRow(context, enough),
+      ];
+
+  String _money(BuildContext context, double v) =>
+      PriceConverter.convertPrice(context, v);
+
+  Padding _line(BuildContext context, String label, String value,
+      {bool total = false}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: _buildLabelRow(label, total, value),
+    );
+  }
+
+  List<Widget> _buildEnoughSection(BuildContext context) => [
+        const Divider(color: SigmaCare.subtleBorder),
+        _line(context, 'رصيدك بعد الخصم', _money(context, balance - fee),
+            total: true),
+        const SizedBox(height: 8),
+        Text(
+            'هيتم خصم ${_money(context, fee)} من محفظتك، وبعدها يتم مراجعة طلبك ويوصلك التقرير الفني في الرسائل.',
+            style: const TextStyle(
+                fontSize: 12, height: 1.7, color: SigmaCare.muted)),
+      ];
+
+  List<Widget> _buildNotEnoughSection(BuildContext context) => [
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+              color: SigmaCare.warningSurface,
+              borderRadius:
+                  BorderRadius.circular(SigmaCare.radiusControl)),
+          child: Text(
+              'رصيدك مش مكفي. اشحن محفظتك بـ ${_money(context, fee - balance)} على الأقل وارجع اطلب الكشف.',
+              style: const TextStyle(
+                  fontSize: 12.5,
+                  height: 1.7,
+                  color: SigmaCare.warning)),
+        ),
+      ];
 
   Row _buildLabelRow(String label, bool total, String value) {
     return Row(children: [

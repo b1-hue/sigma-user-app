@@ -41,87 +41,100 @@ class _ReviewDialogState extends State<ReviewDialog> {
   final TextEditingController _controller = TextEditingController();
   Future<void> loadData() async{
     await Provider.of<ReviewController>(Get.context!, listen: false).getOrderWiseReview(widget.productID, widget.orderId);
+    if (!mounted) return;
     if(Provider.of<ReviewController>(Get.context!, listen: false).orderWiseReview != null){
       Provider.of<ReviewController>(Get.context!, listen: false).setRating(Provider.of<ReviewController>(Get.context!, listen: false).orderWiseReview!.rating!);
       _controller.text = Provider.of<ReviewController>(Get.context!, listen: false).orderWiseReview?.comment??'';
     }
   }
 
-
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     log("===>orderid=Review===> ${widget.orderId}");
     return Consumer<ReviewController>(
         builder: (context, reviewController, _) {
-          return SingleChildScrollView(
-            child: SizedBox(
-              width: MediaQuery.of(context).size.width,
-              child: Column( mainAxisSize: MainAxisSize.min, children: [
-
-
-                Align(alignment: Alignment.topRight,
-                    child: InkWell(onTap: () => Navigator.pop(context),
-                        child: Container(decoration: BoxDecoration(shape: BoxShape.circle,
-                            color: Theme.of(context).cardColor.withValues(alpha:0.5)),
-                            padding: const EdgeInsets.all(3), child: const Icon(Icons.clear)))),
-                const SizedBox(height: Dimensions.paddingSizeSmall),
-
-
-                Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(Dimensions.paddingSizeDefault),
-                    color: Theme.of(context).cardColor),
-                  width: MediaQuery.of(context).size.width * 0.9,
-                  padding: const EdgeInsets.all(Dimensions.homePagePadding),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    OrderDetails(orderDetailsModel: widget.orderDetailsModel,
-                      orderType: widget.orderType,),
-                    const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                    Center(child: Text(getTranslated('rate_the_quality', context)??'',
-                        style: textRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color))),
-
-                    Center(child: SizedBox(height: 45,
-                      child: _buildStarOutlineRoundedListView(reviewController),
-                    )),
-
-
-                    Align(alignment: Alignment.centerLeft,
-                        child: Text(getTranslated('have_thoughts_to_share', context)!,
-                            style: textRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color))),
-                    const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                    _buildWriteYourExperienceHereCustomTextFieldWidget(context),
-
-
-                    if(reviewController.orderWiseReview != null && reviewController.orderWiseReview!.attachmentFullUrl != null && reviewController.orderWiseReview!.attachmentFullUrl!.isNotEmpty)
-                      Padding(padding: const EdgeInsets.symmetric(vertical : Dimensions.paddingSizeDefault),
-                          child: SizedBox(height: 75,
-                              child: _buildProductIDListView(reviewController))),
-
-
-                    Padding(padding: const EdgeInsets.symmetric(vertical : Dimensions.paddingSizeDefault),
-                        child: SizedBox(height: 75,
-                            child: _buildCancelListView(reviewController))),
-
-
-                    Provider.of<ReviewController>(context).errorText != null ?
-                    Padding(padding: const EdgeInsets.all(8.0),
-                        child: Text(Provider.of<ReviewController>(context).errorText!,
-                            style: textRegular.copyWith(color: Theme.of(context).colorScheme.error))) :
-                    const SizedBox.shrink(),
-
-                    Consumer<ReviewController>(builder: (context, reviewController,_) => Consumer<OrderDetailsController>(
-                        builder: (context, orderDetailsController, _) {
-                          return _buildSubmitCustomButton(orderDetailsController, reviewController, context);
-                        }
-                    )),
-                  ]),
-                ),
-              ]),
-            ),
-          );
+          return _buildReviewBody(context, reviewController);
         }
     );
+  }
+
+  Widget _buildReviewBody(BuildContext context, ReviewController reviewController) {
+    return SingleChildScrollView(
+      child: SizedBox(
+        width: MediaQuery.of(context).size.width,
+        child: Column( mainAxisSize: MainAxisSize.min, children: [
+          Align(alignment: Alignment.topRight,
+              child: InkWell(onTap: () => Navigator.pop(context),
+                  child: Container(decoration: BoxDecoration(shape: BoxShape.circle,
+                      color: Theme.of(context).cardColor.withValues(alpha:0.5)),
+                      padding: const EdgeInsets.all(3), child: const Icon(Icons.clear)))),
+          const SizedBox(height: Dimensions.paddingSizeSmall),
+          _buildCard(context, reviewController),
+        ]),
+      ),
+    );
+  }
+
+  Container _buildCard(BuildContext context, ReviewController reviewController) {
+    return Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(Dimensions.paddingSizeDefault),
+        color: Theme.of(context).cardColor),
+      width: MediaQuery.of(context).size.width * 0.9,
+      padding: const EdgeInsets.all(Dimensions.homePagePadding),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        OrderDetails(orderDetailsModel: widget.orderDetailsModel,
+          orderType: widget.orderType,),
+        const SizedBox(height: Dimensions.paddingSizeSmall),
+        _buildRatingTitle(context),
+        _buildStars(reviewController),
+        _buildThoughts(context),
+        const SizedBox(height: Dimensions.paddingSizeSmall),
+        _buildWriteYourExperienceHereCustomTextFieldWidget(context),
+        if(reviewController.orderWiseReview != null && reviewController.orderWiseReview!.attachmentFullUrl != null && reviewController.orderWiseReview!.attachmentFullUrl!.isNotEmpty)
+          Padding(padding: const EdgeInsets.symmetric(vertical : Dimensions.paddingSizeDefault),
+              child: SizedBox(height: 75,
+                  child: _buildProductIDListView(reviewController))),
+        Padding(padding: const EdgeInsets.symmetric(vertical : Dimensions.paddingSizeDefault),
+            child: SizedBox(height: 75,
+                child: _buildCancelListView(reviewController))),
+        _buildErrorText(context),
+        Consumer<ReviewController>(builder: (context, reviewController,_) => Consumer<OrderDetailsController>(
+            builder: (context, orderDetailsController, _) {
+              return _buildSubmitCustomButton(orderDetailsController, reviewController, context);
+            }
+        )),
+      ]),
+    );
+  }
+
+  Center _buildRatingTitle(BuildContext context) {
+    return Center(child: Text(getTranslated('rate_the_quality', context)??'',
+        style: textRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color)));
+  }
+
+  Center _buildStars(ReviewController reviewController) {
+    return Center(child: SizedBox(height: 45,
+      child: _buildStarOutlineRoundedListView(reviewController),
+    ));
+  }
+
+  Align _buildThoughts(BuildContext context) {
+    return Align(alignment: Alignment.centerLeft,
+        child: Text(getTranslated('have_thoughts_to_share', context)!,
+            style: textRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color)));
+  }
+
+  Widget _buildErrorText(BuildContext context) {
+    return Provider.of<ReviewController>(context).errorText != null ?
+    Padding(padding: const EdgeInsets.all(8.0),
+        child: Text(Provider.of<ReviewController>(context).errorText!,
+            style: textRegular.copyWith(color: Theme.of(context).colorScheme.error))) :
+    const SizedBox.shrink();
   }
 
   CustomTextFieldWidget _buildWriteYourExperienceHereCustomTextFieldWidget(BuildContext context) {
@@ -253,7 +266,7 @@ class _ReviewDialogState extends State<ReviewDialog> {
               await orderDetailsController.getOrderDetails(widget.orderId);
               if(context.mounted) {
                 Navigator.pop(context);
-                widget.callback!();
+                widget.callback?.call();
                 FocusScopeNode currentFocus = FocusScope.of(context);
                 if (!currentFocus.hasPrimaryFocus) {
                   currentFocus.unfocus();

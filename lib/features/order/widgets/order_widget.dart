@@ -28,41 +28,24 @@ class _OrderWidgetState extends State<OrderWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final orderAmount = _calculatePosOrderAmount();
+    return InkWell(
+      onTap: () => _handleOrderModelTap(),
+      child: _buildOrderContainer(context, orderAmount),
+    );
+  }
 
+  double _calculatePosOrderAmount() {
     double orderAmount = 0;
     double tax = 0;
 
     if(widget.orderModel?.orderType == 'POS') {
-      double itemsPrice = 0;
-      double discount = 0;
-      double? eeDiscount = 0;
+      final totals = _posTotals();
+      tax = totals.tax;
 
-      double orderDiscount = 0;
-      double shipping = 0;
-      if (widget.orderModel?.details != null && widget.orderModel!.details!.isNotEmpty ) {
-        orderDiscount = widget.orderModel?.discountAmount ?? 0;
-        shipping = widget.orderModel?.shippingCost ?? 0;
-        tax = widget.orderModel?.totalTaxAmount ?? 0;
+      double subTotal = totals.itemsPrice + tax - totals.discount;
 
-        for (var orderDetails in widget.orderModel!.details!) {
-          itemsPrice = itemsPrice + (orderDetails.price! * orderDetails.qty!);
-          discount = discount + orderDetails.discount!;
-          // tax = tax + orderDetails.tax!;
-        }
-        if(widget.orderModel!.orderType == 'POS'){
-          if(widget.orderModel!.extraDiscountType == 'percent'){
-            eeDiscount = itemsPrice * (widget.orderModel!.extraDiscount!/100);
-          }else{
-            eeDiscount = widget.orderModel!.extraDiscount;
-          }
-        }
-      }
-      double subTotal = itemsPrice +tax - discount;
-
-      orderAmount = subTotal + shipping - orderDiscount - (eeDiscount ?? 0);
-
-
-
+      orderAmount = subTotal + totals.shipping - totals.orderDiscount - (totals.eeDiscount ?? 0);
 
       // double ? _extraDiscountAnount = 0;
       // if(orderModel.extraDiscount != null){
@@ -79,77 +62,112 @@ class _OrderWidgetState extends State<OrderWidget> {
       // orderAmount = totalOrderAmount - totalDiscount;
       //
       // orderAmount = orderModel.orderAmount! - orderModel.totalTaxAmount!;
-
-
     }
+    return orderAmount;
+  }
 
+  ({double itemsPrice, double discount, double? eeDiscount, double orderDiscount, double shipping, double tax}) _posTotals() {
+    double itemsPrice = 0;
+    double discount = 0;
+    double? eeDiscount = 0;
 
+    double orderDiscount = 0;
+    double shipping = 0;
+    double tax = 0;
+    if (widget.orderModel?.details != null && widget.orderModel!.details!.isNotEmpty ) {
+      orderDiscount = widget.orderModel?.discountAmount ?? 0;
+      shipping = widget.orderModel?.shippingCost ?? 0;
+      tax = widget.orderModel?.totalTaxAmount ?? 0;
 
-    return InkWell(
-      onTap: () => _handleOrderModelTap(),
-      child: Container(
-        margin: const EdgeInsets.symmetric(
-          horizontal: Dimensions.paddingSizeSmall,
-          vertical: Dimensions.paddingSizeExtraSmall,
+      for (var orderDetails in widget.orderModel!.details!) {
+        itemsPrice = itemsPrice + (orderDetails.price! * orderDetails.qty!);
+        discount = discount + orderDetails.discount!;
+        // tax = tax + orderDetails.tax!;
+      }
+      if(widget.orderModel!.orderType == 'POS'){
+        if(widget.orderModel!.extraDiscountType == 'percent'){
+          eeDiscount = itemsPrice * (widget.orderModel!.extraDiscount!/100);
+        }else{
+          eeDiscount = widget.orderModel!.extraDiscount;
+        }
+      }
+    }
+    return (
+      itemsPrice: itemsPrice,
+      discount: discount,
+      eeDiscount: eeDiscount,
+      orderDiscount: orderDiscount,
+      shipping: shipping,
+      tax: tax,
+    );
+  }
+
+  Container _buildOrderContainer(BuildContext context, double orderAmount) {
+    return Container(
+      margin: const EdgeInsets.symmetric(
+        horizontal: Dimensions.paddingSizeSmall,
+        vertical: Dimensions.paddingSizeExtraSmall,
+      ),
+      padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+      decoration: BoxDecoration(
+        color: Theme.of(context).highlightColor,
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withValues(alpha: .15),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildOrderModelContainer(context),
+          const SizedBox(width: Dimensions.paddingSizeExtraSmall),
+          Expanded(child: _buildInfoColumn(context, orderAmount)),
+        ],
+      ),
+    );
+  }
+
+  Column _buildInfoColumn(BuildContext context, double orderAmount) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildOrderModelRow(context),
+        Text(
+          _formatOrderDate(),
+          style: textMedium.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.titleMedium?.color,),
         ),
-        padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-        decoration: BoxDecoration(
-          color: Theme.of(context).highlightColor,
-          borderRadius: BorderRadius.circular(8),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.grey.withValues(alpha: .15),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            _buildOrderModelContainer(context),
-            const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildOrderModelRow(context),
-
-                  Text(
-                    DateConverter.localDateToIsoStringAMPMOrder(DateTime.parse(widget.orderModel!.createdAt!)),
-                    style: textMedium.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.titleMedium?.color,),
-                  ),
-                  const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        PriceConverter.convertPrice(
-                          context,
-                          widget.orderModel!.orderType == 'POS' ? orderAmount : widget.orderModel!.orderAmount,
-                        ),
-                        style: textBold.copyWith(
-                          fontSize: Dimensions.fontSizeDefault,
-                          color: Theme.of(context).primaryColor,
-                        ),
-                      ),
-
-
-
-                      _buildProductsRow(context),
-
-
-
-
-                    ],
-                  ),
-                ],
-              ),
-            ),
+            _buildPriceText(context, orderAmount),
+            _buildProductsRow(context),
           ],
         ),
+      ],
+    );
+  }
+
+  String _formatOrderDate() {
+    final createdAt = widget.orderModel?.createdAt;
+    final date = createdAt == null ? null : DateTime.tryParse(createdAt);
+    if (date == null) return '';
+    return DateConverter.localDateToIsoStringAMPMOrder(date);
+  }
+
+  Text _buildPriceText(BuildContext context, double orderAmount) {
+    return Text(
+      PriceConverter.convertPrice(
+        context,
+        widget.orderModel!.orderType == 'POS' ? orderAmount : widget.orderModel!.orderAmount,
+      ),
+      style: textBold.copyWith(
+        fontSize: Dimensions.fontSizeDefault,
+        color: Theme.of(context).primaryColor,
       ),
     );
   }

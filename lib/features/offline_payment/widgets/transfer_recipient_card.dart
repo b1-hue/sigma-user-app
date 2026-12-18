@@ -48,32 +48,41 @@ class TransferRecipientCard extends StatelessWidget {
     return label.replaceAll('_', ' ');
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final isInstaPay = channel == 'instapay';
-    final accent = Theme.of(context).brightness == Brightness.dark
-        ? (isInstaPay ? const Color(0xFFD0B5FF) : const Color(0xFFFFB4B9))
-        : (isInstaPay ? const Color(0xFF6625AE) : const Color(0xFFA92332));
+  Color _accent(BuildContext context, bool isInstaPay) =>
+      Theme.of(context).brightness == Brightness.dark
+          ? (isInstaPay ? const Color(0xFFD0B5FF) : const Color(0xFFFFB4B9))
+          : (isInstaPay ? const Color(0xFF6625AE) : const Color(0xFFA92332));
+
+  String _title(BuildContext context, bool isInstaPay) {
     final translatedTitle = getTranslated(
           isInstaPay ? 'instapay_payment' : 'electronic_wallet_payment',
           context,
         ) ??
         '';
-
-    final title = translatedTitle == 'instapay_payment' ||
+    return translatedTitle == 'instapay_payment' ||
             translatedTitle == 'electronic_wallet_payment' ||
             translatedTitle.isEmpty
         ? (isInstaPay ? 'InstaPay' : 'المحفظة الإلكترونية')
         : translatedTitle;
+  }
+
+  String _instruction(BuildContext context, bool isInstaPay) {
     final instructionKey = isInstaPay
         ? 'instapay_transfer_instructions'
         : 'wallet_transfer_instructions';
     final translatedInstruction = getTranslated(instructionKey, context);
-    final instruction =
-        translatedInstruction == null || translatedInstruction == instructionKey
-            ? 'قم بالتحويل وأرفق صورة لإثبات الدفع.'
-            : translatedInstruction;
+    return translatedInstruction == null || translatedInstruction == instructionKey
+        ? 'قم بالتحويل وأرفق صورة لإثبات الدفع.'
+        : translatedInstruction;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final isInstaPay = channel == 'instapay';
+    final accent = _accent(context, isInstaPay);
+    final title = _title(context, isInstaPay);
+    final instruction = _instruction(context, isInstaPay);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),

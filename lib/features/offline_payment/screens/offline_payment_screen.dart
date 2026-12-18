@@ -145,39 +145,46 @@ class _OfflinePaymentScreenState extends State<OfflinePaymentScreen> {
         child: Padding(
           padding: const EdgeInsets.symmetric(
               horizontal: Dimensions.homePagePadding),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _buildCheckoutProviderTransferRecipientCard(checkoutProvider),
-              _buildAmountCenter(context),
-              Text(
-                '${getTranslated('payment_info', context)}',
-                style: textBold.copyWith(fontSize: Dimensions.fontSizeLarge),
-              ),
-              _buildDynamicInputsForm(
-                  checkoutProvider, configuredInputs, hasProofField),
-              if (!checkoutProvider.keyList.contains('sender_name')) ...[
-                const SizedBox(height: 14),
-                _buildTransferSenderFullNameCustomTextFieldWidget(context),
-              ],
-              if (_senderIdentifierIndex(checkoutProvider) < 0) ...[
-                const SizedBox(height: 14),
-                _buildCheckoutProviderCustomTextFieldWidget(
-                    checkoutProvider, context),
-              ],
-              const SizedBox(height: 20),
-              CustomTextFieldWidget(
-                controller: paymentController,
-                labelText: getTranslated('note', context),
-                hintText: getTranslated('note', context),
-              ),
-              const SizedBox(height: 20),
-            ],
-          ),
+          child: _buildPaymentContent(
+              context, checkoutProvider, configuredInputs, hasProofField),
         ),
       ),
     ]);
+  }
+
+  Column _buildPaymentContent(BuildContext context,
+      CheckoutController checkoutProvider,
+      List<MethodInformations> configuredInputs, bool hasProofField) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _buildCheckoutProviderTransferRecipientCard(checkoutProvider),
+        _buildAmountCenter(context),
+        Text(
+          '${getTranslated('payment_info', context)}',
+          style: textBold.copyWith(fontSize: Dimensions.fontSizeLarge),
+        ),
+        _buildDynamicInputsForm(
+            checkoutProvider, configuredInputs, hasProofField),
+        if (!checkoutProvider.keyList.contains('sender_name')) ...[
+          const SizedBox(height: 14),
+          _buildTransferSenderFullNameCustomTextFieldWidget(context),
+        ],
+        if (_senderIdentifierIndex(checkoutProvider) < 0) ...[
+          const SizedBox(height: 14),
+          _buildCheckoutProviderCustomTextFieldWidget(
+              checkoutProvider, context),
+        ],
+        const SizedBox(height: 20),
+        CustomTextFieldWidget(
+          controller: paymentController,
+          labelText: getTranslated('note', context),
+          hintText: getTranslated('note', context),
+        ),
+        const SizedBox(height: 20),
+      ],
+    );
   }
 
   Form _buildDynamicInputsForm(

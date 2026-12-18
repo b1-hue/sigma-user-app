@@ -13,114 +13,140 @@ ThemeData light({Color? primaryColor, Color? secondaryColor}) => ThemeData(
       splashColor: Colors.transparent,
       cardColor: SigmaCare.surface,
       scaffoldBackgroundColor: SigmaCare.page,
-      textTheme: const TextTheme(
-        bodyLarge: TextStyle(color: SigmaCare.ink, height: 1.7),
-        bodyMedium: TextStyle(color: SigmaCare.primary, height: 1.7),
-        bodySmall: TextStyle(color: SigmaCare.muted),
-        titleMedium: TextStyle(color: SigmaCare.muted),
-      ),
-      colorScheme: const ColorScheme.light(
-        primary: SigmaCare.primary,
-        secondary: SigmaCare.primary,
-        tertiary: SigmaCare.warning,
-        tertiaryContainer: SigmaCare.primaryLight,
-        onTertiaryContainer: SigmaCare.ink,
-        onPrimary: Colors.white,
-        surface: SigmaCare.surface,
-        onSurface: SigmaCare.ink,
-        onSurfaceVariant: SigmaCare.muted,
-        onSecondary: Colors.white,
-        error: Color(0xFFB3261E),
-        onSecondaryContainer: SigmaCare.ink,
-        outline: SigmaCare.border,
-        outlineVariant: SigmaCare.subtleBorder,
-        onTertiary: SigmaCare.ink,
-        shadow: Color(0xFF66717C),
-        primaryContainer: SigmaCare.primaryLight,
-        onPrimaryContainer: SigmaCare.ink,
-        secondaryContainer: SigmaCare.primaryLight,
-      ),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: SigmaCare.page,
-        foregroundColor: SigmaCare.ink,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        surfaceTintColor: Colors.transparent,
-        titleTextStyle: TextStyle(
-            fontFamily: SigmaCare.fontFamily,
-            color: SigmaCare.ink,
-            fontSize: 17,
-            fontWeight: FontWeight.w700),
-      ),
+      textTheme: _lightTextTheme(),
+      colorScheme: _lightColorScheme(),
+      appBarTheme: _lightAppBarTheme(),
       iconTheme: const IconThemeData(color: SigmaCare.ink),
       dividerColor: SigmaCare.subtleBorder,
-      cardTheme: CardThemeData(
-        color: SigmaCare.surface,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(SigmaCare.radiusCard),
-            side: const BorderSide(color: SigmaCare.subtleBorder)),
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          backgroundColor: SigmaCare.primary,
-          foregroundColor: Colors.white,
-          textStyle: const TextStyle(
-              fontFamily: SigmaCare.fontFamily, fontWeight: FontWeight.w600),
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(SigmaCare.radiusControl)),
-        ),
-      ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: SigmaCare.primary,
-          foregroundColor: Colors.white,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(SigmaCare.radiusControl)),
-        ),
-      ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          foregroundColor: SigmaCare.primary,
-          side: const BorderSide(color: SigmaCare.border),
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(SigmaCare.radiusControl)),
-        ),
-      ),
-      textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(foregroundColor: SigmaCare.primary),
-      ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: SigmaCare.surface,
-        hintStyle: const TextStyle(color: SigmaCare.placeholder),
-        border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(SigmaCare.radiusField),
-            borderSide: const BorderSide(color: SigmaCare.border)),
-        enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(SigmaCare.radiusField),
-            borderSide: const BorderSide(color: SigmaCare.border)),
-        focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(SigmaCare.radiusField),
-            borderSide: const BorderSide(color: SigmaCare.primary, width: 1.4)),
-      ),
-      chipTheme: const ChipThemeData(
-        backgroundColor: SigmaCare.primaryLight,
-        labelStyle: TextStyle(color: SigmaCare.primary),
-        side: BorderSide.none,
-      ),
-      navigationBarTheme: const NavigationBarThemeData(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        indicatorColor: SigmaCare.primaryLight,
-      ),
+      cardTheme: _lightCardTheme(),
+      filledButtonTheme: _filledButtonTheme(),
+      elevatedButtonTheme: _elevatedButtonTheme(),
+      outlinedButtonTheme: _outlinedButtonTheme(),
+      textButtonTheme: _textButtonTheme(),
+      inputDecorationTheme: _lightInputDecorationTheme(),
+      chipTheme: _lightChipTheme(),
+      navigationBarTheme: _lightNavigationBarTheme(),
       progressIndicatorTheme:
           const ProgressIndicatorThemeData(color: SigmaCare.primary),
-      pageTransitionsTheme: const PageTransitionsTheme(builders: {
-        TargetPlatform.android: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.iOS: ZoomPageTransitionsBuilder(),
-        TargetPlatform.fuchsia: ZoomPageTransitionsBuilder(),
-      }),
+      pageTransitionsTheme: _lightPageTransitionsTheme(),
     );
+
+TextTheme _lightTextTheme() => const TextTheme(
+      bodyLarge: TextStyle(color: SigmaCare.ink, height: 1.7),
+      bodyMedium: TextStyle(color: SigmaCare.primary, height: 1.7),
+      bodySmall: TextStyle(color: SigmaCare.muted),
+      titleMedium: TextStyle(color: SigmaCare.muted),
+    );
+
+ColorScheme _lightColorScheme() => const ColorScheme.light(
+      primary: SigmaCare.primary,
+      secondary: SigmaCare.primary,
+      tertiary: SigmaCare.warning,
+      tertiaryContainer: SigmaCare.primaryLight,
+      onTertiaryContainer: SigmaCare.ink,
+      onPrimary: Colors.white,
+      surface: SigmaCare.surface,
+      onSurface: SigmaCare.ink,
+      onSurfaceVariant: SigmaCare.muted,
+      onSecondary: Colors.white,
+      error: Color(0xFFB3261E),
+      onSecondaryContainer: SigmaCare.ink,
+      outline: SigmaCare.border,
+      outlineVariant: SigmaCare.subtleBorder,
+      onTertiary: SigmaCare.ink,
+      shadow: Color(0xFF66717C),
+      primaryContainer: SigmaCare.primaryLight,
+      onPrimaryContainer: SigmaCare.ink,
+      secondaryContainer: SigmaCare.primaryLight,
+    );
+
+AppBarTheme _lightAppBarTheme() => const AppBarTheme(
+      backgroundColor: SigmaCare.page,
+      foregroundColor: SigmaCare.ink,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.transparent,
+      titleTextStyle: TextStyle(
+          fontFamily: SigmaCare.fontFamily,
+          color: SigmaCare.ink,
+          fontSize: 17,
+          fontWeight: FontWeight.w700),
+    );
+
+CardThemeData _lightCardTheme() => CardThemeData(
+      color: SigmaCare.surface,
+      elevation: 0,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(SigmaCare.radiusCard),
+          side: const BorderSide(color: SigmaCare.subtleBorder)),
+    );
+
+FilledButtonThemeData _filledButtonTheme() => FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: SigmaCare.primary,
+        foregroundColor: Colors.white,
+        textStyle: const TextStyle(
+            fontFamily: SigmaCare.fontFamily, fontWeight: FontWeight.w600),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(SigmaCare.radiusControl)),
+      ),
+    );
+
+ElevatedButtonThemeData _elevatedButtonTheme() => ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: SigmaCare.primary,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(SigmaCare.radiusControl)),
+      ),
+    );
+
+OutlinedButtonThemeData _outlinedButtonTheme() => OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: SigmaCare.primary,
+        side: const BorderSide(color: SigmaCare.border),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(SigmaCare.radiusControl)),
+      ),
+    );
+
+TextButtonThemeData _textButtonTheme() => TextButtonThemeData(
+      style: TextButton.styleFrom(foregroundColor: SigmaCare.primary),
+    );
+
+InputDecorationTheme _lightInputDecorationTheme() => InputDecorationTheme(
+      filled: true,
+      fillColor: SigmaCare.surface,
+      hintStyle: const TextStyle(color: SigmaCare.placeholder),
+      border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(SigmaCare.radiusField),
+          borderSide: const BorderSide(color: SigmaCare.border)),
+      enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(SigmaCare.radiusField),
+          borderSide: const BorderSide(color: SigmaCare.border)),
+      focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(SigmaCare.radiusField),
+          borderSide: const BorderSide(color: SigmaCare.primary, width: 1.4)),
+    );
+
+ChipThemeData _lightChipTheme() => const ChipThemeData(
+      backgroundColor: SigmaCare.primaryLight,
+      labelStyle: TextStyle(color: SigmaCare.primary),
+      side: BorderSide.none,
+    );
+
+NavigationBarThemeData _lightNavigationBarTheme() =>
+    const NavigationBarThemeData(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: SigmaCare.primaryLight,
+    );
+
+PageTransitionsTheme _lightPageTransitionsTheme() =>
+    const PageTransitionsTheme(builders: {
+      TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.iOS: ZoomPageTransitionsBuilder(),
+      TargetPlatform.fuchsia: ZoomPageTransitionsBuilder(),
+    });
