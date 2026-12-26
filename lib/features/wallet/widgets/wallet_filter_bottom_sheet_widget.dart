@@ -38,200 +38,231 @@ class _WalletFilterBottomSheetWidgetState extends State<WalletFilterBottomSheetW
     final Size size = MediaQuery.sizeOf(context);
 
     return Consumer<WalletController>(builder: (context, walletController, _) {
-      return Container(
-        constraints: BoxConstraints(maxHeight: size.height * 0.70),
-        decoration: BoxDecoration(
-            color: Theme.of(context).highlightColor,
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(Dimensions.paddingSizeTwelve),
-              topRight: Radius.circular(Dimensions.paddingSizeTwelve),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Theme.of(context).primaryColor.withValues(alpha: .05),
-                blurRadius: 17.89,
-                offset: const Offset(0, 4.77),
-              ),
-            ]
-        ),
-        child: Column(children: [
-
-          const _FilterTitleWidget(),
-          Divider(height: 1, color: Theme.of(context).hintColor.withValues(alpha: .15), thickness: 1),
-
-          Expanded(child: SizedBox(child: SingleChildScrollView(child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ///Filter by
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall, horizontal: Dimensions.paddingSizeDefault),
-                child: Text(getTranslated('filter_by', context)!, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge, color:  Theme.of(context).textTheme.bodyLarge?.color)),
-              ),
-
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraSmall),
-                child: SizedBox(height: 60, width: size.width, child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: filterTypeList.length,
-                  itemBuilder: (context, index) {
-                    return InkWell(
-                      onTap: ()=> walletController.setSelectedProductType(type: filterTypeList[index]),
-                      child: Padding(
-                        padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                        child: Container(
-                          constraints: const BoxConstraints(minWidth: 50),
-                          decoration: BoxDecoration(
-                            border: Border.all(color: filterTypeList[index] == walletController.selectedFilterBy
-                                ? Theme.of(context).primaryColor
-                                : Theme.of(context).hintColor),
-                            borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-                          ),
-                          child: Center(child: Padding(
-                            padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                            child: Text(getTranslated(filterTypeList[index], context)!, style: textRegular.copyWith(
-                              color: walletController.selectedFilterBy == filterTypeList[index]
-                                  ? Theme.of(context).primaryColor
-                                  : Theme.of(context).hintColor,
-                            )),
-                          )),
-                        ),
-                      ),
-                    );
-                  },
-                )),
-              ),
-              const SizedBox(height: Dimensions.paddingSizeDefault),
-
-              Divider(height: 1, color: Theme.of(context).hintColor.withValues(alpha: .15), thickness: 1),
-
-
-              ///Date Range
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall, horizontal: Dimensions.paddingSizeDefault),
-                child: Text(getTranslated('date_range', context)!, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge, color:  Theme.of(context).textTheme.bodyLarge?.color)),
-              ),
-
-              InkWell(
-                onTap: ()=> showDialog(context: context, builder: (BuildContext context){
-                  return Dialog(child: SizedBox(height: 400, child: CustomCalendarWidget(
-                    initDateRange: PickerDateRange(walletController.startDate, walletController.endDate),
-                    onSubmit: (range) => walletController.setSelectedDate(startDate: range?.startDate, endDate: range?.endDate),
-                  )));
-                }),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall, horizontal: Dimensions.paddingSizeDefault),
-                  child: Container(
-                    decoration: BoxDecoration(
-                        border: Border.all(width: 1, color: Theme.of(context).hintColor.withValues(alpha: .15)),
-                        borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall)
-                    ),
-                    child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        CustomDateRangePickerWidget(
-                          text: walletController.startDate == null
-                              ? 'dd-mm-yyyy'
-                              : DateConverter.dateStringMonthYear(walletController.startDate),
-                        ),
-
-                        const Icon(Icons.horizontal_rule, size: Dimensions.paddingSizeLarge),
-
-                        CustomDateRangePickerWidget(
-                          text: walletController.endDate == null
-                              ? 'dd-mm-yyyy'
-                              : DateConverter.dateStringMonthYear(walletController.endDate),
-                        ),
-                      ]),
-
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                        child: CustomAssetImageWidget(Images.calenderIcon),
-                      ),
-                    ]),
-                  ),
-                ),
-              ),
-              const SizedBox(height: Dimensions.paddingSizeDefault),
-
-              Divider(height: 1, color: Theme.of(context).hintColor.withValues(alpha: .15), thickness: 1),
-
-
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall, horizontal: Dimensions.paddingSizeDefault),
-                child: Text(getTranslated('earn_by', context)!, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge, color:  Theme.of(context).textTheme.bodyLarge?.color)),
-              ),
-
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                child: ListView.builder(
-                  itemCount: AppConstants.walletEarnTypeList.length,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemBuilder: (context, index)=> _FilterItem(
-                    title: getTranslated(AppConstants.walletEarnTypeList[index], context),
-                    checked: walletController.selectedEarnByList?.contains(AppConstants.walletEarnTypeList[index]) ?? false,
-                    onTap: ()=> walletController.onUpdateEarnBy(AppConstants.walletEarnTypeList[index]),
-                  ),
-                ),
-              ),
-              const SizedBox(height: Dimensions.paddingSizeSmall,),
-
-            ],
-          )))),
-
-          ///Bottom button
-          SafeArea(child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-            decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-              boxShadow: [BoxShadow(
-                color: Colors.grey[Provider.of<ThemeController>(context).darkTheme ? 800 : 200]!,
-                spreadRadius: 0.5, blurRadius: 0.3,
-              )],
-            ),
-            height: 80,
-            child: Row(children: [
-              Expanded(child: CustomButton(
-                buttonText: '${getTranslated('clear_filter', context)}',
-                backgroundColor: Theme.of(context).primaryColor.withValues(alpha: .125),
-                buttonHeight: 55,
-                textColor: Theme.of(context).textTheme.bodyLarge?.color,
-                onTap: (){
-                  Navigator.pop(context);
-
-
-                  if(_isClearFilterData(walletController.walletTransactionModel)) {
-                    walletController.getTransactionList(1);
-                  }
-                },
-              )),
-              const SizedBox(width: Dimensions.paddingSizeSmall),
-
-              Expanded(child: CustomButton(
-                isLoading: walletController.walletTransactionModel == null,
-                buttonText: '${getTranslated('filter', context)}',
-                backgroundColor: _canFilter() ? Theme.of(context).primaryColor : Theme.of(context).disabledColor,
-                buttonHeight: 55,
-                onTap: _canFilter() ? (){
-
-                  walletController.getTransactionList(
-                    1,
-                    transactionTypes: walletController.selectedEarnByList?.toList(),
-                    endDate: walletController.endDate,
-                    startDate: walletController.startDate,
-                    filterBy: walletController.selectedFilterBy,
-
-                  );
-
-                  Navigator.pop(context);
-
-                } : null,
-              )),
-
-            ]),
-          )),
-        ]),
-      );
+      return _buildSheet(context, walletController, size);
     });
+  }
+
+  Widget _buildSheet(BuildContext context, WalletController walletController, Size size) {
+    return Container(
+      constraints: BoxConstraints(maxHeight: size.height * 0.70),
+      decoration: BoxDecoration(
+          color: Theme.of(context).highlightColor,
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(Dimensions.paddingSizeTwelve),
+            topRight: Radius.circular(Dimensions.paddingSizeTwelve),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Theme.of(context).primaryColor.withValues(alpha: .05),
+              blurRadius: 17.89,
+              offset: const Offset(0, 4.77),
+            ),
+          ]
+      ),
+      child: Column(children: [
+
+        const _FilterTitleWidget(),
+        _buildDivider(context),
+
+        Expanded(child: _buildScrollContent(context, walletController, size)),
+
+        ///Bottom button
+        _buildClearFilterSafeArea(context, walletController),
+      ]),
+    );
+  }
+
+  Widget _buildScrollContent(BuildContext context, WalletController walletController, Size size) {
+    return SizedBox(child: SingleChildScrollView(child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ///Filter by
+        _buildSectionTitle(context, 'filter_by'),
+
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraSmall),
+          child: SizedBox(height: 60, width: size.width, child: _buildWalletControllerListView(walletController)),
+        ),
+        const SizedBox(height: Dimensions.paddingSizeDefault),
+
+        _buildDivider(context),
+
+        ///Date Range
+        _buildSectionTitle(context, 'date_range'),
+
+        _buildShowDialogInkWell(context, walletController),
+        const SizedBox(height: Dimensions.paddingSizeDefault),
+
+        _buildDivider(context),
+
+        _buildSectionTitle(context, 'earn_by'),
+
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+          child: _buildWalletControllerListView2(walletController),
+        ),
+        const SizedBox(height: Dimensions.paddingSizeSmall,),
+      ],
+    )));
+  }
+
+  Padding _buildSectionTitle(BuildContext context, String key) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall, horizontal: Dimensions.paddingSizeDefault),
+      child: Text(getTranslated(key, context)!, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge?.color)),
+    );
+  }
+
+  Divider _buildDivider(BuildContext context) {
+    return Divider(height: 1, color: Theme.of(context).hintColor.withValues(alpha: .15), thickness: 1);
+  }
+
+  ListView _buildWalletControllerListView(WalletController walletController) {
+    return ListView.builder(
+      scrollDirection: Axis.horizontal,
+      itemCount: filterTypeList.length,
+      itemBuilder: (context, index) {
+        return InkWell(
+          onTap: ()=> walletController.setSelectedProductType(type: filterTypeList[index]),
+          child: Padding(
+            padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+            child: Container(
+              constraints: const BoxConstraints(minWidth: 50),
+              decoration: BoxDecoration(
+                border: Border.all(color: filterTypeList[index] == walletController.selectedFilterBy
+                    ? Theme.of(context).primaryColor
+                    : Theme.of(context).hintColor),
+                borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
+              ),
+              child: Center(child: Padding(
+                padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+                child: Text(getTranslated(filterTypeList[index], context)!, style: textRegular.copyWith(
+                  color: walletController.selectedFilterBy == filterTypeList[index]
+                      ? Theme.of(context).primaryColor
+                      : Theme.of(context).hintColor,
+                )),
+              )),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  InkWell _buildShowDialogInkWell(BuildContext context, WalletController walletController) {
+    return InkWell(
+      onTap: ()=> showDialog(context: context, builder: (BuildContext context){
+        return Dialog(child: SizedBox(height: 400, child: CustomCalendarWidget(
+          initDateRange: PickerDateRange(walletController.startDate, walletController.endDate),
+          onSubmit: (range) => walletController.setSelectedDate(startDate: range?.startDate, endDate: range?.endDate),
+        )));
+      }),
+      child: _buildHorizontalRulePadding(context, walletController),
+    );
+  }
+
+  Padding _buildHorizontalRulePadding(BuildContext context, WalletController walletController) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall, horizontal: Dimensions.paddingSizeDefault),
+      child: Container(
+        decoration: BoxDecoration(
+            border: Border.all(width: 1, color: Theme.of(context).hintColor.withValues(alpha: .15)),
+            borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall)
+        ),
+        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            CustomDateRangePickerWidget(
+              text: walletController.startDate == null
+                  ? 'dd-mm-yyyy'
+                  : DateConverter.dateStringMonthYear(walletController.startDate),
+            ),
+
+            const Icon(Icons.horizontal_rule, size: Dimensions.paddingSizeLarge),
+
+            CustomDateRangePickerWidget(
+              text: walletController.endDate == null
+                  ? 'dd-mm-yyyy'
+                  : DateConverter.dateStringMonthYear(walletController.endDate),
+            ),
+          ]),
+
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
+            child: CustomAssetImageWidget(Images.calenderIcon),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  ListView _buildWalletControllerListView2(WalletController walletController) {
+    return ListView.builder(
+      itemCount: AppConstants.walletEarnTypeList.length,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemBuilder: (context, index)=> _FilterItem(
+        title: getTranslated(AppConstants.walletEarnTypeList[index], context),
+        checked: walletController.selectedEarnByList?.contains(AppConstants.walletEarnTypeList[index]) ?? false,
+        onTap: ()=> walletController.onUpdateEarnBy(AppConstants.walletEarnTypeList[index]),
+      ),
+    );
+  }
+
+  SafeArea _buildClearFilterSafeArea(BuildContext context, WalletController walletController) {
+    return SafeArea(child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        boxShadow: [BoxShadow(
+          color: Colors.grey[Provider.of<ThemeController>(context).darkTheme ? 800 : 200]!,
+          spreadRadius: 0.5, blurRadius: 0.3,
+        )],
+      ),
+      height: 80,
+      child: Row(children: [
+        Expanded(child: CustomButton(
+          buttonText: '${getTranslated('clear_filter', context)}',
+          backgroundColor: Theme.of(context).primaryColor.withValues(alpha: .125),
+          buttonHeight: 55,
+          textColor: Theme.of(context).textTheme.bodyLarge?.color,
+          onTap: (){
+            Navigator.pop(context);
+
+
+            if(_isClearFilterData(walletController.walletTransactionModel)) {
+              walletController.getTransactionList(1);
+            }
+          },
+        )),
+        const SizedBox(width: Dimensions.paddingSizeSmall),
+
+        Expanded(child: _buildFilterCustomButton(walletController, context)),
+
+      ]),
+    ));
+  }
+
+  CustomButton _buildFilterCustomButton(WalletController walletController, BuildContext context) {
+    return CustomButton(
+      isLoading: walletController.walletTransactionModel == null,
+      buttonText: '${getTranslated('filter', context)}',
+      backgroundColor: _canFilter() ? Theme.of(context).primaryColor : Theme.of(context).disabledColor,
+      buttonHeight: 55,
+      onTap: _canFilter() ? (){
+
+        walletController.getTransactionList(
+          1,
+          transactionTypes: walletController.selectedEarnByList?.toList(),
+          endDate: walletController.endDate,
+          startDate: walletController.startDate,
+          filterBy: walletController.selectedFilterBy,
+
+        );
+
+        Navigator.pop(context);
+
+      } : null,
+    );
   }
 
   bool _canFilter() {

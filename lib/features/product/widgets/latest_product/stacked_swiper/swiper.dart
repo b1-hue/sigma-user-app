@@ -351,13 +351,11 @@ abstract class _SwiperTimerMixin extends State<Swiper> {
   @override
   void didUpdateWidget(Swiper oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_controller != oldWidget.controller) {
-      final oldController = oldWidget.controller;
-      if (oldController != null) {
-        oldController.removeListener(_onController);
-        _controller = oldController;
-        _controller.addListener(_onController);
-      }
+    if (widget.controller != oldWidget.controller) {
+      _controller.removeListener(_onController);
+      if (oldWidget.controller == null) _controller.dispose();
+      _controller = widget.controller ?? SwiperController();
+      _controller.addListener(_onController);
     }
     if (widget.autoplay != oldWidget.autoplay) {
       if (widget.autoplay) {
@@ -371,6 +369,7 @@ abstract class _SwiperTimerMixin extends State<Swiper> {
   @override
   void dispose() {
     _controller.removeListener(_onController);
+    if (widget.controller == null) _controller.dispose();
     _stopAutoplay();
     super.dispose();
   }
@@ -473,107 +472,129 @@ class _SwiperState extends _SwiperTimerMixin {
     widget.onIndexChanged?.call(index);
   }
 
-  Widget _buildSwiper() {
-    IndexedWidgetBuilder? itemBuilder;
+  IndexedWidgetBuilder? _resolveItemBuilder() {
     if (widget.onTap != null) {
-      itemBuilder = _wrapTap;
-    } else {
-      itemBuilder = widget.itemBuilder;
+      return _wrapTap;
     }
+    return widget.itemBuilder;
+  }
+
+  Widget _buildSwiper() {
+    IndexedWidgetBuilder? itemBuilder = _resolveItemBuilder();
 
     if (widget.layout == SwiperLayout.STACK) {
-      return _StackSwiper(
-        loop: widget.loop,
-        itemWidth: widget.itemWidth,
-        itemHeight: widget.itemHeight,
-        itemCount: widget.itemCount,
-        itemBuilder: itemBuilder,
-        index: _activeIndex,
-        curve: widget.curve,
-        duration: widget.duration,
-        onIndexChanged: _onIndexChanged,
-        controller: _controller,
-        scrollDirection: widget.scrollDirection,
-        axisDirection: widget.axisDirection,
-      );
+      return _buildStackSwiper(itemBuilder);
     }
     else if (_isPageViewLayout()) {
-      //default
-      var transformer = widget.transformer;
-      if (widget.scale != null || widget.fade != null) {
-        transformer =
-            ScaleAndFadeTransformer(scale: widget.scale, fade: widget.fade);
-      }
-
-      final child = TransformerPageView(
-        pageController: _pageController,
-        loop: widget.loop,
-        itemCount: widget.itemCount,
-        itemBuilder: itemBuilder,
-        transformer: transformer,
-        viewportFraction: widget.viewportFraction,
-        index: _activeIndex,
-        duration: Duration(milliseconds: widget.duration),
-        scrollDirection: widget.scrollDirection,
-        onPageChanged: _onIndexChanged,
-        curve: widget.curve,
-        physics: widget.physics,
-        controller: _controller,
-        allowImplicitScrolling: widget.allowImplicitScrolling,
-      );
-      if (widget.autoplayDisableOnInteraction && widget.autoplay) {
-        return NotificationListener(
-          onNotification: (notification) {
-            if (notification is ScrollStartNotification) {
-              if (notification.dragDetails != null) {
-                //by human
-                if (_timer != null) _stopAutoplay();
-              }
-            } else if (notification is ScrollEndNotification) {
-              if (_timer == null) _startAutoplay();
-            }
-
-            return false;
-          },
-          child: child,
-        );
-      }
-
-      return child;
+      return _buildPageViewSwiper(itemBuilder);
     }
     else if (widget.layout == SwiperLayout.TINDER) {
-      return _TinderSwiper(
-        loop: widget.loop,
-        itemWidth: widget.itemWidth,
-        itemHeight: widget.itemHeight,
-        itemCount: widget.itemCount,
-        itemBuilder: itemBuilder,
-        index: _activeIndex,
-        curve: widget.curve,
-        duration: widget.duration,
-        onIndexChanged: _onIndexChanged,
-        controller: _controller,
-        scrollDirection: widget.scrollDirection,
-      );
+      return _buildTinderSwiper(itemBuilder);
     }
     else if (widget.layout == SwiperLayout.CUSTOM) {
-      return _CustomLayoutSwiper(
-        loop: widget.loop,
-        option: widget.customLayoutOption!,
-        itemWidth: widget.itemWidth,
-        itemHeight: widget.itemHeight,
-        itemCount: widget.itemCount,
-        itemBuilder: itemBuilder,
-        index: _activeIndex,
-        curve: widget.curve,
-        duration: widget.duration,
-        onIndexChanged: _onIndexChanged,
-        controller: _controller,
-        scrollDirection: widget.scrollDirection,
-      );
+      return _buildCustomLayoutSwiper(itemBuilder);
     } else {
       return const SizedBox.shrink();
     }
+  }
+
+  Widget _buildStackSwiper(IndexedWidgetBuilder? itemBuilder) {
+    return _StackSwiper(
+      loop: widget.loop,
+      itemWidth: widget.itemWidth,
+      itemHeight: widget.itemHeight,
+      itemCount: widget.itemCount,
+      itemBuilder: itemBuilder,
+      index: _activeIndex,
+      curve: widget.curve,
+      duration: widget.duration,
+      onIndexChanged: _onIndexChanged,
+      controller: _controller,
+      scrollDirection: widget.scrollDirection,
+      axisDirection: widget.axisDirection,
+    );
+  }
+
+  Widget _buildPageViewSwiper(IndexedWidgetBuilder? itemBuilder) {
+    //default
+    var transformer = widget.transformer;
+    if (widget.scale != null || widget.fade != null) {
+      transformer =
+          ScaleAndFadeTransformer(scale: widget.scale, fade: widget.fade);
+    }
+
+    final child = TransformerPageView(
+      pageController: _pageController,
+      loop: widget.loop,
+      itemCount: widget.itemCount,
+      itemBuilder: itemBuilder,
+      transformer: transformer,
+      viewportFraction: widget.viewportFraction,
+      index: _activeIndex,
+      duration: Duration(milliseconds: widget.duration),
+      scrollDirection: widget.scrollDirection,
+      onPageChanged: _onIndexChanged,
+      curve: widget.curve,
+      physics: widget.physics,
+      controller: _controller,
+      allowImplicitScrolling: widget.allowImplicitScrolling,
+    );
+    if (widget.autoplayDisableOnInteraction && widget.autoplay) {
+      return _buildChildNotificationListener(child);
+    }
+
+    return child;
+  }
+
+  Widget _buildTinderSwiper(IndexedWidgetBuilder? itemBuilder) {
+    return _TinderSwiper(
+      loop: widget.loop,
+      itemWidth: widget.itemWidth,
+      itemHeight: widget.itemHeight,
+      itemCount: widget.itemCount,
+      itemBuilder: itemBuilder,
+      index: _activeIndex,
+      curve: widget.curve,
+      duration: widget.duration,
+      onIndexChanged: _onIndexChanged,
+      controller: _controller,
+      scrollDirection: widget.scrollDirection,
+    );
+  }
+
+  Widget _buildCustomLayoutSwiper(IndexedWidgetBuilder? itemBuilder) {
+    return _CustomLayoutSwiper(
+      loop: widget.loop,
+      option: widget.customLayoutOption!,
+      itemWidth: widget.itemWidth,
+      itemHeight: widget.itemHeight,
+      itemCount: widget.itemCount,
+      itemBuilder: itemBuilder,
+      index: _activeIndex,
+      curve: widget.curve,
+      duration: widget.duration,
+      onIndexChanged: _onIndexChanged,
+      controller: _controller,
+      scrollDirection: widget.scrollDirection,
+    );
+  }
+
+  NotificationListener<Notification> _buildChildNotificationListener(TransformerPageView child) {
+    return NotificationListener(
+      onNotification: (notification) {
+        if (notification is ScrollStartNotification) {
+          if (notification.dragDetails != null) {
+            //by human
+            if (_timer != null) _stopAutoplay();
+          }
+        } else if (notification is ScrollEndNotification) {
+          if (_timer == null) _startAutoplay();
+        }
+
+        return false;
+      },
+      child: child,
+    );
   }
 
   SwiperPluginConfig _ensureConfig(SwiperPluginConfig? config) {
@@ -611,7 +632,10 @@ class _SwiperState extends _SwiperTimerMixin {
   @override
   Widget build(BuildContext context) {
     final swiper = _buildSwiper();
+    return _buildDecoratedSwiper(context, swiper) ?? swiper;
+  }
 
+  Widget? _buildDecoratedSwiper(BuildContext context, Widget swiper) {
     List<Widget>? listForStack;
     SwiperPluginConfig? config;
 
@@ -634,11 +658,21 @@ class _SwiperState extends _SwiperTimerMixin {
         );
       }
     }
+    return _buildPaginationDecoratedSwiper(
+        context, swiper, listForStack, config);
+  }
+
+  Widget? _buildPaginationDecoratedSwiper(
+    BuildContext context,
+    Widget swiper,
+    List<Widget>? listForStack,
+    SwiperPluginConfig? config,
+  ) {
     if (widget.pagination != null) {
       config = _ensureConfig(config);
       if (widget.outer) {
         return _buildOuterPagination(
-            widget.pagination! as SwiperPagination,
+            widget.pagination!,
             listForStack == null ? swiper : Stack(children: listForStack),
             config);
       } else {
@@ -656,18 +690,18 @@ class _SwiperState extends _SwiperTimerMixin {
       );
     }
 
-    return swiper;
+    return null;
   }
 
   Widget _buildOuterPagination(
-    SwiperPagination pagination,
+    SwiperPlugin pagination,
     Widget swiper,
     SwiperPluginConfig config,
   ) {
     final list = <Widget>[];
     //Only support bottom yet!
-    if (widget.containerHeight != null || widget.containerWidth != null) {
-      list.add(swiper);
+    if (widget.containerHeight != null) {
+      list.add(SizedBox(height: widget.containerHeight, width: widget.containerWidth, child: swiper));
     } else {
       list.add(Expanded(child: swiper));
     }

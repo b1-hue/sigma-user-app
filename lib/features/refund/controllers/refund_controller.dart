@@ -34,6 +34,23 @@ class RefundController with ChangeNotifier {
 
   int? _selectedOrderDetailsId;
   int? get getSelectedOrderDetailsId => _selectedOrderDetailsId;
+  int _refundInfoSerial = 0;
+  int _refundResultSerial = 0;
+  String? _refundError;
+  String? get refundError => _refundError;
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _refundInfoSerial++;
+    _refundResultSerial++;
+    super.dispose();
+  }
+
+  void _safeNotify() {
+    if (!_disposed) notifyListeners();
+  }
 
   bool isRefundRequestedFor(int orderDetailsId) {
     if (_refundInfoModel == null) return false;
@@ -43,91 +60,170 @@ class RefundController with ChangeNotifier {
     return false;
   }
 
-
   void pickRefundImage(bool isRemove) async {
     if (isRemove) {
       _imageFile = null;
       refundImage = [];
     } else {
+      final ctx = Get.context;
+      if (ctx == null || !ctx.mounted) return;
       final imageFile = await ImageValidationHelper.validateAndPickImage(
         source: ImageSource.gallery,
-        context: Get.context!,
+        context: ctx,
       );
 
       if (imageFile != null && File(imageFile.path).existsSync()) {
-         refundImage.add(imageFile);
+        refundImage.add(imageFile);
       }
     }
-    notifyListeners();
+    _safeNotify();
   }
 
   void removeRefundImage(int index) {
     if (index >= 0 && index < refundImage.length) {
       refundImage.removeAt(index);
     }
-    notifyListeners();
+    _safeNotify();
   }
 
-
-  Future<http.StreamedResponse> refundRequest(String orderId, int orderDetailsId, double? amount, String refundReason) async {
+  Future<http.StreamedResponse> refundRequest(String orderId, int orderDetailsId,
+      double? amount, String refundReason) async {
+    if (_isLoading) {
+      return http.StreamedResponse(const Stream.empty(), 409);
+    }
     setSelectedOrderDetailsId(orderDetailsId);
     _isLoading = true;
-    notifyListeners();
-    http.StreamedResponse response = await refundServiceInterface.refundRequest(orderDetailsId, amount, refundReason,refundImage);
-    if (response.statusCode == 200) {
-      Navigator.pop(Get.context!);
-      showCustomSnackBarWidget(getTranslated('successfully_requested_for_refund', Get.context!), Get.context!, snackBarType: SnackBarType.success);
-      getRefundReqInfo(orderDetailsId);
-      Provider.of<OrderDetailsController>(Get.context!, listen: false).getOrderDetails(orderId.toString());
+    _refundError = null;
+    _safeNotify();
+    try {
+      final http.StreamedResponse response = await refundServiceInterface
+          .refundRequest(orderDetailsId, amount, refundReason, refundImage);
+      if (response.statusCode == 200) {
+        _imageFile = null;
+        refundImage = [];
+        _onRefundSuccess(orderId, orderDetailsId);
+      } else {
+        _refundError = _fallbackRefundError();
+        _showRefundSnack(_refundError!, SnackBarType.error);
+      }
+      return response;
+    } catch (_) {
+      _refundError = _fallbackRefundError();
+      _showRefundSnack(_refundError!, SnackBarType.error);
+      return http.StreamedResponse(const Stream.empty(), 500);
+    } finally {
+      _isLoading = false;
+      _safeNotify();
     }
-    _imageFile = null;
-    refundImage = [];
-    _isLoading = false;
-    notifyListeners();
-    return response;
   }
 
+  void _onRefundSuccess(String orderId, int orderDetailsId) {
+    final ctx = Get.context;
+    if (ctx != null && ctx.mounted) {
+      if (Navigator.canPop(ctx)) Navigator.pop(ctx);
+      final msg = getTranslated('successfully_requested_for_refund', ctx) ??
+          'Refund requested';
+      showCustomSnackBarWidget(msg, ctx, snackBarType: SnackBarType.success);
+      Provider.of<OrderDetailsController>(ctx, listen: false)
+          .getOrderDetails(orderId.toString());
+    }
+    getRefundReqInfo(orderDetailsId);
+  }
 
+  String _fallbackRefundError() {
+    final ctx = Get.context;
+    if (ctx != null && ctx.mounted) {
+      return getTranslated('something_went_wrong', ctx) ??
+          'Something went wrong';
+    }
+    return 'Something went wrong';
+  }
+
+  void _showRefundSnack(String message, SnackBarType type) {
+    final ctx = Get.context;
+    if (ctx != null && ctx.mounted) {
+      showCustomSnackBarWidget(message, ctx, snackBarType: type);
+    }
+  }
 
   Future<ApiResponseModel> getRefundReqInfo(int? orderDetailId) async {
+    final serial = ++_refundInfoSerial;
+    final switching = _selectedOrderDetailsId != orderDetailId;
     setSelectedOrderDetailsId(orderDetailId);
+    if (switching) _refundInfoModel = null;
     _isRefund = true;
-    notifyListeners();
-
-    ApiResponseModel apiResponse = await refundServiceInterface.getRefundInfo(orderDetailId);
-    if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
-      _refundInfoModel = RefundInfoModel.fromJson(apiResponse.response!.data);
-      _isRefund = false;
-    } else if(apiResponse.response?.statusCode == 202) {
-      _isRefund = false;
-      showCustomSnackBarWidget(apiResponse.response!.data['message'], Get.context!, snackBarType: SnackBarType.warning);
+    _refundError = null;
+    _safeNotify();
+    try {
+      final ApiResponseModel apiResponse =
+          await refundServiceInterface.getRefundInfo(orderDetailId);
+      if (_disposed || serial != _refundInfoSerial) return apiResponse;
+      final res = apiResponse.response;
+      if (res != null && res.statusCode == 200 && res.data is Map) {
+        _refundInfoModel =
+            RefundInfoModel.fromJson(Map<String, dynamic>.from(res.data));
+      } else if (res?.statusCode == 202) {
+        final msg = res!.data is Map ? res.data['message']?.toString() : null;
+        if (msg != null && msg.isNotEmpty) {
+          _showRefundSnack(msg, SnackBarType.warning);
+        }
+        _refundError = msg ?? _fallbackRefundError();
+      } else {
+        _refundError = _fallbackRefundError();
+      }
+      return apiResponse;
+    } catch (_) {
+      if (!_disposed && serial == _refundInfoSerial) {
+        _refundError = _fallbackRefundError();
+      }
+      return ApiResponseModel.withError(_refundError ?? 'Refund info error');
+    } finally {
+      if (!_disposed && serial == _refundInfoSerial) {
+        _isRefund = false;
+        _safeNotify();
+      }
     }
-    notifyListeners();
-    return apiResponse;
   }
 
-
-
-  Future<ApiResponseModel> getRefundResult(BuildContext context, int? orderDetailId) async {
-    _isLoading =true;
-    ApiResponseModel apiResponse = await refundServiceInterface.getRefundResult(orderDetailId);
-    if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
-      _isLoading = false;
-      _refundResultModel = RefundResultModel.fromJson(apiResponse.response!.data);
+  Future<ApiResponseModel> getRefundResult(
+      BuildContext context, int? orderDetailId) async {
+    final serial = ++_refundResultSerial;
+    _isLoading = true;
+    _refundResultModel = null;
+    _refundError = null;
+    _safeNotify();
+    try {
+      final ApiResponseModel apiResponse =
+          await refundServiceInterface.getRefundResult(orderDetailId);
+      if (_disposed || serial != _refundResultSerial) return apiResponse;
+      final res = apiResponse.response;
+      if (res != null && res.statusCode == 200 && res.data is Map) {
+        _refundResultModel =
+            RefundResultModel.fromJson(Map<String, dynamic>.from(res.data));
+      } else {
+        _refundError = _fallbackRefundError();
+      }
+      return apiResponse;
+    } catch (_) {
+      if (!_disposed && serial == _refundResultSerial) {
+        _refundError = _fallbackRefundError();
+      }
+      return ApiResponseModel.withError(_refundError ?? 'Refund result error');
+    } finally {
+      if (!_disposed && serial == _refundResultSerial) {
+        _isLoading = false;
+        _safeNotify();
+      }
     }
-    notifyListeners();
-    return apiResponse;
   }
-
 
   void setSelectedOrderDetailsId(int? orderDetailsId) {
     _selectedOrderDetailsId = orderDetailsId;
   }
 
-
   void removeRefundDetails() {
     _refundResultModel = null;
-    notifyListeners();
+    _safeNotify();
   }
 
 }

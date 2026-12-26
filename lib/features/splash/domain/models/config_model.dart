@@ -166,6 +166,15 @@ class ConfigModel {
       });
 
   ConfigModel.fromJson(Map<String, dynamic> json) {
+    _readStoreDefaults(json);
+    _readPoliciesAndLanguages(json);
+    _readAppearanceAndLogin(json);
+    _readCheckoutOptions(json);
+    _readOrderAndVersionSettings(json);
+    _readBrandingAndTax(json);
+  }
+
+  void _readStoreDefaults(Map<String, dynamic> json) {
     brandSetting = json['brand_setting'];
     digitalProductSetting = json['digital_product_setting'];
     systemDefaultCurrency = json['system_default_currency'];
@@ -194,7 +203,9 @@ class ConfigModel {
     }else{
       deliveryZipCodeAreaRestriction = 0;
     }
+  }
 
+  void _readPoliciesAndLanguages(Map<String, dynamic> json) {
     baseUrls = json['base_urls'] != null ? BaseUrls.fromJson(json['base_urls']) : null;
     staticUrls = json['static_urls'] != null ? StaticUrls.fromJson(json['static_urls']) : null;
     aboutUs = json['about_us'];
@@ -225,6 +236,9 @@ class ConfigModel {
         language!.add(Language.fromJson(v));
       });
     }
+  }
+
+  void _readAppearanceAndLogin(Map<String, dynamic> json) {
     if (json['colors'] != null) {
       colors = <ColorsModel>[];
       json['colors'].forEach((v) {
@@ -252,7 +266,9 @@ class ConfigModel {
     }else{
       decimalPointSettings = 1;
     }
+  }
 
+  void _readCheckoutOptions(Map<String, dynamic> json) {
     inhouseSelectedShippingType = json['inhouse_selected_shipping_type'];
     billingInputByCustomer = json['billing_input_by_customer'];
     minimumOrderLimit = json['minimum_order_limit'];
@@ -284,6 +300,9 @@ class ConfigModel {
     }else{
       addFundsToWallet = 0;
     }
+  }
+
+  void _readOrderAndVersionSettings(Map<String, dynamic> json) {
     if(json['minimum_add_fund_amount'] != null){
       minimumAddFundAmount = double.parse(json['minimum_add_fund_amount'].toString());
     }else{
@@ -321,6 +340,9 @@ class ConfigModel {
       : null;
 
     // companyFavIcon
+  }
+
+  void _readBrandingAndTax(Map<String, dynamic> json) {
     companyFavIcon = json['company_fav_icon'] != null
       ? ImageFullUrl.fromJson(json['company_fav_icon'])
       : null;

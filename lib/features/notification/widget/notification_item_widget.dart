@@ -30,100 +30,112 @@ class NotificationItemWidget extends StatelessWidget {
               Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => NotificationDetailsScreen(notification: notificationItem)));
             },
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-
-              if(_willShowDate(index, notificationController.notificationModel?.notification)) ...[
-
-                const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                Padding(
-                  padding: const EdgeInsets.only(
-                      left: Dimensions.paddingSizeDefault,
-                  ),
-                  child: Text(
-                    DateConverter.getRelativeDateStatus(notificationController.notificationModel?.notification?[index].createdAt ?? '', context),
-                    style: textRegular.copyWith(
-                      fontSize: Dimensions.fontSizeSmall,
-                      fontWeight: FontWeight.w400,
-                      color: Theme.of(context).textTheme.bodyLarge!.color!,
-                    ),
-                    textDirection: TextDirection.ltr,
-                  ),
-                ),
-                const SizedBox(height: Dimensions.paddingSizeSmall),
-
-              ],
-
-              Container(
-                padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).cardColor,
-                  boxShadow: [
-                    BoxShadow(
-                        color: Colors.black.withValues(alpha:0.05),
-                        spreadRadius: 0,
-                        blurRadius: 7,
-                        offset: const Offset(0, 1)
-                    ),
-                  ],
-                ),
-                child: Row(children: [
-
-                  Stack(children: [
-                    Container(
-                      decoration: BoxDecoration(border: Border.all(
-                          color: Colors.black.withValues(alpha: 0.05), width: 2),
-                          shape: BoxShape.circle
-                      ),
-                      child: ClipRRect(borderRadius: BorderRadius.circular(100),
-                        child: CustomImageWidget(width: 45, height: 45, image: '${notificationItem.imageFullUrl?.path}', fit: BoxFit.cover),
-                      ),
-                    ),
-
-                    if(notificationItem.seen == null)
-                      CircleAvatar(backgroundColor: Theme.of(context).colorScheme.error.withValues(alpha:.75), radius: 3),
-                  ]),
-                  const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                  Expanded(child: SizedBox(height: 45, child: Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-
-                      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Expanded(child: Text(
-                          notificationItem.title ?? '',
-                          style: textBold.copyWith(
-                            fontSize: Dimensions.fontSizeDefault,
-                            color: Theme.of(context).textTheme.bodyLarge!.color!,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        )),
-                        const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-
-                        Text(DateConverter.getLocalTimeWithAMPM(notificationItem.createdAt ?? ''), style: textRegular.copyWith(
-                          fontSize: Dimensions.fontSizeExtraSmall,
-                          color: Theme.of(context).primaryColor,
-                        )),
-                      ]),
-
-                      Text( notificationItem.description ?? '',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textRegular.copyWith(
-                          fontSize: Dimensions.fontSizeSmall,
-                          color: Theme.of(context).textTheme.bodyLarge!.color!,
-                        )
-                      ),
-
-                    ],
-                  ))),
-                ]),
-              ),
-            ]),
+            child: _buildNotificationControllerColumn(notificationController, context),
         );
       }
+    );
+  }
+
+  Column _buildNotificationControllerColumn(NotificationController notificationController, BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+
+      if(_willShowDate(index, notificationController.notificationModel?.notification)) ...[
+
+        const SizedBox(height: Dimensions.paddingSizeDefault),
+
+        Padding(
+          padding: const EdgeInsets.only(
+              left: Dimensions.paddingSizeDefault,
+          ),
+          child: Text(
+            DateConverter.getRelativeDateStatus(notificationController.notificationModel?.notification?[index].createdAt ?? '', context),
+            style: textRegular.copyWith(
+              fontSize: Dimensions.fontSizeSmall,
+              fontWeight: FontWeight.w400,
+              color: Theme.of(context).textTheme.bodyLarge!.color!,
+            ),
+            textDirection: TextDirection.ltr,
+          ),
+        ),
+        const SizedBox(height: Dimensions.paddingSizeSmall),
+
+      ],
+
+      _buildCustomImageWidgetContainer(context),
+    ]);
+  }
+
+  Container _buildCustomImageWidgetContainer(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        boxShadow: [
+          BoxShadow(
+              color: Colors.black.withValues(alpha:0.05),
+              spreadRadius: 0,
+              blurRadius: 7,
+              offset: const Offset(0, 1)
+          ),
+        ],
+      ),
+      child: Row(children: [
+
+        Stack(children: [
+          Container(
+            decoration: BoxDecoration(border: Border.all(
+                color: Colors.black.withValues(alpha: 0.05), width: 2),
+                shape: BoxShape.circle
+            ),
+            child: ClipRRect(borderRadius: BorderRadius.circular(100),
+              child: CustomImageWidget(width: 45, height: 45, image: '${notificationItem.imageFullUrl?.path}', fit: BoxFit.cover),
+            ),
+          ),
+
+          if(notificationItem.seen == null)
+            CircleAvatar(backgroundColor: Theme.of(context).colorScheme.error.withValues(alpha:.75), radius: 3),
+        ]),
+        const SizedBox(width: Dimensions.paddingSizeSmall),
+
+        Expanded(child: SizedBox(height: 45, child: _buildTitleColumn(context))),
+      ]),
+    );
+  }
+
+  Column _buildTitleColumn(BuildContext context) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: Text(
+            notificationItem.title ?? '',
+            style: textBold.copyWith(
+              fontSize: Dimensions.fontSizeDefault,
+              color: Theme.of(context).textTheme.bodyLarge!.color!,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          )),
+          const SizedBox(width: Dimensions.paddingSizeExtraSmall),
+
+          Text(DateConverter.getLocalTimeWithAMPM(notificationItem.createdAt ?? ''), style: textRegular.copyWith(
+            fontSize: Dimensions.fontSizeExtraSmall,
+            color: Theme.of(context).primaryColor,
+          )),
+        ]),
+
+        Text( notificationItem.description ?? '',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: textRegular.copyWith(
+            fontSize: Dimensions.fontSizeSmall,
+            color: Theme.of(context).textTheme.bodyLarge!.color!,
+          )
+        ),
+
+      ],
     );
   }
 

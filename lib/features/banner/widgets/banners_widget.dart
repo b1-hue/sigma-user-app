@@ -20,151 +20,12 @@ class BannersWidget extends StatelessWidget {
           Stack(children: [
             bannerProvider.mainBannerList != null
                 ? bannerProvider.mainBannerList!.isNotEmpty
-                    ? SizedBox(
-                        height: width * 0.46,
-                        width: width,
-                        child: Column(
-                          children: [
-                            SizedBox(
-                              height: width * 0.39,
-                              width: width,
-                              child: CarouselSlider.builder(
-                                options: CarouselOptions(
-                                    aspectRatio: 4 / 1,
-                                    viewportFraction: 0.90,
-                                    autoPlay: true,
-                                    pauseAutoPlayOnTouch: true,
-                                    pauseAutoPlayOnManualNavigate: true,
-                                    pauseAutoPlayInFiniteScroll: true,
-                                    enlargeFactor: .2,
-                                    enlargeCenterPage: true,
-                                    disableCenter: true,
-                                    onPageChanged: (index, reason) {
-                                      Provider.of<BannerController>(context,
-                                              listen: false)
-                                          .setCurrentIndex(index);
-                                    }),
-                                itemCount:
-                                    bannerProvider.mainBannerList!.isEmpty
-                                        ? 1
-                                        : bannerProvider.mainBannerList?.length,
-                                itemBuilder: (context, index, _) {
-                                  return InkWell(
-                                    onTap: () {
-                                      if (bannerProvider.mainBannerList![index]
-                                                  .resourceId !=
-                                              null ||
-                                          bannerProvider
-                                                  .mainBannerList![index].url !=
-                                              null) {
-                                        bannerProvider.clickBannerRedirect(
-                                            context,
-                                            bannerProvider
-                                                .mainBannerList![index]
-                                                .resourceId,
-                                            bannerProvider
-                                                        .mainBannerList![index]
-                                                        .resourceType ==
-                                                    'product'
-                                                ? bannerProvider
-                                                    .mainBannerList![index]
-                                                    .product
-                                                : null,
-                                            bannerProvider
-                                                .mainBannerList![index]
-                                                .resourceType,
-                                            url: bannerProvider
-                                                .mainBannerList![index].url);
-                                      }
-                                    },
-                                    child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(20),
-                                      child: Container(
-                                          decoration: BoxDecoration(
-                                              borderRadius:
-                                                  BorderRadius.circular(20),
-                                              color:
-                                                  Provider.of<ThemeController>(
-                                                              context,
-                                                              listen: false)
-                                                          .darkTheme
-                                                      ? Theme.of(context)
-                                                          .primaryColor
-                                                          .withValues(alpha: .1)
-                                                      : Theme.of(context)
-                                                          .primaryColor
-                                                          .withValues(
-                                                              alpha: .05)),
-                                          child: CustomImageWidget(
-                                              image:
-                                                  '${bannerProvider.mainBannerList?[index].photoFullUrl?.path}')),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
+                    ? _buildWidthSizedBox(width, context, bannerProvider)
                     : const SizedBox()
                 : const BannerShimmer(),
             if (bannerProvider.mainBannerList != null &&
                 bannerProvider.mainBannerList!.isNotEmpty)
-              Positioned(
-                bottom: 0,
-                left: 0,
-                right: 0,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      height: 7,
-                      width: 7,
-                      margin: const EdgeInsets.symmetric(horizontal: 5.0),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context)
-                            .primaryColor
-                            .withValues(alpha: 0.2),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: bannerProvider.mainBannerList!.map((banner) {
-                        int index =
-                            bannerProvider.mainBannerList!.indexOf(banner);
-                        return index == bannerProvider.currentIndex
-                            ? Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 10, vertical: 3),
-                                margin:
-                                    const EdgeInsets.symmetric(horizontal: 6.0),
-                                decoration: BoxDecoration(
-                                    color: Theme.of(context).primaryColor,
-                                    borderRadius: BorderRadius.circular(50)),
-                                child: Text(
-                                  "${bannerProvider.mainBannerList!.indexOf(banner) + 1}/ ${bannerProvider.mainBannerList!.length}",
-                                  style: const TextStyle(
-                                      color: Colors.white, fontSize: 12),
-                                ),
-                              )
-                            : const SizedBox();
-                      }).toList(),
-                    ),
-                    Container(
-                      height: 7,
-                      width: 7,
-                      margin: const EdgeInsets.symmetric(horizontal: 5.0),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context)
-                            .primaryColor
-                            .withValues(alpha: 0.2),
-                        shape: BoxShape.circle,
-                      ),
-                    )
-                  ],
-                ),
-              ),
+              _buildBannerProviderPositioned(context, bannerProvider),
           ]),
           if (bannerProvider.mainBannerList != null &&
               bannerProvider.mainBannerList!.isNotEmpty) ...[
@@ -174,5 +35,164 @@ class BannersWidget extends StatelessWidget {
         ],
       );
     });
+  }
+
+  SizedBox _buildWidthSizedBox(double width, BuildContext context, BannerController bannerProvider) {
+    return SizedBox(
+      height: width * 0.46,
+      width: width,
+      child: Column(
+        children: [
+          SizedBox(
+            height: width * 0.39,
+            width: width,
+            child: CarouselSlider.builder(
+              options: CarouselOptions(
+                  aspectRatio: 4 / 1,
+                  viewportFraction: 0.90,
+                  autoPlay: true,
+                  pauseAutoPlayOnTouch: true,
+                  pauseAutoPlayOnManualNavigate: true,
+                  pauseAutoPlayInFiniteScroll: true,
+                  enlargeFactor: .2,
+                  enlargeCenterPage: true,
+                  disableCenter: true,
+                  onPageChanged: (index, reason) {
+                    Provider.of<BannerController>(context,
+                            listen: false)
+                        .setCurrentIndex(index);
+                  }),
+              itemCount:
+                  bannerProvider.mainBannerList!.isEmpty
+                      ? 1
+                      : bannerProvider.mainBannerList?.length,
+              itemBuilder: (context, index, _) {
+                return _buildBannerProviderInkWell(bannerProvider, index, context);
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  InkWell _buildBannerProviderInkWell(BannerController bannerProvider, int index, BuildContext context) {
+    return InkWell(
+      onTap: () {
+        if (bannerProvider.mainBannerList![index]
+                    .resourceId !=
+                null ||
+            bannerProvider
+                    .mainBannerList![index].url !=
+                null) {
+          bannerProvider.clickBannerRedirect(
+              context,
+              bannerProvider
+                  .mainBannerList![index]
+                  .resourceId,
+              bannerProvider
+                          .mainBannerList![index]
+                          .resourceType ==
+                      'product'
+                  ? bannerProvider
+                      .mainBannerList![index]
+                      .product
+                  : null,
+              bannerProvider
+                  .mainBannerList![index]
+                  .resourceType,
+              url: bannerProvider
+                  .mainBannerList![index].url);
+        }
+      },
+      child: _buildCustomImageWidgetClipRRect(context, bannerProvider, index),
+    );
+  }
+
+  ClipRRect _buildCustomImageWidgetClipRRect(BuildContext context, BannerController bannerProvider, int index) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+          decoration: BoxDecoration(
+              borderRadius:
+                  BorderRadius.circular(20),
+              color:
+                  Provider.of<ThemeController>(
+                              context,
+                              listen: false)
+                          .darkTheme
+                      ? Theme.of(context)
+                          .primaryColor
+                          .withValues(alpha: .1)
+                      : Theme.of(context)
+                          .primaryColor
+                          .withValues(
+                              alpha: .05)),
+          child: CustomImageWidget(
+              image:
+                  '${bannerProvider.mainBannerList?[index].photoFullUrl?.path}')),
+    );
+  }
+
+  Positioned _buildBannerProviderPositioned(BuildContext context, BannerController bannerProvider) {
+    return Positioned(
+      bottom: 0,
+      left: 0,
+      right: 0,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            height: 7,
+            width: 7,
+            margin: const EdgeInsets.symmetric(horizontal: 5.0),
+            decoration: BoxDecoration(
+              color: Theme.of(context)
+                  .primaryColor
+                  .withValues(alpha: 0.2),
+              shape: BoxShape.circle,
+            ),
+          ),
+          _buildBannerProviderRow(bannerProvider, context),
+          Container(
+            height: 7,
+            width: 7,
+            margin: const EdgeInsets.symmetric(horizontal: 5.0),
+            decoration: BoxDecoration(
+              color: Theme.of(context)
+                  .primaryColor
+                  .withValues(alpha: 0.2),
+              shape: BoxShape.circle,
+            ),
+          )
+        ],
+      ),
+    );
+  }
+
+  Row _buildBannerProviderRow(BannerController bannerProvider, BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: bannerProvider.mainBannerList!.map((banner) {
+        int index =
+            bannerProvider.mainBannerList!.indexOf(banner);
+        return index == bannerProvider.currentIndex
+            ? Container(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 10, vertical: 3),
+                margin:
+                    const EdgeInsets.symmetric(horizontal: 6.0),
+                decoration: BoxDecoration(
+                    color: Theme.of(context).primaryColor,
+                    borderRadius: BorderRadius.circular(50)),
+                child: Text(
+                  "${bannerProvider.mainBannerList!.indexOf(banner) + 1}/ ${bannerProvider.mainBannerList!.length}",
+                  style: const TextStyle(
+                      color: Colors.white, fontSize: 12),
+                ),
+              )
+            : const SizedBox();
+      }).toList(),
+    );
   }
 }

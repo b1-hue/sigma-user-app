@@ -25,4 +25,17 @@ void main() {
     expect(products.products!.length, (payload['products'] as List).length);
     expect(products.products!.first.name, isNotEmpty);
   });
+  test('catalog fixtures contain no private vendor credentials or contacts', () {
+    final payload = jsonDecode(
+        File('test/fixtures/customer_products_20261012.json').readAsStringSync());
+    for (final product in payload['products']) {
+      final seller = product['seller'];
+      if (seller == null) continue;
+      for (final key in [
+        'auth_token', 'cm_firebase_token', 'remember_token', 'password', 'phone', 'email'
+      ]) {
+        expect(seller[key] == null, isTrue, reason: 'Private vendor field: $key');
+      }
+    }
+  });
 }

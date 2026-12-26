@@ -1,3 +1,5 @@
+import 'package:image_picker/image_picker.dart';
+import 'package:flutter_sixvalley_ecommerce/helper/payment_proof.dart';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_sixvalley_ecommerce/data/datasource/remote/dio/dio_client.dart';
@@ -50,23 +52,20 @@ class CheckoutRepository implements CheckoutRepositoryInterface{
  @override
   Future<ApiResponseModel> offlinePaymentPlaceOrder(String? addressID, String? billingAddressId, String? orderNote, List <String?> typeKey, List<String> typeValue, int? id, String name, String? paymentNote, bool? isCheckCreateAccount, String? password, String? imagePath) async {
     try {
-      int isCheckAccount = isCheckCreateAccount! ? 1: 0;
+      int isCheckAccount = isCheckCreateAccount == true ? 1: 0;
 
       // 1. تجهيز كافة الحقول الأصلية الخاصة بالسيستم داخل Map عادي
-      Map<String, dynamic> fields = {
-        // نأخذ القيمة المشفرة Base64 الجاهزة القادمة من الـ Controller مباشرة
-        "method_informations" : typeValue.isNotEmpty ? typeValue[0] : '',
-        'method_name': name,
-        'method_id': id.toString(),
-        'payment_note' : paymentNote ?? '',
-        'address_id': addressID ?? '',
-        'billing_address_id' : billingAddressId ?? '',
-        'order_note' : orderNote ?? '',
-        'guest_id': Provider.of<AuthController>(Get.context!, listen: false).getGuestToken() ?? '',
-        'is_guest' : Provider.of<AuthController>(Get.context!, listen: false).isLoggedIn() ? '0' : '1',
-        'is_check_create_account' : isCheckAccount.toString(),
-        'password' : password ?? '',
-      };
+      Map<String, dynamic> fields = _buildOfflinePaymentFields(
+        addressID: addressID,
+        billingAddressId: billingAddressId,
+        orderNote: orderNote,
+        typeValue: typeValue,
+        id: id,
+        name: name,
+        paymentNote: paymentNote,
+        isCheckAccount: isCheckAccount,
+        password: password,
+      );
 
       // 2. تحويل الـ Map إلى FormData لدعم بروتوكول الـ Multipart (رفع الصور)
       FormData formData = FormData.fromMap(fields);
@@ -75,8 +74,8 @@ class CheckoutRepository implements CheckoutRepositoryInterface{
       if (imagePath != null && imagePath.isNotEmpty) {
         formData.files.add(MapEntry(
           'payment_proof', // الكي المطلوب والمدعوم في خادم الأدمن لاستقبال الصورة
-          await MultipartFile.fromFile(
-            imagePath,
+          await paymentProofPart(
+            XFile(imagePath),
             filename: 'payment_screenshot.jpg',
           ),
         ));
@@ -88,6 +87,35 @@ class CheckoutRepository implements CheckoutRepositoryInterface{
     } catch (e) {
       return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
     }
+  }
+
+  Map<String, dynamic> _buildOfflinePaymentFields({
+    required String? addressID,
+    required String? billingAddressId,
+    required String? orderNote,
+    required List<String> typeValue,
+    required int? id,
+    required String name,
+    required String? paymentNote,
+    required int isCheckAccount,
+    required String? password,
+  }) {
+    final AuthController authController =
+        Provider.of<AuthController>(Get.context!, listen: false);
+    return {
+      // نأخذ القيمة المشفرة Base64 الجاهزة القادمة من الـ Controller مباشرة
+      "method_informations" : typeValue.isNotEmpty ? typeValue[0] : '',
+      'method_name': name,
+      'method_id': id.toString(),
+      'payment_note' : paymentNote ?? '',
+      'address_id': addressID ?? '',
+      'billing_address_id' : billingAddressId ?? '',
+      'order_note' : orderNote ?? '',
+      'guest_id': authController.getGuestToken() ?? '',
+      'is_guest' : authController.isLoggedIn() ? '0' : '1',
+      'is_check_create_account' : isCheckAccount.toString(),
+      'password' : password ?? '',
+    };
   }
 
 
@@ -127,7 +155,7 @@ class CheckoutRepository implements CheckoutRepositoryInterface{
       ) async {
 
     try {
-      int isCheckAccount = isCheckCreateAccount! ? 1: 0;
+      int isCheckAccount = isCheckCreateAccount == true ? 1: 0;
       final response = await dioClient!.post(AppConstants.digitalPayment, data: {
         "order_note": orderNote,
         "customer_id":  customerId,
@@ -144,8 +172,8 @@ class CheckoutRepository implements CheckoutRepositoryInterface{
       });
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
-      final error = e as DioException;
-      return ApiResponseModel.withError( ApiErrorHandler.getMessage(e), responseValue: (error.response) );
+      final error = e is DioException ? e : null;
+      return ApiResponseModel.withError( ApiErrorHandler.getMessage(e), responseValue: error?.response );
     }
   }
 

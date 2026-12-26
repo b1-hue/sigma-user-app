@@ -52,43 +52,47 @@ class _BrandListWidgetState extends State<BrandListWidget> {
                 shrinkWrap: true,
                 physics: const BouncingScrollPhysics(),
                 itemBuilder: (BuildContext context, int index) {
-                  return InkWell(
-                    onTap: () {
-                      RouterHelper.getBrandCategoryRoute(
-                        action: RouteAction.push,
-                        isBrand: true,
-                        id: brandProvider.brandListSorted?[index].id,
-                        name: brandProvider.brandListSorted?[index].name,
-                        image: brandProvider.brandListSorted?[index].imageFullUrl?.path,
-                      );
-                    },
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Expanded(child: ClipRRect(
-                        borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).cardColor,
-                            borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                          ),
-                          child: CustomImageWidget(image:'${brandProvider.brandListSorted?[index].imageFullUrl?.path!}'),
-                        ),
-                      )),
-
-                      SizedBox(height: (MediaQuery.of(context).size.width / 4) * 0.3, child: Center(
-                        child: Text(
-                          brandProvider.brandListSorted?[index].name ?? '',
-                          maxLines: 1, overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: textRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color),
-                        ),
-                      )),
-                    ]),
-                  );
+                  return _buildCustomImageWidgetInkWell(brandProvider, index, context);
                 },
               )
           ),
         ) : BrandShimmerWidget(isHomePage: widget.isHomePage);
       },
+    );
+  }
+
+  InkWell _buildCustomImageWidgetInkWell(BrandController brandProvider, int index, BuildContext context) {
+    return InkWell(
+      onTap: () {
+        RouterHelper.getBrandCategoryRoute(
+          action: RouteAction.push,
+          isBrand: true,
+          id: brandProvider.brandListSorted?[index].id,
+          name: brandProvider.brandListSorted?[index].name,
+          image: brandProvider.brandListSorted?[index].imageFullUrl?.path,
+        );
+      },
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Expanded(child: ClipRRect(
+          borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
+          child: Container(
+            decoration: BoxDecoration(
+              color: Theme.of(context).cardColor,
+              borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
+            ),
+            child: CustomImageWidget(image:'${brandProvider.brandListSorted?[index].imageFullUrl?.path!}'),
+          ),
+        )),
+
+        SizedBox(height: (MediaQuery.of(context).size.width / 4) * 0.3, child: Center(
+          child: Text(
+            brandProvider.brandListSorted?[index].name ?? '',
+            maxLines: 1, overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: textRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color),
+          ),
+        )),
+      ]),
     );
   }
 }
@@ -117,48 +121,52 @@ class _HomeBrandItemWidget extends StatelessWidget {
           ),
           SizedBox(height: Dimensions.paddingSizeSmall),
 
-          SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(
-            children: (displayBrands).map((brand) {
-
-              final isLast = displayBrands.indexOf(brand) == displayBrands.length - 1;
-
-              return  InkWell(splashColor: Colors.transparent, highlightColor: Colors.transparent,
-                onTap: () {
-                  RouterHelper.getBrandCategoryRoute(
-                    action: RouteAction.push,
-                    isBrand: true,
-                    id: brand.id,
-                    name: brand.name,
-                    image: brand.imageFullUrl?.path,
-                  );
-                },
-                child: Padding(padding: EdgeInsets.only(
-                  left : Provider.of<LocalizationController>(context, listen: false).isLtr
-                      ? Dimensions.paddingSizeDefault : 0,
-                  right: isLast
-                      ?  Dimensions.paddingSizeDefault : Provider.of<LocalizationController>(context, listen: false).isLtr
-                      ? 0 : Dimensions.paddingSizeDefault,
-                ),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                    Container(width: ResponsiveHelper.isTab(context) ? 120 :50, height: ResponsiveHelper.isTab(context) ? 120 :50,
-                      decoration: BoxDecoration(borderRadius: const BorderRadius.all(Radius.circular(5)),
-                          color: Theme.of(context).highlightColor,
-                          boxShadow: Provider.of<ThemeController>(context, listen: false).darkTheme ?
-                          null :[BoxShadow(color: Colors.grey.withValues(alpha:0.12), spreadRadius: 1, blurRadius: 1, offset: const Offset(0, 1))]),
-                      child: ClipRRect(borderRadius: const BorderRadius.all(Radius.circular(5)),
-                          child: CustomImageWidget(image: '${brand.imageFullUrl?.path!}')),
-                    ),
-                  ],
-                  ),
-                ),
-              );
-            }).toList(),
-          )),
+          _buildDisplayBrandsSingleChildScrollView(displayBrands, context),
 
           SizedBox(height: Dimensions.paddingSizeDefault),
 
         ],
       ),
     );
+  }
+
+  SingleChildScrollView _buildDisplayBrandsSingleChildScrollView(List<BrandModel> displayBrands, BuildContext context) {
+    return SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(
+      children: (displayBrands).map((brand) {
+
+        final isLast = displayBrands.indexOf(brand) == displayBrands.length - 1;
+
+        return  InkWell(splashColor: Colors.transparent, highlightColor: Colors.transparent,
+          onTap: () {
+            RouterHelper.getBrandCategoryRoute(
+              action: RouteAction.push,
+              isBrand: true,
+              id: brand.id,
+              name: brand.name,
+              image: brand.imageFullUrl?.path,
+            );
+          },
+          child: Padding(padding: EdgeInsets.only(
+            left : Provider.of<LocalizationController>(context, listen: false).isLtr
+                ? Dimensions.paddingSizeDefault : 0,
+            right: isLast
+                ?  Dimensions.paddingSizeDefault : Provider.of<LocalizationController>(context, listen: false).isLtr
+                ? 0 : Dimensions.paddingSizeDefault,
+          ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
+              Container(width: ResponsiveHelper.isTab(context) ? 120 :50, height: ResponsiveHelper.isTab(context) ? 120 :50,
+                decoration: BoxDecoration(borderRadius: const BorderRadius.all(Radius.circular(5)),
+                    color: Theme.of(context).highlightColor,
+                    boxShadow: Provider.of<ThemeController>(context, listen: false).darkTheme ?
+                    null :[BoxShadow(color: Colors.grey.withValues(alpha:0.12), spreadRadius: 1, blurRadius: 1, offset: const Offset(0, 1))]),
+                child: ClipRRect(borderRadius: const BorderRadius.all(Radius.circular(5)),
+                    child: CustomImageWidget(image: '${brand.imageFullUrl?.path!}')),
+              ),
+            ],
+            ),
+          ),
+        );
+      }).toList(),
+    ));
   }
 }

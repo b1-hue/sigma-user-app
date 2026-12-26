@@ -50,6 +50,14 @@ class SearchFilterBottomSheetState extends State<SearchFilterBottomSheet> {
   }
 
   @override
+  void dispose() {
+    _debounce.dispose();
+    _minController.dispose();
+    _maxController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
@@ -65,189 +73,7 @@ class SearchFilterBottomSheetState extends State<SearchFilterBottomSheet> {
               builder: (context, categoryProvider,_) {
                 return Consumer<BrandController>(
                   builder: (context, brandProvider,_) {
-                    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                        Padding(padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeDefault),
-                          child: Center(child: Container(width: 35,height: 4,decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(Dimensions.paddingSizeDefault),
-                            color: Theme.of(context).hintColor.withValues(alpha:.5))))),
-
-                        Text(getTranslated('price_range', context)??'',
-                          style: titilliumSemiBold.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge?.color )),
-
-                        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          CustomDirectionalityWidget(child: Text(PriceConverter.convertPrice(context, currentRangeValues.start), style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),)),
-                          
-                          Text(' - ', style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),),
-
-                          CustomDirectionalityWidget(
-                            child: Text(PriceConverter.convertPrice(context, currentRangeValues.end),
-                            style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color)),
-                          ),
-                        ],),
-
-                        Padding(
-                          padding: EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
-                          child: SliderTheme(
-                            data: Theme.of(context).sliderTheme.copyWith(
-                              overlayShape: SliderComponentShape.noOverlay,
-                              rangeThumbShape: indicatorRangeSliderThumbShape,
-                              valueIndicatorColor: Theme.of(context).primaryColor,
-                              valueIndicatorTextStyle: titleRegular.copyWith(color: Theme.of(context).cardColor),
-                            ),
-                            child: RangeSlider(
-                              values: currentRangeValues,
-                              max: Provider.of<SplashController>(context, listen: false).configModel?.productMaxUnitPriceRange ?? 0,
-                              min: Provider.of<SplashController>(context, listen: false).configModel?.productMinUnitPriceRange ?? 0,
-                              divisions: 1000,
-                              labels: RangeLabels(
-                                currentRangeValues.start.round().toString(),
-                                currentRangeValues.end.round().toString()
-                              ),
-                              onChanged: (RangeValues values) {
-                                indicatorRangeSliderThumbShape.start = values.start;
-                                indicatorRangeSliderThumbShape.end = values.end;
-                                searchProvider.setFilterValue(values.start, values.end);
-                                setState(() {
-                                  currentRangeValues = values;
-                                  _minController.text = values.start.toString() ;
-                                  _maxController.text = values.end.toString();
-                                });
-                              },
-                            ),
-                          ),
-                        ),
-
-                        Row(
-                          children: [
-                           Expanded(
-                             child: PriceRangeInputField(
-                              title: 'min_price',
-                              textEditingController: _minController,
-                              hintText:  Provider.of<SearchProductController>(context, listen: false).minFilterValue.toString(),
-                              onInputChanged: (String val) {
-                                double? minPrice = Provider.of<SearchProductController>(context, listen: false).minFilterValue;
-                                double? maxPrice = Provider.of<SearchProductController>(context, listen: false).maxFilterValue;
-                                double? inputMinPrice =  double.tryParse(val);
-
-                                if(_maxController.text != '' && inputMinPrice != null && inputMinPrice > double.tryParse(_maxController.text)!) {
-                                  _minController.text = minPrice.toString();
-                                } else if (inputMinPrice! > maxPrice) {
-                                  _minController.text = '';
-                                  showCustomSnackBarWidget(getTranslated('min_price_should_not_grater', context), context, snackBarType: SnackBarType.error);
-                                } else {
-                                  setState(() {
-                                    currentRangeValues = RangeValues(inputMinPrice, currentRangeValues.end);
-                                  });
-                                }
-                              },
-                             ),
-                           ),
-                           SizedBox(width: Dimensions.paddingSizeSmall),
-
-                           Expanded(
-                             child: PriceRangeInputField(
-                               title: 'max_price',
-                               textEditingController: _maxController,
-                               hintText: Provider.of<SearchProductController>(context, listen: false).maxFilterValue.toString(),
-                               onInputChanged: (String val) {
-                                 double? maxPrice = Provider.of<SplashController>(context, listen: false).configModel?.productMaxUnitPriceRange;
-                                 double? inputMaxPrice =  double.tryParse(val);
-
-                                 if(inputMaxPrice != null && inputMaxPrice > (maxPrice ?? 0)) {
-                                   _maxController.text = maxPrice.toString();
-                                 } else {
-                                   _debounce.run(
-                                      () {
-                                        if(inputMaxPrice == null) {
-                                          _maxController.text = '';
-                                        } else if((inputMaxPrice) < currentRangeValues.start) {
-
-                                        } else {
-                                          setState(() => currentRangeValues = RangeValues(currentRangeValues.start, inputMaxPrice));
-                                        }
-                                      }
-                                   );
-                                 }
-                               },
-                             ),
-                           ),
-                          ],
-                        ),
-                        SizedBox(height: Dimensions.paddingSizeLarge),
-
-                        Text(getTranslated('sort', context)??'',
-                          style: titilliumSemiBold.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge?.color)),
-
-                        FilterItemWidget(title: getTranslated('default', context), index: 0),
-                        FilterItemWidget(title: getTranslated('latest_products', context), index: 1),
-                        FilterItemWidget(title: getTranslated('alphabetically_az', context), index: 2),
-                        FilterItemWidget(title: getTranslated('alphabetically_za', context), index: 3),
-                        FilterItemWidget(title: getTranslated('low_to_high_price', context), index: 4),
-                        FilterItemWidget(title: getTranslated('high_to_low_price', context), index: 5),
-
-
-
-                      Padding(padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                        child: Row(children: [
-                          SizedBox(width: 120, child: CustomButton(backgroundColor: Theme.of(context).colorScheme.tertiaryContainer.withValues(alpha:.5),
-                              textColor: Provider.of<ThemeController>(context, listen: false).darkTheme? Colors.white : Theme.of(context).primaryColor,
-                              radius: 8,
-                              buttonText: getTranslated('clear', context),
-                              onTap: () {
-                                searchProvider.setFilterIndex(0);
-                                searchProvider.setFilterApply(isSorted: false);
-
-                                Navigator.of(context).pop();
-                              }
-                          )),
-                          const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                          Expanded(child: CustomButton(
-                            radius: 8,
-                            buttonText: getTranslated('apply', context),
-                            onTap: () {
-                              searchProvider.setFilterApply(isSorted: true);
-                              List<int> selectedBrandIdsList =[];
-                              List<int> selectedCategoryIdsList =[];
-
-                              for(CategoryModel category in categoryProvider.filteredCategoryList){
-                                if(category.isSelected!) {
-                                  selectedCategoryIdsList.add(category.id!);
-                                }
-                              }
-                              for(CategoryModel category in categoryProvider.filteredCategoryList){
-                                if(category.isSelected! && category.subCategories != null){
-                                  for(int i=0; i< category.subCategories!.length; i++){
-                                    if(category.subCategories?[i].isSelected ?? false) {
-                                      selectedCategoryIdsList.add(category.subCategories![i].id!);
-
-                                    }
-                                  }
-
-                                }
-                              }
-                              for(BrandModel brand in brandProvider.brandList){
-                                if(brand.checked!){
-                                  selectedBrandIdsList.add(brand.id!);
-                                }
-                              }
-
-
-                              String selectedAuthorId = searchProvider.selectedAuthorIds.isNotEmpty? jsonEncode(searchProvider.selectedAuthorIds) : '[]';
-                              String selectedPublishingId = searchProvider.publishingHouseIds.isNotEmpty? jsonEncode(searchProvider.publishingHouseIds) : '[]';
-
-                              String selectedCategoryId = selectedCategoryIdsList.isNotEmpty? jsonEncode(selectedCategoryIdsList) : '[]';
-                              String selectedBrandId = selectedBrandIdsList.isNotEmpty? jsonEncode(selectedBrandIdsList) : '[]';
-                              searchProvider.searchProduct(query : searchProvider.searchController.text.toString(),
-                                  offset: 1, brandIds: selectedBrandId, categoryIds: selectedCategoryId, authorIds: selectedAuthorId, publishingIds: selectedPublishingId,
-                                  sort: searchProvider.sortText, priceMin: _minController.text, priceMax: _maxController.text);
-                              Navigator.pop(context);
-                            },
-                          )),
-                        ]),
-                      ),
-                      ],
-                    );
+                    return _buildFilterContent(context, searchProvider, categoryProvider, brandProvider);
                   }
                 );
               }
@@ -256,6 +82,252 @@ class SearchFilterBottomSheetState extends State<SearchFilterBottomSheet> {
         ),
 
       ]),
+    );
+  }
+
+  Widget _buildFilterContent(
+    BuildContext context,
+    SearchProductController searchProvider,
+    CategoryController categoryProvider,
+    BrandController brandProvider,
+  ) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      _buildDragHandle(context),
+
+      Text(getTranslated('price_range', context)??'',
+        style: titilliumSemiBold.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge?.color )),
+
+      _buildCustomDirectionalityWidgetRow(context),
+
+      Padding(
+        padding: EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
+        child: _buildSearchProviderSliderTheme(context, searchProvider),
+      ),
+
+      _buildMinPriceShouldNotGraterRow(context),
+      SizedBox(height: Dimensions.paddingSizeLarge),
+
+      ..._buildSortOptions(context),
+
+      _buildActionButtons(context, searchProvider, categoryProvider, brandProvider),
+    ]);
+  }
+
+  Padding _buildDragHandle(BuildContext context) {
+    return Padding(padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeDefault),
+      child: Center(child: Container(width: 35,height: 4,decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(Dimensions.paddingSizeDefault),
+        color: Theme.of(context).hintColor.withValues(alpha:.5)))));
+  }
+
+  List<Widget> _buildSortOptions(BuildContext context) {
+    return [
+      Text(getTranslated('sort', context)??'',
+        style: titilliumSemiBold.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge?.color)),
+      FilterItemWidget(title: getTranslated('default', context), index: 0),
+      FilterItemWidget(title: getTranslated('latest_products', context), index: 1),
+      FilterItemWidget(title: getTranslated('alphabetically_az', context), index: 2),
+      FilterItemWidget(title: getTranslated('alphabetically_za', context), index: 3),
+      FilterItemWidget(title: getTranslated('low_to_high_price', context), index: 4),
+      FilterItemWidget(title: getTranslated('high_to_low_price', context), index: 5),
+    ];
+  }
+
+  Padding _buildActionButtons(
+    BuildContext context,
+    SearchProductController searchProvider,
+    CategoryController categoryProvider,
+    BrandController brandProvider,
+  ) {
+    return Padding(padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+      child: Row(children: [
+        SizedBox(width: 120, child: _buildClearCustomButton(context, searchProvider)),
+        const SizedBox(width: Dimensions.paddingSizeSmall),
+
+        Expanded(child: CustomButton(
+          radius: 8,
+          buttonText: getTranslated('apply', context),
+          onTap: () {
+            _applyFilters(context, searchProvider, categoryProvider, brandProvider);
+          },
+        )),
+      ]),
+    );
+  }
+
+  void _applyFilters(
+    BuildContext context,
+    SearchProductController searchProvider,
+    CategoryController categoryProvider,
+    BrandController brandProvider,
+  ) {
+    searchProvider.setFilterApply(isSorted: true);
+    List<int> selectedCategoryIdsList = _selectedCategoryIds(categoryProvider);
+    List<int> selectedBrandIdsList = _selectedBrandIds(brandProvider);
+
+    String selectedAuthorId = searchProvider.selectedAuthorIds.isNotEmpty? jsonEncode(searchProvider.selectedAuthorIds) : '[]';
+    String selectedPublishingId = searchProvider.publishingHouseIds.isNotEmpty? jsonEncode(searchProvider.publishingHouseIds) : '[]';
+
+    String selectedCategoryId = selectedCategoryIdsList.isNotEmpty? jsonEncode(selectedCategoryIdsList) : '[]';
+    String selectedBrandId = selectedBrandIdsList.isNotEmpty? jsonEncode(selectedBrandIdsList) : '[]';
+    searchProvider.searchProduct(query : searchProvider.searchController.text.toString(),
+        offset: 1, brandIds: selectedBrandId, categoryIds: selectedCategoryId, authorIds: selectedAuthorId, publishingIds: selectedPublishingId,
+        sort: searchProvider.sortText, priceMin: _minController.text, priceMax: _maxController.text);
+    Navigator.pop(context);
+  }
+
+  List<int> _selectedCategoryIds(CategoryController categoryProvider) {
+    List<int> selectedCategoryIdsList =[];
+    for(CategoryModel category in categoryProvider.filteredCategoryList){
+      if(category.isSelected!) {
+        selectedCategoryIdsList.add(category.id!);
+      }
+    }
+    for(CategoryModel category in categoryProvider.filteredCategoryList){
+      if(category.isSelected! && category.subCategories != null){
+        for(int i=0; i< category.subCategories!.length; i++){
+          if(category.subCategories?[i].isSelected ?? false) {
+            selectedCategoryIdsList.add(category.subCategories![i].id!);
+          }
+        }
+      }
+    }
+    return selectedCategoryIdsList;
+  }
+
+  List<int> _selectedBrandIds(BrandController brandProvider) {
+    List<int> selectedBrandIdsList =[];
+    for(BrandModel brand in brandProvider.brandList){
+      if(brand.checked!){
+        selectedBrandIdsList.add(brand.id!);
+      }
+    }
+    return selectedBrandIdsList;
+  }
+
+  Row _buildCustomDirectionalityWidgetRow(BuildContext context) {
+    return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+      CustomDirectionalityWidget(child: Text(PriceConverter.convertPrice(context, currentRangeValues.start), style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),)),
+
+      Text(' - ', style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),),
+
+      CustomDirectionalityWidget(
+        child: Text(PriceConverter.convertPrice(context, currentRangeValues.end),
+        style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color)),
+      ),
+    ],);
+  }
+
+  SliderTheme _buildSearchProviderSliderTheme(BuildContext context, SearchProductController searchProvider) {
+    return SliderTheme(
+      data: Theme.of(context).sliderTheme.copyWith(
+        overlayShape: SliderComponentShape.noOverlay,
+        rangeThumbShape: indicatorRangeSliderThumbShape,
+        valueIndicatorColor: Theme.of(context).primaryColor,
+        valueIndicatorTextStyle: titleRegular.copyWith(color: Theme.of(context).cardColor),
+      ),
+      child: RangeSlider(
+        values: currentRangeValues,
+        max: Provider.of<SplashController>(context, listen: false).configModel?.productMaxUnitPriceRange ?? 0,
+        min: Provider.of<SplashController>(context, listen: false).configModel?.productMinUnitPriceRange ?? 0,
+        divisions: 1000,
+        labels: RangeLabels(
+          currentRangeValues.start.round().toString(),
+          currentRangeValues.end.round().toString()
+        ),
+        onChanged: (RangeValues values) {
+          indicatorRangeSliderThumbShape.start = values.start;
+          indicatorRangeSliderThumbShape.end = values.end;
+          searchProvider.setFilterValue(values.start, values.end);
+          setState(() {
+            currentRangeValues = values;
+            _minController.text = values.start.toString() ;
+            _maxController.text = values.end.toString();
+          });
+        },
+      ),
+    );
+  }
+
+  Row _buildMinPriceShouldNotGraterRow(BuildContext context) {
+    return Row(
+      children: [
+       Expanded(
+         child: PriceRangeInputField(
+          title: 'min_price',
+          textEditingController: _minController,
+          hintText:  Provider.of<SearchProductController>(context, listen: false).minFilterValue.toString(),
+          onInputChanged: (String val) {
+            double? minPrice = Provider.of<SearchProductController>(context, listen: false).minFilterValue;
+            double? maxPrice = Provider.of<SearchProductController>(context, listen: false).maxFilterValue;
+            double? inputMinPrice =  double.tryParse(val);
+
+            if (inputMinPrice == null) {
+              _minController.text = '';
+              return;
+            }
+            final double? maxInputPrice = double.tryParse(_maxController.text);
+            if(_maxController.text != '' && maxInputPrice != null && inputMinPrice > maxInputPrice) {
+              _minController.text = minPrice.toString();
+            } else if (inputMinPrice > maxPrice) {
+              _minController.text = '';
+              showCustomSnackBarWidget(getTranslated('min_price_should_not_grater', context), context, snackBarType: SnackBarType.error);
+            } else {
+              setState(() {
+                currentRangeValues = RangeValues(inputMinPrice, currentRangeValues.end);
+              });
+            }
+          },
+         ),
+       ),
+       SizedBox(width: Dimensions.paddingSizeSmall),
+
+       Expanded(
+         child: _buildPriceRangeInputField(context),
+       ),
+      ],
+    );
+  }
+
+  PriceRangeInputField _buildPriceRangeInputField(BuildContext context) {
+    return PriceRangeInputField(
+      title: 'max_price',
+      textEditingController: _maxController,
+      hintText: Provider.of<SearchProductController>(context, listen: false).maxFilterValue.toString(),
+      onInputChanged: (String val) {
+        double? maxPrice = Provider.of<SplashController>(context, listen: false).configModel?.productMaxUnitPriceRange;
+        double? inputMaxPrice =  double.tryParse(val);
+
+        if(inputMaxPrice != null && inputMaxPrice > (maxPrice ?? 0)) {
+          _maxController.text = maxPrice.toString();
+        } else {
+          _debounce.run(
+             () {
+               if(inputMaxPrice == null) {
+                 _maxController.text = '';
+               } else if((inputMaxPrice) < currentRangeValues.start) {
+
+               } else {
+                 setState(() => currentRangeValues = RangeValues(currentRangeValues.start, inputMaxPrice));
+               }
+             }
+          );
+        }
+      },
+    );
+  }
+
+  CustomButton _buildClearCustomButton(BuildContext context, SearchProductController searchProvider) {
+    return CustomButton(backgroundColor: Theme.of(context).colorScheme.tertiaryContainer.withValues(alpha:.5),
+        textColor: Provider.of<ThemeController>(context, listen: false).darkTheme? Colors.white : Theme.of(context).primaryColor,
+        radius: 8,
+        buttonText: getTranslated('clear', context),
+        onTap: () {
+          searchProvider.setFilterIndex(0);
+          searchProvider.setFilterApply(isSorted: false);
+
+          Navigator.of(context).pop();
+        }
     );
   }
 }
@@ -327,8 +399,6 @@ class IndicatorRangeSliderThumbShape extends RangeSliderThumbShape {
 
     canvas.drawCircle(center, radius, outlinePaint);
 
-    // Pick which value to show
-    final double value = thumb == Thumb.start ? start : end;
   }
 }
 

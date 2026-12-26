@@ -68,243 +68,291 @@ class _OrderPlaceBottomSheetWidgetState extends State<OrderPlaceBottomSheetWidge
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
       padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeDefault, horizontal: Dimensions.paddingSizeDefault),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
+      child: _buildOrderSuccessIconColumn(context, isLoggedIn),
+    );
+  }
 
-          Align(
-            alignment: Alignment.topRight,
-            child: InkWell(
-              onTap: () => Navigator.pop(context),
-              child: Container(
-                height: 30, width: 30,
-                padding: EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Theme.of(context).hintColor.withValues(alpha: 0.3)
-                ),
-                child: Icon(Icons.close, size: 20, color: Theme.of(context).textTheme.titleMedium!.color),
-              ),
-            ),
-          ),
+  Column _buildOrderSuccessIconColumn(BuildContext context, bool isLoggedIn) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+
+        Align(
+          alignment: Alignment.topRight,
+          child: _buildCloseInkWell(context),
+        ),
 
 
-          CustomAssetImageWidget(Images.orderSuccessIcon, height: 60, width: 60),
-          const SizedBox(height: Dimensions.paddingSizeDefault),
+        CustomAssetImageWidget(Images.orderSuccessIcon, height: 60, width: 60),
+        const SizedBox(height: Dimensions.paddingSizeDefault),
 
-          Text(
-            widget.title!,
-            style: robotoBold.copyWith(
-              fontSize: Dimensions.fontSizeLarge,
-              color: Theme.of(context).textTheme.bodyLarge?.color,
-            ),
-            maxLines: 2,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: Dimensions.paddingSizeSmall),
+        _buildTitleText(context),
+        const SizedBox(height: Dimensions.paddingSizeSmall),
 
-          if(isLoggedIn)...[
-            Text(
-              '${getTranslated('your_order_placed', Get.context!)} ${widget.orderID} ${getTranslated('keep_it_handy_for_tracking', Get.context!)}',
-              textAlign: TextAlign.center,
-              style: titilliumRegular.copyWith(
-                fontSize: Dimensions.fontSizeDefault,
-                color: Theme.of(context).textTheme.titleMedium?.color,
-              ),
-            ),
-            const SizedBox(height: Dimensions.paddingSizeDefault),
-          ],
+        if(isLoggedIn)..._buildYourOrderPlacedChildren(context),
 
 
-          if(!isLoggedIn)...[
-            Text(
-              '${getTranslated('your_order_placed_and_it_will_process', Get.context!)}',
-              textAlign: TextAlign.center,
-              style: titilliumRegular.copyWith(
-                fontSize: Dimensions.fontSizeDefault,
-                color: Theme.of(context).textTheme.titleMedium?.color,
-              ),
-            ),
-            const SizedBox(height: Dimensions.paddingSizeSmall),
-
-            Text(
-              '${getTranslated('you_can_use_this_id_to_track', Get.context!)}',
-              textAlign: TextAlign.center,
-              style: titilliumRegular.copyWith(
-                fontSize: Dimensions.fontSizeDefault,
-                color: Theme.of(context).textTheme.titleMedium?.color,
-              ),
-            ),
-            const SizedBox(height: Dimensions.paddingSizeExtraLarge)
-          ],
+        if(!isLoggedIn)..._buildYourOrderPlacedAndItWillProcessChildren(context),
 
 
-          if(!isLoggedIn)...[
-            ((orderIds.length) == 1) ?
-            DottedBorder(
-              options: RoundedRectDottedBorderOptions(
-                padding: const EdgeInsets.all(3),
-                radius: const Radius.circular(20), dashPattern: const [5, 5],
-                color: Provider.of<ThemeController>(context, listen: false).darkTheme?
-                Colors.grey : Theme.of(context).colorScheme.primary.withValues(alpha:0.5),
-                strokeWidth: 1,
-              ),
-              child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                Expanded(child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                  child: Text('${getTranslated('order_id', Get.context!)}#${orderIds[0]}',
-                    style: textRegular.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge?.color))
-                  )
-                ),
-
-                JustTheTooltip(
-                  backgroundColor: Colors.black87,
-                  controller: tooltipController,
-                  preferredDirection: AxisDirection.down,
-                  tailLength: 10,
-                  tailBaseWidth: 20,
-                  content: Container(width: 90,
-                    padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                    child: Text(getTranslated('copied', context)!,
-                      style: textRegular.copyWith(color: Colors.white, fontSize: Dimensions.fontSizeDefault)
-                    )
-                  ),
-                  child: GestureDetector(onTap: () async {
-                    tooltipController.showTooltip();
-                    await Clipboard.setData(ClipboardData(text: '${getTranslated('order_id', Get.context!)}#${orderIds[0]}'));
-                  },
-                    child: Container(width: 85, height: 40, alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color:Theme.of(context).colorScheme.primary, borderRadius: BorderRadius.circular(60)),
-                      child: Text('${getTranslated('copy', context)}', style: textRegular.copyWith(
-                        fontSize: Dimensions.fontSizeExtraLarge, color: Colors.white.withValues(alpha:0.9))
-                      )
-                    )
-                  ),
-                )
-              ])
-            ) :
-              Container(
-              //height: 155,
-               decoration: BoxDecoration(
-                 borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                 border: Border.all(color: Theme.of(context).hintColor.withValues(alpha: 0.50))
-               ),
-                child: Column(
-                  children: [
-                    Container(
-                      padding: EdgeInsets.all(Dimensions.paddingSizeDefault),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.only(
-                          topLeft: Radius.circular(Dimensions.radiusDefault),
-                          topRight: Radius.circular(Dimensions.radiusDefault),
-                        ),
-                        color: Theme.of(context).hintColor.withValues(alpha: 0.05)
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            '${getTranslated('order', Get.context!)}',
-                            textAlign: TextAlign.center,
-                            style: titilliumBold.copyWith(
-                              fontSize: Dimensions.fontSizeDefault,
-                              color: Theme.of(context).textTheme.bodyLarge?.color,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-
-                    SizedBox(
-                      height: orderIds.length == 2 ? 100 : orderIds.length == 3 ? 150 : orderIds.length <= 4 ? 200 : 200,
-                      child: ListView.builder(
-                        itemCount: (orderIds.length),
-                        shrinkWrap: true,
-                        itemBuilder: (context, index) {
-                          return Container(
-                            padding: EdgeInsets.all(Dimensions.paddingSizeDefault),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).hintColor.withValues(alpha: 0.01)
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      '${getTranslated('order_id', Get.context!)}#${orderIds[index]}',
-                                      textAlign: TextAlign.center,
-                                      style: titleRegular.copyWith(
-                                        fontSize: Dimensions.fontSizeDefault,
-                                        color: Theme.of(context).textTheme.bodyLarge?.color,
-                                      ),
-                                    ),
-                                    SizedBox(width: Dimensions.paddingSizeSmall),
-
-                                    JustTheTooltip(
-                                      key:  Key(orderIds[index].toString()) ,
-                                      backgroundColor: Colors.black87,
-                                      controller: toolTipControllers[index],
-                                      preferredDirection: AxisDirection.down,
-                                      tailLength: 10,
-                                      tailBaseWidth: 20,
-                                      content: Container(width: 90,
-                                        padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                                        child: Text(getTranslated('copied', context)!,
-                                          style: textRegular.copyWith(color: Colors.white, fontSize: Dimensions.fontSizeDefault)
-                                        )
-                                      ),
-                                      child: GestureDetector(
-                                        onTap: () async {
-                                          toolTipControllers[index].showTooltip();
-                                          await Clipboard.setData(ClipboardData(text: '${getTranslated('order_id', Get.context!)}#${orderIds[index]}'));
-                                        },
-                                        child: CustomAssetImageWidget(Images.copy, height: 20, width: 20)
-                                      ),
-                                    )
-                                  ],
-                                ),
+        if(!isLoggedIn)..._buildChildren(context),
 
 
 
-
-                              ],
-                            ),
-                          );
-                        }
-                      ),
-                    ),
-
-
-
-
-                  ],
-                ),
-              ),
-            const SizedBox(height: Dimensions.paddingSizeExtraLarge)
-          ],
-
-
-
-          if(isLoggedIn)...[
-            const SizedBox(height: Dimensions.paddingSizeExtraLarge),
-            SizedBox(
-              height: 45, width: 200,
-              child: CustomButton(
-                radius: 5,
-                buttonText: getTranslated('explore_more_items', context),
-                onTap: () {
-                  RouterHelper.getDashboardRoute(action: RouteAction.pushReplacement, page: 'home');
-                },
-              ),
-            ),
-            const SizedBox(height: Dimensions.paddingSizeLarge)
-          ],
-
+        if(isLoggedIn)...[
+          const SizedBox(height: Dimensions.paddingSizeExtraLarge),
+          _buildExploreMoreItemsSizedBox(context),
+          const SizedBox(height: Dimensions.paddingSizeLarge)
         ],
+
+      ],
+    );
+  }
+
+  List<Widget> _buildYourOrderPlacedChildren(BuildContext context) {
+    return [
+      Text(
+        '${getTranslated('your_order_placed', Get.context!)} ${widget.orderID} ${getTranslated('keep_it_handy_for_tracking', Get.context!)}',
+        textAlign: TextAlign.center,
+        style: titilliumRegular.copyWith(
+          fontSize: Dimensions.fontSizeDefault,
+          color: Theme.of(context).textTheme.titleMedium?.color,
+        ),
+      ),
+      const SizedBox(height: Dimensions.paddingSizeDefault),
+    ];
+  }
+
+  List<Widget> _buildYourOrderPlacedAndItWillProcessChildren(BuildContext context) {
+    return [
+      Text(
+        '${getTranslated('your_order_placed_and_it_will_process', Get.context!)}',
+        textAlign: TextAlign.center,
+        style: titilliumRegular.copyWith(
+          fontSize: Dimensions.fontSizeDefault,
+          color: Theme.of(context).textTheme.titleMedium?.color,
+        ),
+      ),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+
+      Text(
+        '${getTranslated('you_can_use_this_id_to_track', Get.context!)}',
+        textAlign: TextAlign.center,
+        style: titilliumRegular.copyWith(
+          fontSize: Dimensions.fontSizeDefault,
+          color: Theme.of(context).textTheme.titleMedium?.color,
+        ),
+      ),
+      const SizedBox(height: Dimensions.paddingSizeExtraLarge)
+    ];
+  }
+
+  List<Widget> _buildChildren(BuildContext context) {
+    return [
+      ((orderIds.length) == 1) ?
+      _buildDottedBorder(context) :
+        Container(
+        //height: 155,
+         decoration: BoxDecoration(
+           borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+           border: Border.all(color: Theme.of(context).hintColor.withValues(alpha: 0.50))
+         ),
+          child: _buildOrderColumn(context),
+        ),
+      const SizedBox(height: Dimensions.paddingSizeExtraLarge)
+    ];
+  }
+
+  InkWell _buildCloseInkWell(BuildContext context) {
+    return InkWell(
+      onTap: () => Navigator.pop(context),
+      child: Container(
+        height: 30, width: 30,
+        padding: EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Theme.of(context).hintColor.withValues(alpha: 0.3)
+        ),
+        child: Icon(Icons.close, size: 20, color: Theme.of(context).textTheme.titleMedium!.color),
+      ),
+    );
+  }
+
+  Text _buildTitleText(BuildContext context) {
+    return Text(
+      widget.title!,
+      style: robotoBold.copyWith(
+        fontSize: Dimensions.fontSizeLarge,
+        color: Theme.of(context).textTheme.bodyLarge?.color,
+      ),
+      maxLines: 2,
+      textAlign: TextAlign.center,
+    );
+  }
+
+  DottedBorder _buildDottedBorder(BuildContext context) {
+    return DottedBorder(
+      options: RoundedRectDottedBorderOptions(
+        padding: const EdgeInsets.all(3),
+        radius: const Radius.circular(20), dashPattern: const [5, 5],
+        color: Provider.of<ThemeController>(context, listen: false).darkTheme?
+        Colors.grey : Theme.of(context).colorScheme.primary.withValues(alpha:0.5),
+        strokeWidth: 1,
+      ),
+      child: _buildOrderIdRow(context)
+    );
+  }
+
+  Row _buildOrderIdRow(BuildContext context) {
+    return Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+      Expanded(child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+        child: Text('${getTranslated('order_id', Get.context!)}#${orderIds[0]}',
+          style: textRegular.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge?.color))
+        )
+      ),
+
+      JustTheTooltip(
+        backgroundColor: Colors.black87,
+        controller: tooltipController,
+        preferredDirection: AxisDirection.down,
+        tailLength: 10,
+        tailBaseWidth: 20,
+        content: Container(width: 90,
+          padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+          child: Text(getTranslated('copied', context)!,
+            style: textRegular.copyWith(color: Colors.white, fontSize: Dimensions.fontSizeDefault)
+          )
+        ),
+        child: GestureDetector(onTap: () async {
+          tooltipController.showTooltip();
+          await Clipboard.setData(ClipboardData(text: '${getTranslated('order_id', Get.context!)}#${orderIds[0]}'));
+        },
+          child: Container(width: 85, height: 40, alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color:Theme.of(context).colorScheme.primary, borderRadius: BorderRadius.circular(60)),
+            child: Text('${getTranslated('copy', context)}', style: textRegular.copyWith(
+              fontSize: Dimensions.fontSizeExtraLarge, color: Colors.white.withValues(alpha:0.9))
+            )
+          )
+        ),
+      )
+    ]);
+  }
+
+  Column _buildOrderColumn(BuildContext context) {
+    return Column(
+      children: [
+        Container(
+          padding: EdgeInsets.all(Dimensions.paddingSizeDefault),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(Dimensions.radiusDefault),
+              topRight: Radius.circular(Dimensions.radiusDefault),
+            ),
+            color: Theme.of(context).hintColor.withValues(alpha: 0.05)
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '${getTranslated('order', Get.context!)}',
+                textAlign: TextAlign.center,
+                style: titilliumBold.copyWith(
+                  fontSize: Dimensions.fontSizeDefault,
+                  color: Theme.of(context).textTheme.bodyLarge?.color,
+                ),
+              ),
+            ],
+          ),
+        ),
+
+
+        SizedBox(
+          height: orderIds.length == 2 ? 100 : orderIds.length == 3 ? 150 : orderIds.length <= 4 ? 200 : 200,
+          child: _buildListView(),
+        ),
+
+
+
+
+      ],
+    );
+  }
+
+  ListView _buildListView() {
+    return ListView.builder(
+      itemCount: (orderIds.length),
+      shrinkWrap: true,
+      itemBuilder: (context, index) {
+        return Container(
+          padding: EdgeInsets.all(Dimensions.paddingSizeDefault),
+          decoration: BoxDecoration(
+            color: Theme.of(context).hintColor.withValues(alpha: 0.01)
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _buildOrderIdRow2(index, context),
+
+
+
+
+            ],
+          ),
+        );
+      }
+    );
+  }
+
+  Row _buildOrderIdRow2(int index, BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          '${getTranslated('order_id', Get.context!)}#${orderIds[index]}',
+          textAlign: TextAlign.center,
+          style: titleRegular.copyWith(
+            fontSize: Dimensions.fontSizeDefault,
+            color: Theme.of(context).textTheme.bodyLarge?.color,
+          ),
+        ),
+        SizedBox(width: Dimensions.paddingSizeSmall),
+
+        JustTheTooltip(
+          key:  Key(orderIds[index].toString()) ,
+          backgroundColor: Colors.black87,
+          controller: toolTipControllers[index],
+          preferredDirection: AxisDirection.down,
+          tailLength: 10,
+          tailBaseWidth: 20,
+          content: Container(width: 90,
+            padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+            child: Text(getTranslated('copied', context)!,
+              style: textRegular.copyWith(color: Colors.white, fontSize: Dimensions.fontSizeDefault)
+            )
+          ),
+          child: GestureDetector(
+            onTap: () async {
+              toolTipControllers[index].showTooltip();
+              await Clipboard.setData(ClipboardData(text: '${getTranslated('order_id', Get.context!)}#${orderIds[index]}'));
+            },
+            child: CustomAssetImageWidget(Images.copy, height: 20, width: 20)
+          ),
+        )
+      ],
+    );
+  }
+
+  SizedBox _buildExploreMoreItemsSizedBox(BuildContext context) {
+    return SizedBox(
+      height: 45, width: 200,
+      child: CustomButton(
+        radius: 5,
+        buttonText: getTranslated('explore_more_items', context),
+        onTap: () {
+          RouterHelper.getDashboardRoute(action: RouteAction.pushReplacement, page: 'home');
+        },
       ),
     );
   }

@@ -15,38 +15,7 @@ class FeaturedDealsListWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return isHomePage
-        ? Consumer<FeaturedDealController>(
-            builder: (context, featuredDealProvider, child) {
-            return featuredDealProvider.featuredDealProductList != null
-                ? featuredDealProvider.featuredDealProductList!.isNotEmpty
-                    ? CarouselSlider.builder(
-                        options: CarouselOptions(
-                            aspectRatio: 1.95,
-                            viewportFraction: 0.92,
-                            autoPlay: true,
-                            pauseAutoPlayOnTouch: true,
-                            pauseAutoPlayOnManualNavigate: true,
-                            pauseAutoPlayInFiniteScroll: true,
-                            enlargeFactor: 0.2,
-                            enlargeCenterPage: true,
-                            enableInfiniteScroll: true,
-                            disableCenter: true,
-                            onPageChanged: (index, reason) =>
-                                featuredDealProvider
-                                    .changeSelectedIndex(index)),
-                        itemCount: featuredDealProvider
-                            .featuredDealProductList?.length,
-                        itemBuilder: (context, index, _) => FeaturedDealWidget(
-                          isHomePage: isHomePage,
-                          product: featuredDealProvider
-                              .featuredDealProductList![index],
-                          isCenterElement: index ==
-                              featuredDealProvider.featuredDealSelectedIndex,
-                        ),
-                      )
-                    : const SizedBox()
-                : const FindWhatYouNeedShimmer();
-          })
+        ? _buildFeaturedDealWidgetConsumer()
         : Consumer<FeaturedDealController>(
             builder: (context, featuredDealProvider, _) {
             return RepaintBoundary(
@@ -60,5 +29,40 @@ class FeaturedDealsListWidget extends StatelessWidget {
               ),
             );
           });
+  }
+
+  Consumer<FeaturedDealController> _buildFeaturedDealWidgetConsumer() {
+    return Consumer<FeaturedDealController>(
+      builder: (context, featuredDealProvider, child) {
+      return featuredDealProvider.featuredDealProductList != null
+          ? featuredDealProvider.featuredDealProductList!.isNotEmpty
+              ? CarouselSlider.builder(
+                  options: CarouselOptions(
+                      aspectRatio: 1.95,
+                      viewportFraction: 0.92,
+                      autoPlay: true,
+                      pauseAutoPlayOnTouch: true,
+                      pauseAutoPlayOnManualNavigate: true,
+                      pauseAutoPlayInFiniteScroll: true,
+                      enlargeFactor: 0.2,
+                      enlargeCenterPage: true,
+                      enableInfiniteScroll: true,
+                      disableCenter: true,
+                      onPageChanged: (index, reason) =>
+                          featuredDealProvider
+                              .changeSelectedIndex(index)),
+                  itemCount: featuredDealProvider
+                      .featuredDealProductList?.length,
+                  itemBuilder: (context, index, _) => FeaturedDealWidget(
+                    isHomePage: isHomePage,
+                    product: featuredDealProvider
+                        .featuredDealProductList![index],
+                    isCenterElement: index ==
+                        featuredDealProvider.featuredDealSelectedIndex,
+                  ),
+                )
+              : const SizedBox()
+          : const FindWhatYouNeedShimmer();
+    });
   }
 }

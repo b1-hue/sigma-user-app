@@ -18,39 +18,43 @@ class GuestDialog extends StatelessWidget {
             child: Image.asset(Images.login, height: 80, width: 80))),
 
         Padding(padding: const EdgeInsets.only(top: 50),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-
-              Text(getTranslated('THIS_SECTION_IS_LOCK', context)!, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge)),
-              const SizedBox(height: Dimensions.paddingSizeSmall),
-              Text(getTranslated('GOTO_LOGIN_SCREEN_ANDTRYAGAIN', context)!, textAlign: TextAlign.center, style: titilliumRegular),
-              const SizedBox(height: Dimensions.paddingSizeLarge),
-
-              Divider(height: 0, color: Theme.of(context).hintColor),
-              Row(children: [
-
-                Expanded(child: InkWell(onTap: () => Navigator.pop(context),
-                  child: Container(padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                    alignment: Alignment.center,
-                    decoration: const BoxDecoration(borderRadius: BorderRadius.only(bottomLeft: Radius.circular(10))),
-                    child: Text(getTranslated('cancel', context)!, style: titilliumBold.copyWith(color: Theme.of(context).primaryColor))))),
-
-                Expanded(child: InkWell(
-                  onTap: () {
-                    Navigator.pop(context);
-                    RouterHelper.getLoginRoute(action: RouteAction.pushNamedAndRemoveUntil);
-                  },
-                  child: Container(padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(color: Theme.of(context).primaryColor, borderRadius: const BorderRadius.only(bottomRight: Radius.circular(10))),
-                    child: Text(getTranslated('login', context)??'', style: titilliumBold.copyWith(color: Colors.white)),
-                  ),
-                )),
-              ]),
-            ],
-          ),
+          child: _buildTHISSECTIONISLOCKColumn(context),
         ),
 
       ]),
+    );
+  }
+
+  Column _buildTHISSECTIONISLOCKColumn(BuildContext context) {
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+
+        Text(getTranslated('THIS_SECTION_IS_LOCK', context)!, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge)),
+        const SizedBox(height: Dimensions.paddingSizeSmall),
+        Text(getTranslated('GOTO_LOGIN_SCREEN_ANDTRYAGAIN', context)!, textAlign: TextAlign.center, style: titilliumRegular),
+        const SizedBox(height: Dimensions.paddingSizeLarge),
+
+        Divider(height: 0, color: Theme.of(context).hintColor),
+        Row(children: [
+
+          Expanded(child: InkWell(onTap: () => Navigator.pop(context),
+            child: Container(padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(borderRadius: BorderRadius.only(bottomLeft: Radius.circular(10))),
+              child: Text(getTranslated('cancel', context)!, style: titilliumBold.copyWith(color: Theme.of(context).primaryColor))))),
+
+          Expanded(child: InkWell(
+            onTap: () {
+              Navigator.pop(context);
+              RouterHelper.getLoginRoute(action: RouteAction.pushNamedAndRemoveUntil);
+            },
+            child: Container(padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: Theme.of(context).primaryColor, borderRadius: const BorderRadius.only(bottomRight: Radius.circular(10))),
+              child: Text(getTranslated('login', context)??'', style: titilliumBold.copyWith(color: Colors.white)),
+            ),
+          )),
+        ]),
+      ],
     );
   }
 }

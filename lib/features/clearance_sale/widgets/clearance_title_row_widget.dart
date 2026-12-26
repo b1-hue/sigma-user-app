@@ -41,83 +41,103 @@ class ClearanceTitleRowWidget extends StatelessWidget {
       height: isHomeScreen ? MediaQuery.of(context).size.width / 6 : MediaQuery.of(context).size.width / 13,
       child: Stack(children: [
 
-        Positioned(
-          left: isLtr ? !isHomeScreen ? Dimensions.paddingSizeLarge : Dimensions.paddingSizeDefault : null,
-          right: !isLtr ? !isHomeScreen ? Dimensions.paddingSizeLarge : Dimensions.paddingSizeDefault : null,
-          child: Align(
-            alignment: isLtr ? Alignment.centerLeft : Alignment.centerRight,
-              child: !isHomeScreen
-                ? _HomeTitleBackgroundImage(isLtr: isLtr, size: size)
-                : _ShopTitleBackgroundImage(isLtr: isLtr, size: size),
-          ),
+        _buildIsLtrPositioned(isLtr, size),
+
+        isHomeScreen ? _buildSaveMorePositioned(isLtr, context) : const SizedBox(),
+
+        _buildVIEWALLPositioned(isLtr, context),
+      ]),
+    );
+  }
+
+  Positioned _buildIsLtrPositioned(bool isLtr, double size) {
+    return Positioned(
+      left: isLtr ? !isHomeScreen ? Dimensions.paddingSizeLarge : Dimensions.paddingSizeDefault : null,
+      right: !isLtr ? !isHomeScreen ? Dimensions.paddingSizeLarge : Dimensions.paddingSizeDefault : null,
+      child: Align(
+        alignment: isLtr ? Alignment.centerLeft : Alignment.centerRight,
+          child: !isHomeScreen
+            ? _HomeTitleBackgroundImage(isLtr: isLtr, size: size)
+            : _ShopTitleBackgroundImage(isLtr: isLtr, size: size),
+      ),
+    );
+  }
+
+  Positioned _buildSaveMorePositioned(bool isLtr, BuildContext context) {
+    return Positioned(
+      left: isLtr ? MediaQuery.of(context).size.width / 8 : null,
+      right: !isLtr ? MediaQuery.of(context).size.width / 8 : null,
+      bottom: Dimensions.paddingSizeExtraLarge,
+      child: Text(getTranslated('save_more', context)!,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: textBold.copyWith(
+            fontSize: Dimensions.fontSizeSmall,
+            color: percentColor ?? (Theme.of(context).primaryColor),
+          )
+      ),
+    );
+  }
+
+  Positioned _buildVIEWALLPositioned(bool isLtr, BuildContext context) {
+    return Positioned(child: Align(alignment: isHomeScreen ? Alignment.bottomCenter : Alignment.center, child: Padding(
+      padding: EdgeInsets.symmetric(horizontal: 0),
+      child: Row(
+        mainAxisAlignment: isLtr ? MainAxisAlignment.spaceAround : MainAxisAlignment.spaceBetween,
+          children: [
+        if(isBackExist) IconButton(
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded, size: 18,
+            color: Colors.white,
+          ), onPressed: ()=> Navigator.maybePop(context),
         ),
 
-        isHomeScreen ? Positioned(
-          left: isLtr ? MediaQuery.of(context).size.width / 8 : null,
-          right: !isLtr ? MediaQuery.of(context).size.width / 8 : null,
-          bottom: Dimensions.paddingSizeExtraLarge,
-          child: Text(getTranslated('save_more', context)!,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: textBold.copyWith(
-                fontSize: Dimensions.fontSizeSmall,
-                color: percentColor ?? (Theme.of(context).primaryColor),
-              )
+        _buildIsLtrPadding(isLtr, context),
+        const SizedBox(width: Dimensions.paddingSizeExtraSmall),
+        const SizedBox(),
+
+        icon != null ? _buildFilterImageInkWell(context) : const SizedBox.shrink(),
+
+        onTap != null ? Padding(padding: const EdgeInsets.symmetric(horizontal: 0),
+          child: InkWell(onTap: onTap as void Function()?,
+            child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+              isDetailsPage == null ? Text(getTranslated('VIEW_ALL', context)!,
+                style: titilliumRegular.copyWith(color: Theme.of(context).primaryColor,
+                  fontSize: Dimensions.fontSizeDefault,)) : const SizedBox.shrink(),
+            ]),
           ),
-        ) : const SizedBox(),
-
-        Positioned(child: Align(alignment: isHomeScreen ? Alignment.bottomCenter : Alignment.center, child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 0),
-          child: Row(
-            mainAxisAlignment: isLtr ? MainAxisAlignment.spaceAround : MainAxisAlignment.spaceBetween,
-              children: [
-            if(isBackExist) IconButton(
-              icon: const Icon(
-                Icons.arrow_back_ios_new_rounded, size: 18,
-                color: Colors.white,
-              ), onPressed: ()=> Navigator.maybePop(context),
-            ),
-
-            Padding(
-              padding: isLtr ? isHomeScreen ? const EdgeInsets.all(0) : const EdgeInsets.only(left: Dimensions.paddingSizeSmall) : const EdgeInsets.only(right: Dimensions.paddingSizeSmall),
-              child: Text(title!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: robotoBold.copyWith(
-                    fontSize: Dimensions.fontSizeLarge ,
-                    color: titleColor ?? (Theme.of(context).highlightColor),
-                  )
-              ),
-            ),
-            const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-            const SizedBox(),
-
-            icon != null ? InkWell(
-              onTap: icon as void Function()?,
-              child: Padding(padding: const EdgeInsets.symmetric(horizontal: 15),
-                child:  SvgPicture.asset(Images.filterImage,
-                  height: Dimensions.iconSizeDefault,
-                  width: Dimensions.iconSizeDefault,
-                  colorFilter: ColorFilter.mode(Theme.of(context).textTheme.bodyMedium!.color!, BlendMode.srcIn)
-                )
-              )
-            ) : const SizedBox.shrink(),
-
-            onTap != null ? Padding(padding: const EdgeInsets.symmetric(horizontal: 0),
-              child: InkWell(onTap: onTap as void Function()?,
-                child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                  isDetailsPage == null ? Text(getTranslated('VIEW_ALL', context)!,
-                    style: titilliumRegular.copyWith(color: Theme.of(context).primaryColor,
-                      fontSize: Dimensions.fontSizeDefault,)) : const SizedBox.shrink(),
-                ]),
-              ),
-            ) :  const SizedBox.shrink(),
+        ) :  const SizedBox.shrink(),
 
 
 
-          ]),
-        ))),
       ]),
+    )));
+  }
+
+  Padding _buildIsLtrPadding(bool isLtr, BuildContext context) {
+    return Padding(
+      padding: isLtr ? isHomeScreen ? const EdgeInsets.all(0) : const EdgeInsets.only(left: Dimensions.paddingSizeSmall) : const EdgeInsets.only(right: Dimensions.paddingSizeSmall),
+      child: Text(title!,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: robotoBold.copyWith(
+            fontSize: Dimensions.fontSizeLarge ,
+            color: titleColor ?? (Theme.of(context).highlightColor),
+          )
+      ),
+    );
+  }
+
+  InkWell _buildFilterImageInkWell(BuildContext context) {
+    return InkWell(
+      onTap: icon as void Function()?,
+      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 15),
+        child:  SvgPicture.asset(Images.filterImage,
+          height: Dimensions.iconSizeDefault,
+          width: Dimensions.iconSizeDefault,
+          colorFilter: ColorFilter.mode(Theme.of(context).textTheme.bodyMedium!.color!, BlendMode.srcIn)
+        )
+      )
     );
   }
 }

@@ -25,7 +25,7 @@ class DataSyncRepo implements DataSyncRepoInterface{
     try {
       return source == DataSourceEnum.client || _isACachesDisable() ? await _fetchFromClient<T>(uri) : await _fetchFromLocalCache<T>(uri);
     } catch (e) {
-      debugPrint('DataSyncRepo: ===> $source $e ($uri)');
+      debugPrint('Data sync repo request failed');
 
       return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
     }

@@ -60,13 +60,17 @@ void main() {
     await tester
         .pumpWidget(const MaterialApp(home: CustomerPasswordRecoveryScreen()));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField).first, '01012345678');
-    await tester.tap(find.text('إرسال طلب للإدارة'));
+    await tester.enterText(find.byType(TextFormField).first, 'عميل تجريبي');
+    await tester.enterText(find.byType(TextFormField).at(1), '01012345678');
+    final submit = find.text('تواصل مع الدعم');
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
     await tester.pumpAndSettle();
     expect(find.text('محادثة الدعم الفني'), findsOneWidget);
     expect(find.text('راجع بيانات حسابك مع الإدارة'), findsOneWidget);
     final request =
         adapter.requests.firstWhere((r) => r.path.endsWith('/request'));
+    expect(request.data, {'name': 'عميل تجريبي', 'phone': '01012345678'});
     final token = request.headers['X-Support-Token'];
     expect(token, matches(RegExp('^[a-f0-9]{64}\$')));
     await tester.pumpWidget(const SizedBox());

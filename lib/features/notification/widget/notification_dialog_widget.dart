@@ -20,39 +20,43 @@ class NotificationDialogWidget extends StatelessWidget {
           ),
         ),
 
-        Column(mainAxisSize: MainAxisSize.min, children: [
-          const SizedBox(height: Dimensions.paddingSizeDefault, width: double.infinity),
-
-          InkWell(onTap: ()=>Navigator.of(context).pop(),
-              child: Container(width: 40,height: 5,decoration: BoxDecoration(
-                  color: Theme.of(context).hintColor.withValues(alpha:.5),
-                  borderRadius: BorderRadius.circular(20)))),
-          const SizedBox(height: 20,),
-
-
-          notificationModel.imageFullUrl?.path != '' ?
-          Container(height: MediaQuery.of(context).size.width-130, width: MediaQuery.of(context).size.width,
-              margin: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
-              decoration: BoxDecoration( color: Theme.of(context).primaryColor.withValues(alpha:0.20)),
-              child: CustomImageWidget(image: '${notificationModel.imageFullUrl?.path}',
-                  height: MediaQuery.of(context).size.width-130, width: MediaQuery.of(context).size.width)):
-          const SizedBox(),
-          const SizedBox(height: Dimensions.paddingSizeLarge),
-
-          Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
-              child: Text(notificationModel.title!, textAlign: TextAlign.center,
-                  style: titilliumSemiBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color,
-                      fontSize: Dimensions.fontSizeLarge))),
-
-          Padding(padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-              child: Text(notificationModel.description!, textAlign: TextAlign.center,
-              style: titilliumRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color))
-          ),
-
-          const SizedBox(height: Dimensions.paddingSizeSmall)
-        ]),
+        _buildCustomImageWidgetColumn(context),
       ],
     )
     );
+  }
+
+  Column _buildCustomImageWidgetColumn(BuildContext context) {
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      const SizedBox(height: Dimensions.paddingSizeDefault, width: double.infinity),
+
+      InkWell(onTap: ()=>Navigator.of(context).pop(),
+          child: Container(width: 40,height: 5,decoration: BoxDecoration(
+              color: Theme.of(context).hintColor.withValues(alpha:.5),
+              borderRadius: BorderRadius.circular(20)))),
+      const SizedBox(height: 20,),
+
+
+      notificationModel.imageFullUrl?.path != '' ?
+      Container(height: MediaQuery.of(context).size.width-130, width: MediaQuery.of(context).size.width,
+          margin: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
+          decoration: BoxDecoration( color: Theme.of(context).primaryColor.withValues(alpha:0.20)),
+          child: CustomImageWidget(image: '${notificationModel.imageFullUrl?.path}',
+              height: MediaQuery.of(context).size.width-130, width: MediaQuery.of(context).size.width)):
+      const SizedBox(),
+      const SizedBox(height: Dimensions.paddingSizeLarge),
+
+      Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
+          child: Text(notificationModel.title!, textAlign: TextAlign.center,
+              style: titilliumSemiBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color,
+                  fontSize: Dimensions.fontSizeLarge))),
+
+      Padding(padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+          child: Text(notificationModel.description!, textAlign: TextAlign.center,
+          style: titilliumRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color))
+      ),
+
+      const SizedBox(height: Dimensions.paddingSizeSmall)
+    ]);
   }
 }

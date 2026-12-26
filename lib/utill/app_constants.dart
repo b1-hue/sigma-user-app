@@ -135,7 +135,6 @@ class AppConstants {
       '/api/v1/shipping-method/check-shipping-type';
   static const String dealOfTheDay = '/api/v1/dealsoftheday/deal-of-the-day';
   static const String walletTransactionUri = '/api/v1/customer/wallet/list';
-  static const String deleteCustomerAccount = '/api/v1/customer/account-delete';
   static const String deliveryRestrictedCountryList =
       '/api/v1/customer/get-restricted-country-list';
   static const String deliveryRestrictedZipList =
@@ -206,15 +205,6 @@ class AppConstants {
   static const String verifyTokenUri = '/api/v1/auth/verify-token';
   static const String existingAccountCheck =
       '/api/v1/auth/existing-account-check';
-
-  static const String duePaymentByCodUri =
-      '/api/v1/edit-order/due-payment-by-cod';
-  static const String duePaymentByDigitalPayment =
-      '/api/v1/edit-order/due-payment-by-digital-payment';
-  static const String duePaymentByWallet =
-      '/api/v1/edit-order/due-payment-by-wallet';
-  static const String duePaymentByOfflinePayment =
-      '/api/v1/edit-order/due-payment-by-offline-payment';
 
   static const String setCurrentLanguage = '/api/v1/customer/language-change';
   static const String registerWithSocialMedia =

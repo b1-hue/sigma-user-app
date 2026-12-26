@@ -31,39 +31,43 @@ class _SupportTicketTypeWidgetState extends State<SupportTicketTypeWidget> {
           topLeft: Radius.circular(Dimensions.paddingSizeDefault))),
       child: Padding(padding: const EdgeInsets.fromLTRB(Dimensions.paddingSizeSmall,
           Dimensions.paddingSizeLarge, Dimensions.paddingSizeSmall, Dimensions.paddingSizeDefault),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Center(child: Container(width: 40, height: 4,decoration: BoxDecoration(
-            color: Theme.of(context).hintColor.withValues(alpha:.45),
-            borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall)))
-          ),
-
-          Padding(padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeDefault),
-            child: Text(getTranslated('select_your_category', context)!,
-                style: textRegular.copyWith(fontSize: Dimensions.fontSizeLarge)),),
-
-          Expanded(child: GridView.builder(
-              shrinkWrap: true,
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge, vertical: Dimensions.paddingSizeExtraSmall),
-              itemCount: issueTypeList.length,
-              itemBuilder: (context, index) {
-                return InkWell(onTap: () {
-                  RouterHelper.getAddTicketRoute(
-                    action: RouteAction.push,
-                    ticketModel: issueTypeList[index],
-                    categoryIndex: index,
-                  );
-                  Navigator.of(context).pop();
-                }, child: TypeButton(icon: issueTypeList[index].icon, title: issueTypeList[index].title));
-              }, gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 10,
-                mainAxisSpacing: 10,
-                childAspectRatio: 2/1.5)),
-          )
-        ],),
+        child: _buildSelectYourCategoryColumn(context),
       ),
     );
+  }
+
+  Column _buildSelectYourCategoryColumn(BuildContext context) {
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Center(child: Container(width: 40, height: 4,decoration: BoxDecoration(
+        color: Theme.of(context).hintColor.withValues(alpha:.45),
+        borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall)))
+      ),
+
+      Padding(padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeDefault),
+        child: Text(getTranslated('select_your_category', context)!,
+            style: textRegular.copyWith(fontSize: Dimensions.fontSizeLarge)),),
+
+      Expanded(child: GridView.builder(
+          shrinkWrap: true,
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge, vertical: Dimensions.paddingSizeExtraSmall),
+          itemCount: issueTypeList.length,
+          itemBuilder: (context, index) {
+            return InkWell(onTap: () {
+              RouterHelper.getAddTicketRoute(
+                action: RouteAction.push,
+                ticketModel: issueTypeList[index],
+                categoryIndex: index,
+              );
+              Navigator.of(context).pop();
+            }, child: TypeButton(icon: issueTypeList[index].icon, title: issueTypeList[index].title));
+          }, gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 10,
+            childAspectRatio: 2/1.5)),
+      )
+    ],);
   }
 }
 

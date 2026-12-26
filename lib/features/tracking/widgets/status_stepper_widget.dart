@@ -32,14 +32,7 @@ class StatusStepperWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Color myColor;
-    if (checked && !isStatusCanceled) {
-      myColor = Provider.of<ThemeController>(context, listen: false).darkTheme? Colors.white  : Theme.of(context).primaryColor;
-    } else {
-      myColor = Provider.of<ThemeController>(context, listen: false).darkTheme? Theme.of(context).hintColor.withValues(alpha:.75) :
-      Theme.of(context).hintColor;
-    }
-
+    final Color myColor = _resolveColor(context);
     bool isOrderOnTheWay = statusKey == 'order_is_on_the_way';
     // bool isOrderOnTheWay = true;
 
@@ -47,47 +40,8 @@ class StatusStepperWidget extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(mainAxisAlignment: MainAxisAlignment.start, children: [
-
-              Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                child: Container(padding: EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall, horizontal: Dimensions.paddingSizeDefault),
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-                  color: Theme.of(context).primaryColor.withValues(alpha: .075)),
-                  child: SizedBox(height: 30,child: CustomAssetImageWidget(icon, color: (checked || isStatusCanceled) ? Theme.of(context).primaryColor : Theme.of(context).hintColor)),
-                )
-              ),
-
-
-              Column(mainAxisAlignment: MainAxisAlignment.start, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                checked ?
-                Text(title!, style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color)) :
-                Text(title!, style: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor)),
-
-                if(dateTime != null)
-                Padding(padding: const EdgeInsets.only(top: Dimensions.paddingSizeExtraSmall),
-                  child: Row(children: [
-                    Text(DateConverter.dateTimeStringToDateAndTime(dateTime!), style: textMedium.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.titleMedium?.color?.withValues(alpha: 0.85))),
-                  ])
-                ),
-
-
-                ])
-
-              ]
-            ),
-
-            isLastItem ? const SizedBox.shrink() :
-            isNextTrue || (!isNextTrue && isCanceled && !isStatusCanceled) ?
-            Padding(padding: const EdgeInsets.only(
-              top: Dimensions.paddingSizeExtraExtraSmall,
-              bottom: Dimensions.paddingSizeExtraExtraSmall, left: 35
-            ),
-              child: CustomPaint(painter: LineSolidWidget(Theme.of(context).primaryColor))
-            ) :
-            Padding(padding: const EdgeInsets.only(top: Dimensions.paddingSizeExtraSmall, left: 35),
-              child: CustomPaint(painter: LineDashedWidget(myColor))
-            )
-
+            _buildCustomAssetImageWidgetRow(context),
+            _buildConnector(context, myColor),
             ]
           )
         ),
@@ -95,45 +49,111 @@ class StatusStepperWidget extends StatelessWidget {
 
 
         if(isOrderOnTheWay && (!isNextTrue && !isCanceled) && checked)
-          Consumer<OrderDetailsController>(
-            builder: (context, orderProvider, child) {
-              Orders? orderModel = orderProvider.orders;
-              return  orderModel?.deliveryMan != null ? Container(
-                padding: EdgeInsets.all(Dimensions.paddingSizeSmall),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                  color: Theme.of(context).colorScheme.onPrimary.withValues(alpha: 0.05)
-                ),
-                child: Row(
-                  children: [
-                    InkWell(
-                      onTap: () => RouterHelper.getSupportTicketRoute(action: RouteAction.push),
-                      child: CustomAssetImageWidget(Images.storeChatIcon, height: 20, width: 20)
-                    ),
-                  ],
-                ),
-              ) : Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: SizedBox(
-                    child: Icon(isStatusCanceled ? Icons.cancel : CupertinoIcons.checkmark_alt_circle_fill, color: isStatusCanceled ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.onTertiaryContainer)
-                )
-              );
-            }
-          ),
+          _buildStoreChatIconConsumer(),
           
 
 
         if((checked || (isStatusCanceled))  && !(isOrderOnTheWay  && !isNextTrue && !isCanceled))
-          Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: SizedBox(
-              child: Icon(isStatusCanceled ? Icons.cancel : CupertinoIcons.checkmark_alt_circle_fill, color: isStatusCanceled ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.onTertiaryContainer)
-            )
-          ),
+          _buildCancelPadding(context),
 
 
 
       ]),
+    );
+  }
+
+  Color _resolveColor(BuildContext context) {
+    if (checked && !isStatusCanceled) {
+      return Provider.of<ThemeController>(context, listen: false).darkTheme? Colors.white  : Theme.of(context).primaryColor;
+    }
+    return Provider.of<ThemeController>(context, listen: false).darkTheme? Theme.of(context).hintColor.withValues(alpha:.75) :
+    Theme.of(context).hintColor;
+  }
+
+  Widget _buildConnector(BuildContext context, Color myColor) {
+    if (isLastItem) return const SizedBox.shrink();
+    if (isNextTrue || (!isNextTrue && isCanceled && !isStatusCanceled)) {
+      return _buildLineSolidWidgetPadding(context);
+    }
+    return Padding(padding: const EdgeInsets.only(top: Dimensions.paddingSizeExtraSmall, left: 35),
+      child: CustomPaint(painter: LineDashedWidget(myColor))
+    );
+  }
+
+  Padding _buildLineSolidWidgetPadding(BuildContext context) {
+    return Padding(padding: const EdgeInsets.only(
+      top: Dimensions.paddingSizeExtraExtraSmall,
+      bottom: Dimensions.paddingSizeExtraExtraSmall, left: 35
+    ),
+      child: CustomPaint(painter: LineSolidWidget(Theme.of(context).primaryColor))
+    );
+  }
+
+  Padding _buildCancelPadding(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(8.0),
+      child: SizedBox(
+        child: Icon(isStatusCanceled ? Icons.cancel : CupertinoIcons.checkmark_alt_circle_fill, color: isStatusCanceled ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.onTertiaryContainer)
+      )
+    );
+  }
+
+  Row _buildCustomAssetImageWidgetRow(BuildContext context) {
+    return Row(mainAxisAlignment: MainAxisAlignment.start, children: [
+
+      Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
+        child: Container(padding: EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall, horizontal: Dimensions.paddingSizeDefault),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
+          color: Theme.of(context).primaryColor.withValues(alpha: .075)),
+          child: SizedBox(height: 30,child: CustomAssetImageWidget(icon, color: (checked || isStatusCanceled) ? Theme.of(context).primaryColor : Theme.of(context).hintColor)),
+        )
+      ),
+
+
+      Column(mainAxisAlignment: MainAxisAlignment.start, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        checked ?
+        Text(title!, style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color)) :
+        Text(title!, style: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor)),
+
+        if(dateTime != null)
+        Padding(padding: const EdgeInsets.only(top: Dimensions.paddingSizeExtraSmall),
+          child: Row(children: [
+            Text(DateConverter.dateTimeStringToDateAndTime(dateTime!), style: textMedium.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.titleMedium?.color?.withValues(alpha: 0.85))),
+          ])
+        ),
+
+
+        ])
+
+      ]
+    );
+  }
+
+  Consumer<OrderDetailsController> _buildStoreChatIconConsumer() {
+    return Consumer<OrderDetailsController>(
+      builder: (context, orderProvider, child) {
+        Orders? orderModel = orderProvider.orders;
+        return  orderModel?.deliveryMan != null ? Container(
+          padding: EdgeInsets.all(Dimensions.paddingSizeSmall),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
+            color: Theme.of(context).colorScheme.onPrimary.withValues(alpha: 0.05)
+          ),
+          child: Row(
+            children: [
+              InkWell(
+                onTap: () => RouterHelper.getSupportTicketRoute(action: RouteAction.push),
+                child: CustomAssetImageWidget(Images.storeChatIcon, height: 20, width: 20)
+              ),
+            ],
+          ),
+        ) : Padding(
+          padding: const EdgeInsets.all(8.0),
+          child: SizedBox(
+              child: Icon(isStatusCanceled ? Icons.cancel : CupertinoIcons.checkmark_alt_circle_fill, color: isStatusCanceled ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.onTertiaryContainer)
+          )
+        );
+      }
     );
   }
 }

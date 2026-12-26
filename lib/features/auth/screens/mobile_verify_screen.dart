@@ -34,83 +34,95 @@ class MobileVerificationScreenState extends State<MobileVerificationScreen> {
     final number = ModalRoute.of(context)!.settings.arguments??'';
     _numberController?.text = number as String;
     return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-          physics: const BouncingScrollPhysics(),
-          child: Center(child: SizedBox(width: 1170,
-              child: Consumer<AuthController>(
-                builder: (context, authProvider, child) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      body: _buildMobileVerificationSafeArea(),
+    );
+  }
 
-                    Center(child: Padding(padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                        child: Image.asset(Images.login, matchTextDirection: true,height: MediaQuery.of(context).size.height / 4.5))),
-                    const SizedBox(height: Dimensions.paddingSizeLarge),
+  SafeArea _buildMobileVerificationSafeArea() {
+    return SafeArea(
+      child: SingleChildScrollView(padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
+        physics: const BouncingScrollPhysics(),
+        child: Center(child: SizedBox(width: 1170,
+            child: Consumer<AuthController>(
+              builder: (context, authProvider, child) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-
-                    Center(child: Text(getTranslated('mobile_verification', context)??'',)),
-                    const SizedBox(height: Dimensions.paddingSizeThirtyFive),
-
-
-                    Text(getTranslated('mobile_number', context)??'',),
-                    const SizedBox(height: Dimensions.paddingSizeSmall),
+                  Center(child: Padding(padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+                      child: Image.asset(Images.login, matchTextDirection: true,height: MediaQuery.of(context).size.height / 4.5))),
+                  const SizedBox(height: Dimensions.paddingSizeLarge),
 
 
-                    Container(decoration: BoxDecoration(color: Theme.of(context).highlightColor,
-                        borderRadius: BorderRadius.circular(10)),
-                      child: Row(children: [
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                          child: Text(_countryDialCode, style: TextStyle(color: Theme.of(context).textTheme.displayLarge?.color)),
-                        ),
+                  Center(child: Text(getTranslated('mobile_verification', context)??'',)),
+                  const SizedBox(height: Dimensions.paddingSizeThirtyFive),
 
 
-                        Expanded(child: CustomTextFieldWidget(
-                          hintText: getTranslated('number_hint', context),
-                          controller: _numberController,
-                          focusNode: _numberFocus,
-                          isAmount: true,
-                          inputAction: TextInputAction.done,
-                          inputType: TextInputType.phone))])),
-                    const SizedBox(height: Dimensions.paddingSizeLarge),
+                  Text(getTranslated('mobile_number', context)??'',),
+                  const SizedBox(height: Dimensions.paddingSizeSmall),
 
 
-                    const SizedBox(height: 12),
-                    !authProvider.isPhoneNumberVerificationButtonLoading ?
-                    CustomButton(buttonText: getTranslated('continue', context),
-                      onTap: () async {
-                        String number = _countryDialCode + (_numberController?.text.trim() ?? '');
-                        String numberChk = _numberController?.text.trim()??'';
+                  Container(decoration: BoxDecoration(color: Theme.of(context).highlightColor,
+                      borderRadius: BorderRadius.circular(10)),
+                    child: _buildNumberHintRow(context)),
+                  const SizedBox(height: Dimensions.paddingSizeLarge),
 
-                        if (numberChk.isEmpty) {
-                          showCustomSnackBarWidget(getTranslated('enter_phone_number', context), context, snackBarType: SnackBarType.warning);
-                        }
-                        else {
-                          authProvider.sendOtpToPhone(number,widget.tempToken).then((value) async {
-                            if (value.isSuccess) {
-                              authProvider.updatePhone(number);
-                              if (value.message == 'active') {
-                                // Navigator.pushAndRemoveUntil(context, MaterialPageRoute(
-                                //   builder: (_) => VerificationScreen(widget.tempToken,number,'', null, fromPage: FromPage.forgetPassword),
-                                //   settings: RouteSettings(
-                                //     arguments: number,
-                                //   ),), (route) => false);
-                              }
-                            }else{
-                              if(context.mounted) {
-                                showCustomSnackBarWidget(getTranslated('phone_number_already_exist', context), context, snackBarType: SnackBarType.error);
-                              }
-                            }
-                          });
-                        }
-                      },
-                    ) :
-                    Center(child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).primaryColor),)),
-                  ],
-                ),
+
+                  const SizedBox(height: 12),
+                  !authProvider.isPhoneNumberVerificationButtonLoading ?
+                  _buildContinueCustomButton(context, authProvider) :
+                  Center(child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).primaryColor),)),
+                ],
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+
+  Row _buildNumberHintRow(BuildContext context) {
+    return Row(children: [
+    Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+      child: Text(_countryDialCode, style: TextStyle(color: Theme.of(context).textTheme.displayLarge?.color)),
+    ),
+
+
+    Expanded(child: CustomTextFieldWidget(
+      hintText: getTranslated('number_hint', context),
+      controller: _numberController,
+      focusNode: _numberFocus,
+      isAmount: true,
+      inputAction: TextInputAction.done,
+      inputType: TextInputType.phone))]);
+  }
+
+  CustomButton _buildContinueCustomButton(BuildContext context, AuthController authProvider) {
+    return CustomButton(buttonText: getTranslated('continue', context),
+      onTap: () async {
+        String number = _countryDialCode + (_numberController?.text.trim() ?? '');
+        String numberChk = _numberController?.text.trim()??'';
+
+        if (numberChk.isEmpty) {
+          showCustomSnackBarWidget(getTranslated('enter_phone_number', context), context, snackBarType: SnackBarType.warning);
+        }
+        else {
+          authProvider.sendOtpToPhone(number,widget.tempToken).then((value) async {
+            if (value.isSuccess) {
+              authProvider.updatePhone(number);
+              if (value.message == 'active') {
+                // Navigator.pushAndRemoveUntil(context, MaterialPageRoute(
+                //   builder: (_) => VerificationScreen(widget.tempToken,number,'', null, fromPage: FromPage.forgetPassword),
+                //   settings: RouteSettings(
+                //     arguments: number,
+                //   ),), (route) => false);
+              }
+            }else{
+              if(context.mounted) {
+                showCustomSnackBarWidget(getTranslated('phone_number_already_exist', context), context, snackBarType: SnackBarType.error);
+              }
+            }
+          });
+        }
+      },
     );
   }
 }

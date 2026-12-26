@@ -1,3 +1,5 @@
+import 'package:flutter_sixvalley_ecommerce/features/order_details/domain/models/order_details_model.dart' show OfflinePayments;
+import 'package:flutter_sixvalley_ecommerce/features/order_details/domain/models/order_details_model.dart' show OfflinePaymentsEdit;
 import 'package:flutter/material.dart';
 import 'package:flutter_sixvalley_ecommerce/features/checkout/widgets/shipping_details_widget.dart';
 import 'package:flutter_sixvalley_ecommerce/features/order_details/controllers/order_details_controller.dart';
@@ -42,30 +44,7 @@ class _OfflinePaymentSectionState extends State<OfflinePaymentSection> {
         crossAxisAlignment: CrossAxisAlignment.end,
         mainAxisSize: MainAxisSize.max,
         children: [
-          InkWell(
-            onTap: () {
-              setState(() {
-                _isExpanded = !_isExpanded;
-              });
-            },
-            child: Row(
-              mainAxisSize: MainAxisSize.max,
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                Text(
-                  getTranslated('see_payment_details', context) ?? '',
-                  style: textMedium.copyWith(color: Theme.of(context).colorScheme.primary),
-                ),
-                const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-
-                Icon(
-                  _isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-                  color: Theme.of(context).colorScheme.primary,
-                  size: 20,
-                ),
-              ],
-            ),
-          ),
+          _buildSeePaymentDetailsInkWell2(context),
           const SizedBox(height: Dimensions.paddingSizeEight),
 
 
@@ -74,44 +53,75 @@ class _OfflinePaymentSectionState extends State<OfflinePaymentSection> {
             crossFadeState: _isExpanded
               ? CrossFadeState.showFirst
               : CrossFadeState.showSecond,
-            firstChild: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.tertiaryContainer.withValues(alpha: 0.2),
-                borderRadius:
-                BorderRadius.circular(Dimensions.radiusDefault),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    getTranslated('offline_payment_info', context) ?? '',
-                    style: textMedium.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color),
-                  ),
-                  const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                  ListView.builder(
-                    shrinkWrap: true,
-                    padding: EdgeInsets.zero,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: visibleIndexes.length,
-                    itemBuilder: (context, index) {
-                      final itemIndex = visibleIndexes[index];
-                      final key = info?.infoKey?[itemIndex]?.toString() ?? '';
-                      final value = info?.infoValue?[itemIndex];
-
-                      return PaymentItemCard(
-                        leftValue: OrderPaymentDisplay.detailLabel(context, key,
-                          methodName: info?.paymentInfo['method_name']),
-                        rightValue: OrderPaymentDisplay.detailValue(context, key, value),
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ),
+            firstChild: _buildOfflinePaymentInfoContainer(context, visibleIndexes, info),
             secondChild: const SizedBox(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  InkWell _buildSeePaymentDetailsInkWell2(BuildContext context) {
+    return InkWell(
+      onTap: () {
+        setState(() {
+          _isExpanded = !_isExpanded;
+        });
+      },
+      child: Row(
+        mainAxisSize: MainAxisSize.max,
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          Text(
+            getTranslated('see_payment_details', context) ?? '',
+            style: textMedium.copyWith(color: Theme.of(context).colorScheme.primary),
+          ),
+          const SizedBox(width: Dimensions.paddingSizeExtraSmall),
+
+          Icon(
+            _isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+            color: Theme.of(context).colorScheme.primary,
+            size: 20,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Container _buildOfflinePaymentInfoContainer(BuildContext context, List<int> visibleIndexes, OfflinePayments? info) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.tertiaryContainer.withValues(alpha: 0.2),
+        borderRadius:
+        BorderRadius.circular(Dimensions.radiusDefault),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            getTranslated('offline_payment_info', context) ?? '',
+            style: textMedium.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color),
+          ),
+          const SizedBox(height: Dimensions.paddingSizeSmall),
+
+          ListView.builder(
+            shrinkWrap: true,
+            padding: EdgeInsets.zero,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: visibleIndexes.length,
+            itemBuilder: (context, index) {
+              final itemIndex = visibleIndexes[index];
+              final key = info?.infoKey?[itemIndex]?.toString() ?? '';
+              final value = info?.infoValue?[itemIndex];
+
+              return PaymentItemCard(
+                leftValue: OrderPaymentDisplay.detailLabel(context, key,
+                  methodName: info?.paymentInfo['method_name']),
+                rightValue: OrderPaymentDisplay.detailValue(context, key, value),
+              );
+            },
           ),
         ],
       ),
@@ -146,31 +156,7 @@ class _CustomerPaymentSectionState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          InkWell(
-            onTap: () {
-              setState(() {
-                _isExpanded = !_isExpanded;
-              });
-            },
-            child: Row(
-              mainAxisSize: MainAxisSize.max,
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                Text(
-                  getTranslated('see_payment_details', context) ?? '',
-                  style: textMedium.copyWith(
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                ),
-                const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                Icon(
-                  _isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-                  color: Theme.of(context).colorScheme.primary,
-                  size: 20,
-                ),
-              ],
-            ),
-          ),
+          _buildSeePaymentDetailsInkWell(context),
 
           const SizedBox(height: Dimensions.paddingSizeEight),
 
@@ -188,47 +174,79 @@ class _CustomerPaymentSectionState
                 borderRadius:
                 BorderRadius.circular(Dimensions.radiusDefault),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    getTranslated('customer_payment_info', context) ?? '',
-                    style: textMedium.copyWith(
-                      color: Theme.of(context).textTheme.bodyLarge?.color,
-                    ),
-                  ),
-                  const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                  ListView.builder(
-                    shrinkWrap: true,
-                    padding: EdgeInsets.zero,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: info?.infoKey?.length ?? 0,
-                    itemBuilder: (context, index) {
-                      String key = info?.infoKey?[index]?.toString() ?? '';
-                      final value = info?.infoValue?[index];
-
-                      String fittedKey =
-                      key.replaceAll('_', ' ').capitalize();
-
-                      if (fittedKey.toLowerCase() == 'method id') {
-                        return const SizedBox();
-                      }
-
-                      return PaymentItemCard(
-                        leftValue: fittedKey,
-                        rightValue: OrderPaymentDisplay.detailValue(context, key, value),
-                      );
-                    },
-                  ),
-                ],
-              ),
+              child: _buildCustomerPaymentInfoColumn(context, info),
             ),
 
             secondChild: const SizedBox(),
           ),
         ],
       ),
+    );
+  }
+
+  InkWell _buildSeePaymentDetailsInkWell(BuildContext context) {
+    return InkWell(
+      onTap: () {
+        setState(() {
+          _isExpanded = !_isExpanded;
+        });
+      },
+      child: Row(
+        mainAxisSize: MainAxisSize.max,
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          Text(
+            getTranslated('see_payment_details', context) ?? '',
+            style: textMedium.copyWith(
+              color: Theme.of(context).colorScheme.primary,
+            ),
+          ),
+          const SizedBox(width: Dimensions.paddingSizeExtraSmall),
+          Icon(
+            _isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+            color: Theme.of(context).colorScheme.primary,
+            size: 20,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Column _buildCustomerPaymentInfoColumn(BuildContext context, OfflinePaymentsEdit? info) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          getTranslated('customer_payment_info', context) ?? '',
+          style: textMedium.copyWith(
+            color: Theme.of(context).textTheme.bodyLarge?.color,
+          ),
+        ),
+        const SizedBox(height: Dimensions.paddingSizeSmall),
+
+        ListView.builder(
+          shrinkWrap: true,
+          padding: EdgeInsets.zero,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: info?.infoKey?.length ?? 0,
+          itemBuilder: (context, index) {
+            String key = info?.infoKey?[index]?.toString() ?? '';
+            final value = info?.infoValue?[index];
+
+            String fittedKey =
+            key.replaceAll('_', ' ').capitalize();
+
+            if (fittedKey.toLowerCase() == 'method id') {
+              return const SizedBox();
+            }
+
+            return PaymentItemCard(
+              leftValue: fittedKey,
+              rightValue: OrderPaymentDisplay.detailValue(context, key, value),
+            );
+          },
+        ),
+      ],
     );
   }
 }

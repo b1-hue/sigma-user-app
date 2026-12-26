@@ -28,54 +28,80 @@ class MessageBubbleWidget extends StatelessWidget {
 
     return Consumer<ChatController>(
       builder: (context, chatProvider, child) {
-        final bool isMe = message.sentByCustomer!;
-        final bool isLTR = Provider.of<LocalizationController>(context, listen: false).isLtr;
-
-        final List<Attachment> images = message.attachment?.where((a) => a.type == 'media').toList() ?? [];
-        final List<Attachment> files = message.attachment?.where((a) => a.type == 'file').toList() ?? [];
-
-
-        String? image = _getAvatarImage(userTypeIndex: chatProvider.userTypeIndex);
-
-        final String chatTime = chatProvider.getChatTime(message.createdAt!, message.createdAt);
-        final bool isSameUserWithPreviousMessage = chatProvider.isSameUserWithPreviousMessage(previous, message);
-        final bool isSameUserWithNextMessage = chatProvider.isSameUserWithNextMessage(message, next);
-        final String previousMessageHasChatTime = next != null ? chatProvider.getChatTime(next!.createdAt!, message.createdAt) : "";
-
-        return Column(
-          crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: isMe ? MainAxisAlignment.end : MainAxisAlignment.start,
-              children: [
-                if (_isUserAvatarActive(isMe, isSameUserWithPreviousMessage, chatProvider))
-                  _UserAvatar(image: image),
-
-                if (message.message?.isNotEmpty ?? false)
-                  _MessageText(
-                    message: message,
-                    isMe: isMe,
-                    isLTR: isLTR,
-                    isSameUserWithNextMessage: isSameUserWithNextMessage,
-                    isSameUserWithPreviousMessage: isSameUserWithPreviousMessage,
-                    chatTime: chatTime,
-                    previousMessageHasChatTime: previousMessageHasChatTime,
-                    chatProvider: chatProvider,
-                    isProfileAvatarActive: _isUserAvatarActive(isMe, isSameUserWithPreviousMessage, chatProvider),
-                  ),
-              ],
-            ),
-
-            _MessageTime(chatProvider: chatProvider, message: message),
-
-            if (images.isNotEmpty) MediaGridWidget(images: images, isMe: isMe),
-
-            if (files.isNotEmpty) _FileGridWidget(files: files, isMe: isMe, isLTR: isLTR),
-          ],
-        );
+        return _buildBubble(context, chatProvider);
       },
+    );
+  }
+
+  Widget _buildBubble(BuildContext context, ChatController chatProvider) {
+    final bool isMe = message.sentByCustomer!;
+    final bool isLTR = Provider.of<LocalizationController>(context, listen: false).isLtr;
+
+    final List<Attachment> images = message.attachment?.where((a) => a.type == 'media').toList() ?? [];
+    final List<Attachment> files = message.attachment?.where((a) => a.type == 'file').toList() ?? [];
+
+
+    String? image = _getAvatarImage(userTypeIndex: chatProvider.userTypeIndex);
+
+    final String chatTime = chatProvider.getChatTime(message.createdAt!, message.createdAt);
+    final bool isSameUserWithPreviousMessage = chatProvider.isSameUserWithPreviousMessage(previous, message);
+    final bool isSameUserWithNextMessage = chatProvider.isSameUserWithNextMessage(message, next);
+    final String previousMessageHasChatTime = next != null ? chatProvider.getChatTime(next!.createdAt!, message.createdAt) : "";
+
+    return Column(
+      crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+      children: [
+        _buildSenderRow(
+          chatProvider,
+          isMe: isMe,
+          isLTR: isLTR,
+          image: image,
+          chatTime: chatTime,
+          isSameUserWithPreviousMessage: isSameUserWithPreviousMessage,
+          isSameUserWithNextMessage: isSameUserWithNextMessage,
+          previousMessageHasChatTime: previousMessageHasChatTime,
+        ),
+
+        _MessageTime(chatProvider: chatProvider, message: message),
+
+        if (images.isNotEmpty) MediaGridWidget(images: images, isMe: isMe),
+
+        if (files.isNotEmpty) _FileGridWidget(files: files, isMe: isMe, isLTR: isLTR),
+      ],
+    );
+  }
+
+  Row _buildSenderRow(
+    ChatController chatProvider, {
+    required bool isMe,
+    required bool isLTR,
+    required String? image,
+    required String chatTime,
+    required bool isSameUserWithPreviousMessage,
+    required bool isSameUserWithNextMessage,
+    required String previousMessageHasChatTime,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: isMe ? MainAxisAlignment.end : MainAxisAlignment.start,
+      children: [
+        if (_isUserAvatarActive(isMe, isSameUserWithPreviousMessage, chatProvider))
+          _UserAvatar(image: image),
+
+        if (message.message?.isNotEmpty ?? false)
+          _MessageText(
+            message: message,
+            isMe: isMe,
+            isLTR: isLTR,
+            isSameUserWithNextMessage: isSameUserWithNextMessage,
+            isSameUserWithPreviousMessage: isSameUserWithPreviousMessage,
+            chatTime: chatTime,
+            previousMessageHasChatTime: previousMessageHasChatTime,
+            chatProvider: chatProvider,
+            isProfileAvatarActive: _isUserAvatarActive(isMe, isSameUserWithPreviousMessage, chatProvider),
+          ),
+      ],
     );
   }
 
@@ -296,39 +322,43 @@ class _FileItem extends StatelessWidget {
           await openAppSettings();
         }
       },
-      child: Container(
-        width: 180, height: 60,
-        decoration: BoxDecoration(
-          color: Theme.of(context).hintColor.withValues(alpha:0.2),
-          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-          child: Directionality(textDirection: TextDirection.ltr, child: Row(
-            children: [
-              const Image(image: AssetImage(Images.fileIcon), height: 30, width: 30),
-              const SizedBox(width: Dimensions.paddingSizeExtraSmall),
+      child: _buildFileIconContainer(context),
+    );
+  }
 
-              Expanded(child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    file.key.toString(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault),
-                  ),
-                  Text(
-                    "${file.size}",
-                    style: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor),
-                  ),
-                ],
-              )),
-              const _DownloadButtonWidget(),
-            ],
-          )),
-        ),
+  Container _buildFileIconContainer(BuildContext context) {
+    return Container(
+      width: 180, height: 60,
+      decoration: BoxDecoration(
+        color: Theme.of(context).hintColor.withValues(alpha:0.2),
+        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+        child: Directionality(textDirection: TextDirection.ltr, child: Row(
+          children: [
+            const Image(image: AssetImage(Images.fileIcon), height: 30, width: 30),
+            const SizedBox(width: Dimensions.paddingSizeExtraSmall),
+
+            Expanded(child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  file.key.toString(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault),
+                ),
+                Text(
+                  "${file.size}",
+                  style: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor),
+                ),
+              ],
+            )),
+            const _DownloadButtonWidget(),
+          ],
+        )),
       ),
     );
   }
@@ -380,6 +410,7 @@ class _MediaGridWidgetState extends State<MediaGridWidget> {
       }
     }
 
+    if (!mounted) return;
     setState(() {
       _videoThumbnails = thumbnails;
     });
@@ -398,6 +429,10 @@ class _MediaGridWidgetState extends State<MediaGridWidget> {
       return const SizedBox.shrink();
     }
 
+    return _buildIsMePadding(isLtr, context, chatController);
+  }
+
+  Padding _buildIsMePadding(bool isLtr, BuildContext context, ChatController chatController) {
     return Padding(
       padding: EdgeInsets.only(
         bottom: Dimensions.paddingSizeExtraSmall,
@@ -423,93 +458,105 @@ class _MediaGridWidgetState extends State<MediaGridWidget> {
             itemBuilder: (BuildContext context, index) {
               return Stack(
                 children: [
-                  InkWell(
-                    onTap: () {
-                      RouterHelper.getMediaViewerScreenRoute(
-                        clickedIndex: index,
-                        serverMedia: widget.images,
-                        action: RouteAction.push,
-                      );
-                    },
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                      child: Stack(
-                        children: [
-                          if (chatController.isVideoExtension(widget.images[index].path ?? '') && (_videoThumbnails?.isNotEmpty ?? false))
-                            Image.file(
-                              File(_videoThumbnails?[index] ?? ''),
-                              fit: BoxFit.cover,
-                              height: 200,
-                              width: 200,
-                              errorBuilder: (_, __, ___) => const CustomImageWidget(
-                                height: 200,
-                                width: 200,
-                                fit: BoxFit.cover,
-                                image: '',
-                              ),
-                            )
-                          else
-                            CustomImageWidget(
-                              height: 200,
-                              width: 200,
-                              fit: BoxFit.cover,
-                              image: '${widget.images[index].path}',
-                            ),
-                          if (chatController.isVideoExtension(widget.images[index].path ?? ''))
-                            Positioned.fill(
-                              child: Align(
-                                alignment: Alignment.center,
-                                child: Container(
-                                  padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-                                  decoration: const BoxDecoration(
-                                    color: Colors.white,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Icon(
-                                    Icons.play_arrow,
-                                    color: Theme.of(context).primaryColor,
-                                    size: 40,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
+                  _buildImagesInkWell(index, chatController, context),
                   if (_isShowMoreMedia(widget.images, index, widget.isMe))
-                    Positioned.fill(
-                      child: Align(
-                        alignment: Alignment.center,
-                        child: InkWell(
-                          onTap: () {
-                            RouterHelper.getMediaViewerScreenRoute(
-                              clickedIndex: index,
-                              serverMedia: widget.images,
-                              action: RouteAction.push,
-                            );
-                          },
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(5),
-                            child: Container(
-                              width: MediaQuery.of(context).size.width / 4.2,
-                              height: MediaQuery.of(context).size.width / 4.2,
-                              decoration: BoxDecoration(
-                                color: Colors.black54.withValues(alpha: 0.75),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Center(
-                                child: Text("+${widget.images.length - 3}",
-                                  style: textRegular.copyWith(color: Colors.white)),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+                    _buildImagesPositioned(index, context),
                 ],
               );
             },
+          ),
+        ),
+      ),
+    );
+  }
+
+  InkWell _buildImagesInkWell(int index, ChatController chatController, BuildContext context) {
+    return InkWell(
+      onTap: () {
+        RouterHelper.getMediaViewerScreenRoute(
+          clickedIndex: index,
+          serverMedia: widget.images,
+          action: RouteAction.push,
+        );
+      },
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+        child: Stack(
+          children: [
+            if (chatController.isVideoExtension(widget.images[index].path ?? '') && (_videoThumbnails?.isNotEmpty ?? false))
+              Image.file(
+                File(_videoThumbnails?[index] ?? ''),
+                fit: BoxFit.cover,
+                height: 200,
+                width: 200,
+                errorBuilder: (_, __, ___) => const CustomImageWidget(
+                  height: 200,
+                  width: 200,
+                  fit: BoxFit.cover,
+                  image: '',
+                ),
+              )
+            else
+              CustomImageWidget(
+                height: 200,
+                width: 200,
+                fit: BoxFit.cover,
+                image: '${widget.images[index].path}',
+              ),
+            if (chatController.isVideoExtension(widget.images[index].path ?? ''))
+              _buildPlayArrowPositioned(context),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Positioned _buildPlayArrowPositioned(BuildContext context) {
+    return Positioned.fill(
+      child: Align(
+        alignment: Alignment.center,
+        child: Container(
+          padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            Icons.play_arrow,
+            color: Theme.of(context).primaryColor,
+            size: 40,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Positioned _buildImagesPositioned(int index, BuildContext context) {
+    return Positioned.fill(
+      child: Align(
+        alignment: Alignment.center,
+        child: InkWell(
+          onTap: () {
+            RouterHelper.getMediaViewerScreenRoute(
+              clickedIndex: index,
+              serverMedia: widget.images,
+              action: RouteAction.push,
+            );
+          },
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(5),
+            child: Container(
+              width: MediaQuery.of(context).size.width / 4.2,
+              height: MediaQuery.of(context).size.width / 4.2,
+              decoration: BoxDecoration(
+                color: Colors.black54.withValues(alpha: 0.75),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Center(
+                child: Text("+${widget.images.length - 3}",
+                  style: textRegular.copyWith(color: Colors.white)),
+              ),
+            ),
           ),
         ),
       ),

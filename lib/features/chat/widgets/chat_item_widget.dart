@@ -40,9 +40,12 @@ class _ChatItemWidgetState extends State<ChatItemWidget> {
   Widget build(BuildContext context) {
     final SplashController splashController = Provider.of<SplashController>(context, listen: false);
 
+    return _buildUserAccountWasDeletedConsumer(splashController);
+  }
 
+  void _resolveChatDetails(SplashController splashController) {
     image = widget.chatProvider.userTypeIndex != 0 ?
-    widget.chat!.sellerInfo != null ? widget.chat?.sellerInfo?.shops![0].imageFullUrl?.path : '' : widget.chat?.deliveryMan?.imageFullUrl?.path ?? '';
+    widget.chat!.sellerInfo != null ? widget.chat?.sellerInfo?.shops?.firstOrNull?.imageFullUrl?.path : '' : widget.chat?.deliveryMan?.imageFullUrl?.path ?? '';
 
     call = widget.chatProvider.userTypeIndex != 0 ?
     '' : '${widget.chat!.deliveryMan?.code}${widget.chat!.deliveryMan?.phone}';
@@ -51,7 +54,7 @@ class _ChatItemWidgetState extends State<ChatItemWidget> {
     widget.chat?.sellerId??widget.chat?.adminId : widget.chat!.deliveryManId;
     if(widget.chatProvider.userTypeIndex != 0){
       if(widget.chat!.sellerInfo != null && widget.chat?.adminId == null){
-        name = widget.chat!.sellerInfo!.shops![0].name ?? '';
+        name = widget.chat?.sellerInfo?.shops?.firstOrNull?.name ?? '';
       }else if(widget.chat?.adminId == 0){
         name = splashController.configModel?.inHouseShop?.name;
       }else{
@@ -60,15 +63,21 @@ class _ChatItemWidgetState extends State<ChatItemWidget> {
     }else{
       name = "${widget.chat!.deliveryMan?.fName??''} ${widget.chat!.deliveryMan?.lName??''}";
     }
+  }
 
+  void _resolveVacation(SplashController splashController, BuildContext context) {
     if(widget.chatProvider.userTypeIndex != 0) {
-      if (widget.chat?.sellerInfo?.shops![0].vacationEndDate != null) {
+      final shop = widget.chat?.sellerInfo?.shops?.firstOrNull;
+      final start = DateTime.tryParse(shop?.vacationStartDate ?? '');
+      final end = DateTime.tryParse(shop?.vacationEndDate ?? '');
+      vacationIsOn = false;
+      if (start != null && end != null) {
         vacationIsOn = ShopHelper.isVacationActive(
           context,
-          startDate: DateTime.parse(widget.chat!.sellerInfo!.shops![0].vacationStartDate!),
-          endDate: DateTime.parse(widget.chat!.sellerInfo!.shops![0].vacationEndDate!),
-          vacationDurationType: widget.chat!.sellerInfo!.shops![0].vacationDurationType,
-          vacationStatus: widget.chat!.sellerInfo!.shops![0].vacationStatus,
+          startDate: start,
+          endDate: end,
+          vacationDurationType: widget.chat?.sellerInfo?.shops?.firstOrNull?.vacationDurationType,
+          vacationStatus: widget.chat?.sellerInfo?.shops?.firstOrNull?.vacationStatus,
           isInHouseSeller: false,
         );
       }
@@ -85,15 +94,17 @@ class _ChatItemWidgetState extends State<ChatItemWidget> {
         );
       }
     }
+  }
 
-
-
+  Consumer<ChatController> _buildUserAccountWasDeletedConsumer(SplashController splashController) {
     return Consumer<ChatController>(
       builder: (context, chatController,_) {
+        _resolveChatDetails(splashController);
+        _resolveVacation(splashController, context);
         return InkWell(
           onTap: (){
             chatController.seenMessage( context, id,id,);
-            if((name!.trim().isEmpty || name == 'Shop not found' || name!.trim()=='') && widget.chat?.adminId == null) {
+            if(((name ?? '').trim().isEmpty || name == 'Shop not found') && widget.chat?.adminId == null) {
               showCustomSnackBarWidget(getTranslated('user_account_was_deleted', context), Get.context!, snackBarType: SnackBarType.error);
             }else{
               widget.callBack();
@@ -111,120 +122,140 @@ class _ChatItemWidgetState extends State<ChatItemWidget> {
                   ? false
                   : widget.chat?.adminId == 0
                   ? splashController.configModel?.inhouseTemporaryClose?.status ?? false
-                  : widget.chat?.sellerInfo?.shops?[0].temporaryClose ?? false,
+                  : widget.chat?.sellerInfo?.shops?.firstOrNull?.temporaryClose ?? false,
                userType: widget.chatProvider.userTypeIndex,
               );
             }
           },
-          child: Container(decoration: BoxDecoration(
-            color: (widget.chat!.unseenMessageCount != null && widget.chat!.unseenMessageCount! > 0) ?
-            Theme.of(context).primaryColor.withValues(alpha:.05) : Theme.of(context).cardColor),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical : Dimensions.paddingSizeDefault, horizontal: Dimensions.paddingSizeDefault),
-              child: Row(children: [
-
-                Stack(children: [
-                  Container(
-                    width: 70,
-                    height: 70,
-                    decoration: BoxDecoration(
-                      border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:.25),width: .5),
-                      borderRadius: BorderRadius.circular(100),
-                    ),
-                    child: ClipRRect(
-                        borderRadius: BorderRadius.circular(100),
-                        child: CustomImageWidget(
-                            image:(widget.chat?.adminId == 0) ? "${splashController.configModel?.inHouseShop?.imageFullUrl?.path}" :'$image',
-                            height: 50,width: 50, fit: BoxFit.cover,
-                        ),
-                    ),
-                  ),
-
-                  if(isShopTemporaryClose(splashController))
-                    Container(
-                      width: 70,
-                      height: 70,
-                      decoration: BoxDecoration(
-                        color: Colors.black54.withValues(alpha:.65),
-                        borderRadius: BorderRadius.circular(100),
-                      ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(100),
-                            child: Center(child: Text(getTranslated("temporary_closed", context) ?? '',
-                              style: textMedium.copyWith(color: Colors.white, fontSize: Dimensions.fontSizeSmall),
-                              textAlign: TextAlign.center,
-                            )),
-                        ),
-                    ),
-
-                    if(!isShopTemporaryClose(splashController) && vacationIsOn)
-                      Container(
-                        width: 70,
-                        height: 70,
-                        decoration: BoxDecoration(
-                          color: Colors.black54.withValues(alpha:.65),
-                          borderRadius: BorderRadius.circular(100),
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(100),
-                          child: Center(child: Text(getTranslated("close", context) ?? '',
-                            style: textMedium.copyWith(color: Colors.white),
-                          )),
-                        ),
-                      ),
-                ]),
-                const SizedBox(width: Dimensions.paddingSizeDefault),
-
-                Expanded(child: Column(children: [
-
-                  Row(children: [
-                    (widget.chat?.adminId == 0) ?
-                    Expanded(child: Text("${splashController.configModel?.inHouseShop?.name}",
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),
-                    )) :
-                    Expanded(child: Text(name??'', maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),
-                    )),
-                    const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                    Text(DateConverter.compareDates(widget.chat?.createdAt ?? ''), style: titilliumRegular.copyWith(
-                      fontSize: Dimensions.fontSizeSmall,
-                      color: Theme.of(context).hintColor,
-                    )),
-
-                  ]),
-                  const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                  Row(children: [
-                    Expanded(child: Text(widget.chat!.message?? getTranslated('sent_attachment', context)!,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),
-                    )),
-
-                    if(widget.chat!.unseenMessageCount != null && widget.chat!.unseenMessageCount! > 0)
-                      const SizedBox(width: Dimensions.paddingSizeSmall),
-                    if(widget.chat!.unseenMessageCount != null && widget.chat!.unseenMessageCount! > 0)
-                      CircleAvatar(
-                        radius: 12,
-                        backgroundColor: Theme.of(context).primaryColor,
-                        child: Text('${widget.chat!.unseenMessageCount}', style: textRegular.copyWith(
-                          color: Colors.white, fontSize: Dimensions.fontSizeSmall,
-                        )),
-                      ),
-                  ]),
-
-                ])),
-              ]),
-            ),
-          ),
+          child: _buildChatContainer(context, splashController),
         );
       }
     );
   }
 
-  bool isShopTemporaryClose(SplashController splashController) => widget.chat?.sellerInfo?.shops?[0].temporaryClose ?? false || ((widget.chat?.adminId == 0) && (splashController.configModel?.inhouseTemporaryClose?.status ?? false));
+  Container _buildChatContainer(BuildContext context, SplashController splashController) {
+    return Container(decoration: BoxDecoration(
+      color: (widget.chat!.unseenMessageCount != null && widget.chat!.unseenMessageCount! > 0) ?
+      Theme.of(context).primaryColor.withValues(alpha:.05) : Theme.of(context).cardColor),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical : Dimensions.paddingSizeDefault, horizontal: Dimensions.paddingSizeDefault),
+        child: Row(children: [
+
+          _buildCloseStack(context, splashController),
+          const SizedBox(width: Dimensions.paddingSizeDefault),
+
+          Expanded(child: _buildChatColumn(splashController, context)),
+        ]),
+      ),
+    );
+  }
+
+  Stack _buildCloseStack(BuildContext context, SplashController splashController) {
+    return Stack(children: [
+      Container(
+        width: 70,
+        height: 70,
+        decoration: BoxDecoration(
+          border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:.25),width: .5),
+          borderRadius: BorderRadius.circular(100),
+        ),
+        child: ClipRRect(
+            borderRadius: BorderRadius.circular(100),
+            child: CustomImageWidget(
+                image:(widget.chat?.adminId == 0) ? "${splashController.configModel?.inHouseShop?.imageFullUrl?.path}" :'$image',
+                height: 50,width: 50, fit: BoxFit.cover,
+            ),
+        ),
+      ),
+
+      if(isShopTemporaryClose(splashController))
+        _buildTemporaryClosedContainer(context),
+
+        if(!isShopTemporaryClose(splashController) && vacationIsOn)
+          Container(
+            width: 70,
+            height: 70,
+            decoration: BoxDecoration(
+              color: Colors.black54.withValues(alpha:.65),
+              borderRadius: BorderRadius.circular(100),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(100),
+              child: Center(child: Text(getTranslated("close", context) ?? '',
+                style: textMedium.copyWith(color: Colors.white),
+              )),
+            ),
+          ),
+    ]);
+  }
+
+  Container _buildTemporaryClosedContainer(BuildContext context) {
+    return Container(
+      width: 70,
+      height: 70,
+      decoration: BoxDecoration(
+        color: Colors.black54.withValues(alpha:.65),
+        borderRadius: BorderRadius.circular(100),
+      ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(100),
+            child: Center(child: Text(getTranslated("temporary_closed", context) ?? '',
+              style: textMedium.copyWith(color: Colors.white, fontSize: Dimensions.fontSizeSmall),
+              textAlign: TextAlign.center,
+            )),
+        ),
+    );
+  }
+
+  Column _buildChatColumn(SplashController splashController, BuildContext context) {
+    return Column(children: [
+
+      Row(children: [
+        (widget.chat?.adminId == 0) ?
+        Expanded(child: Text("${splashController.configModel?.inHouseShop?.name}",
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),
+        )) :
+        Expanded(child: Text(name??'', maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),
+        )),
+        const SizedBox(width: Dimensions.paddingSizeSmall),
+
+        Text(DateConverter.compareDates(widget.chat?.createdAt ?? ''), style: titilliumRegular.copyWith(
+          fontSize: Dimensions.fontSizeSmall,
+          color: Theme.of(context).hintColor,
+        )),
+
+      ]),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+
+      _buildSentAttachmentRow(context),
+
+    ]);
+  }
+
+  Row _buildSentAttachmentRow(BuildContext context) {
+    return Row(children: [
+      Expanded(child: Text(widget.chat!.message?? getTranslated('sent_attachment', context)!,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),
+      )),
+
+      if(widget.chat!.unseenMessageCount != null && widget.chat!.unseenMessageCount! > 0)
+        const SizedBox(width: Dimensions.paddingSizeSmall),
+      if(widget.chat!.unseenMessageCount != null && widget.chat!.unseenMessageCount! > 0)
+        CircleAvatar(
+          radius: 12,
+          backgroundColor: Theme.of(context).primaryColor,
+          child: Text('${widget.chat!.unseenMessageCount}', style: textRegular.copyWith(
+            color: Colors.white, fontSize: Dimensions.fontSizeSmall,
+          )),
+        ),
+    ]);
+  }
+
+  bool isShopTemporaryClose(SplashController splashController) => widget.chat?.sellerInfo?.shops?.firstOrNull?.temporaryClose ?? false || ((widget.chat?.adminId == 0) && (splashController.configModel?.inhouseTemporaryClose?.status ?? false));
 }

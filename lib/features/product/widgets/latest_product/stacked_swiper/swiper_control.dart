@@ -81,51 +81,61 @@ class SwiperControl extends SwiperPlugin {
 
     Widget child;
     if (config.scrollDirection == Axis.horizontal) {
-      child = Row(
-        key: key,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: <Widget>[
-          buildButton(
-            config: config,
-            color: prevColor,
-            iconData: iconPrevious,
-            quarterTurns: 0,
-            previous: true,
-          ),
-          buildButton(
-            config: config,
-            color: nextColor,
-            iconData: iconNext,
-            quarterTurns: 0,
-            previous: false,
-          )
-        ],
-      );
+      child = _buildHorizontalControls(config, prevColor, nextColor);
     } else {
-      child = Column(
-        key: key,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: <Widget>[
-          buildButton(
-            config: config,
-            color: prevColor,
-            iconData: iconPrevious,
-            quarterTurns: -3,
-            previous: true,
-          ),
-          buildButton(
-            config: config,
-            color: nextColor,
-            iconData: iconNext,
-            quarterTurns: -3,
-            previous: false,
-          )
-        ],
-      );
+      child = _buildVerticalControls(config, prevColor, nextColor);
     }
 
     return SizedBox.expand(
       child: child,
+    );
+  }
+
+  Widget _buildHorizontalControls(
+      SwiperPluginConfig config, Color prevColor, Color nextColor) {
+    return Row(
+      key: key,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: <Widget>[
+        buildButton(
+          config: config,
+          color: prevColor,
+          iconData: iconPrevious,
+          quarterTurns: 0,
+          previous: true,
+        ),
+        buildButton(
+          config: config,
+          color: nextColor,
+          iconData: iconNext,
+          quarterTurns: 0,
+          previous: false,
+        )
+      ],
+    );
+  }
+
+  Widget _buildVerticalControls(
+      SwiperPluginConfig config, Color prevColor, Color nextColor) {
+    return Column(
+      key: key,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: <Widget>[
+        buildButton(
+          config: config,
+          color: prevColor,
+          iconData: iconPrevious,
+          quarterTurns: -3,
+          previous: true,
+        ),
+        buildButton(
+          config: config,
+          color: nextColor,
+          iconData: iconNext,
+          quarterTurns: -3,
+          previous: false,
+        )
+      ],
     );
   }
 }

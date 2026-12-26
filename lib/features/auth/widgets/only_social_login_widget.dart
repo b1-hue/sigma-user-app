@@ -82,243 +82,293 @@ class _OnlySocialLoginWidgetState extends State<OnlySocialLoginWidget> {
           ),
 
           Center(
-            child: Container(width: width > 700 ? 450 : width,
-              margin: const EdgeInsets.only(top: Dimensions.paddingSizeLarge),
-              padding: width > 700 ? const EdgeInsets.all(Dimensions.paddingSizeDefault) : null,
-              decoration: width > 700 ? BoxDecoration(
-                color: Theme.of(context).canvasColor, borderRadius: BorderRadius.circular(10),
-                boxShadow: [BoxShadow(
-                    color: Theme.of(context).textTheme.bodyMedium!.color!.withValues(alpha:0.07),
-                    blurRadius: 30,
-                    spreadRadius: 0,
-                    offset: const Offset(0,10)
-                ),],
-              ) : null,
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-
-
-                SizedBox(height: size.height * 0.05),
-
-                Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Image.asset(
-                    Images.sigmaPrimaryLogo,
-                    height: 100,
-                    width: 230,
-                    fit: BoxFit.contain,
-                    color: Theme.of(context).brightness == Brightness.dark ? Colors.white : null,
-                    colorBlendMode: Theme.of(context).brightness == Brightness.dark ? BlendMode.srcIn : null,
-                  ),
-                ),
-
-                SizedBox(
-                  height: size.height * 0.07,
-                ),
-
-
-                Text(
-                  "${getTranslated('on_boarding_title_one', context)!} ${AppConstants.appName}",
-                  style: titilliumRegular.copyWith(
-                    fontSize: Dimensions.fontSizeLarge,
-                    color: Theme.of(context).textTheme.bodyMedium?.color,
-                  ),
-                ),
-                const SizedBox(height: Dimensions.paddingSizeExtraLarge),
-
-                if(socialLogin.google == 1)...[
-                  Row(children: [
-
-                    Expanded(child: Container()),
-
-                    Expanded(flex: 4,
-                      child: Consumer<AuthController>(
-                          builder: (context, authProvider, child) {
-                            return InkWell(
-                              onTap: () => googleLogin(context, widget.fromPage, widget.onLoginSuccess),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeDefault),
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context).hintColor.withValues(alpha:0.08),
-                                  borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                                  border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:0.1)),
-                                ),
-                                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-
-                                  Image.asset(Images.google,
-                                    height: ResponsiveHelper.isTab(context) ? 20 : 15,
-                                    width: ResponsiveHelper.isTab(context) ? 20 : 15,
-                                  ),
-                                  const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-
-                                  Text(getTranslated("continue_with_google", context)!, style: robotoBold.copyWith(
-                                    fontSize: Dimensions.fontSizeDefault,
-                                    color: Theme.of(context).textTheme.bodyMedium?.color,
-                                  ),),
-
-                                ],),
-                              ),
-                            );
-                          }
-                      ),
-                    ),
-
-                    Expanded(child: Container()),
-
-                  ]),
-                  const SizedBox(height: Dimensions.paddingSizeLarge),
-                ],
-
-                if(socialLogin.facebook == 1)...[
-                  Row(children: [
-
-                    Expanded(child: Container()),
-
-                    Expanded(flex: 4,
-                      child: Consumer<AuthController>(
-                          builder: (context, authProvider, child) {
-                            return InkWell(
-                              onTap: () => facebookLogin(context, widget.fromPage, widget.onLoginSuccess),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeDefault),
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context).hintColor.withValues(alpha:0.08),
-                                  borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                                  border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:0.1)),
-                                ),
-                                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-
-                                  Image.asset(Images.facebook,
-                                    height: ResponsiveHelper.isTab(context) ? 20 : 15,
-                                    width: ResponsiveHelper.isTab(context) ? 20 : 15,
-                                  ),
-                                  const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-
-                                  Text(getTranslated("continue_with_facebook", context)!, style: robotoBold.copyWith(
-                                    fontSize: Dimensions.fontSizeDefault,
-                                    color: Theme.of(context).textTheme.bodyMedium?.color,
-                                  )),
-                                ],),
-                              ),
-                            );
-                          }
-                      ),
-                    ),
-
-                    Expanded(child: Container()),
-
-                  ]),
-                  const SizedBox(height: Dimensions.paddingSizeLarge),
-                ],
-
-                if(socialLogin.apple == 1 && defaultTargetPlatform == TargetPlatform.iOS)...[
-                  Row(children: [
-
-                    Expanded(child: Container()),
-
-                    Expanded(flex: 4,
-                      child: Consumer<AuthController>(
-                          builder: (context, authProvider, child) {
-                            return InkWell(
-                              onTap: () => appleLogin(context, widget.fromPage, widget.onLoginSuccess),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeDefault),
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context).hintColor.withValues(alpha:0.08),
-                                  borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                                  border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:0.1)),
-                                ),
-                                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-
-                                  Image.asset(
-                                    Images.appleLogo, color: Theme.of(context).textTheme.bodyMedium?.color,
-                                    height: ResponsiveHelper.isTab(context) ? 20 : 15,
-                                    width: ResponsiveHelper.isTab(context) ? 20 : 15,
-                                  ),
-                                  const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-
-
-                                  Text(getTranslated("continue_with_apple", context)!, style: robotoBold.copyWith(
-                                    fontSize: Dimensions.fontSizeDefault,
-                                    color: Theme.of(context).textTheme.bodyMedium?.color,
-                                  )),
-
-                                ],),
-                              ),
-                            );
-                          }
-                      ),
-                    ),
-
-                    Expanded(child: Container()),
-
-                  ]),
-                  const SizedBox(height: Dimensions.paddingSizeLarge),
-                ],
-
-
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                  child: Row(
-                    children: [
-                      Expanded(child: Divider(color: Theme.of(context).hintColor)),
-                      const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                      Text(getTranslated('OR', context)!,
-                        style: Theme.of(context).textTheme.displayMedium!.copyWith(
-                            fontSize: Dimensions.fontSizeDefault,
-                            color: Theme.of(context).hintColor,
-                            fontWeight: FontWeight.w400
-                        ),
-                      ),
-
-                      const SizedBox(width: Dimensions.paddingSizeSmall),
-                      Expanded(child: Divider(color: Theme.of(context).hintColor)),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                Center(
-                  child: InkWell(
-                    onTap: () async {
-                      if (!Provider.of<AuthController>(context, listen: false).isLoading) {
-                        await Provider.of<AuthController>(context, listen: false).getGuestIdUrl();
-                        RouterHelper.getDashboardRoute(action: RouteAction.pushNamedAndRemoveUntil);
-                      }
-                    },
-                    child: RichText(text: TextSpan(children: [
-
-                      TextSpan(text: '${getTranslated('continue_as', context)} ',
-                        style: titilliumRegular.copyWith(
-                          fontSize: Dimensions.fontSizeDefault,
-                          color: Theme.of(context).hintColor,
-                        ),
-                      ),
-
-                      TextSpan(text: getTranslated('guest', context),
-                        style: titilliumRegular.copyWith(
-                          fontSize: Dimensions.fontSizeDefault,
-                          color: Theme.of(context).primaryColor,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-
-                    ],),),
-                  ),
-                ),
-
-                SizedBox(height: size.height * 0.03),
-
-
-
-              ]),
-            ),
+            child: _buildLoginContainer(context, width, size, socialLogin),
           ),
 
           if(ResponsiveHelper.isDesktop(context)) const SizedBox(height: 50),
 
         ]),
       ),
+    );
+  }
+
+  Widget _buildLoginContainer(BuildContext context, double width, Size size, SocialMediaLoginOptions socialLogin) {
+    return Container(width: width > 700 ? 450 : width,
+      margin: const EdgeInsets.only(top: Dimensions.paddingSizeLarge),
+      padding: width > 700 ? const EdgeInsets.all(Dimensions.paddingSizeDefault) : null,
+      decoration: width > 700 ? BoxDecoration(
+        color: Theme.of(context).canvasColor, borderRadius: BorderRadius.circular(10),
+        boxShadow: [BoxShadow(
+            color: Theme.of(context).textTheme.bodyMedium!.color!.withValues(alpha:0.07),
+            blurRadius: 30,
+            spreadRadius: 0,
+            offset: const Offset(0,10)
+        ),],
+      ) : null,
+      child: _buildLoginContent(context, size, socialLogin),
+    );
+  }
+
+  Column _buildLoginContent(BuildContext context, Size size, SocialMediaLoginOptions socialLogin) {
+    return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+
+
+      SizedBox(height: size.height * 0.05),
+
+      _buildSigmaPrimaryLogoDirectionality(context),
+
+      SizedBox(
+        height: size.height * 0.07,
+      ),
+
+
+      _buildOnBoardingTitleOneText(context),
+      const SizedBox(height: Dimensions.paddingSizeExtraLarge),
+
+      ..._buildSocialRows(socialLogin),
+
+
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+        child: _buildDisplayMediumRow(context),
+      ),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+
+      Center(
+        child: _buildContinueAsInkWell(context),
+      ),
+
+      SizedBox(height: size.height * 0.03),
+
+
+
+    ]);
+  }
+
+  List<Widget> _buildSocialRows(SocialMediaLoginOptions socialLogin) {
+    return [
+      if(socialLogin.google == 1)...[
+        _buildRow(),
+        const SizedBox(height: Dimensions.paddingSizeLarge),
+      ],
+
+      if(socialLogin.facebook == 1)...[
+        _buildContinueWithFacebookRow(),
+        const SizedBox(height: Dimensions.paddingSizeLarge),
+      ],
+
+      if(socialLogin.apple == 1 && defaultTargetPlatform == TargetPlatform.iOS)...[
+        _buildRow2(),
+        const SizedBox(height: Dimensions.paddingSizeLarge),
+      ],
+    ];
+  }
+
+  Text _buildOnBoardingTitleOneText(BuildContext context) {
+    return Text(
+      "${getTranslated('on_boarding_title_one', context)!} ${AppConstants.appName}",
+      style: titilliumRegular.copyWith(
+        fontSize: Dimensions.fontSizeLarge,
+        color: Theme.of(context).textTheme.bodyMedium?.color,
+      ),
+    );
+  }
+
+  Directionality _buildSigmaPrimaryLogoDirectionality(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Image.asset(
+        Images.sigmaPrimaryLogo,
+        height: 100,
+        width: 230,
+        fit: BoxFit.contain,
+        color: Theme.of(context).brightness == Brightness.dark ? Colors.white : null,
+        colorBlendMode: Theme.of(context).brightness == Brightness.dark ? BlendMode.srcIn : null,
+      ),
+    );
+  }
+
+  Row _buildRow() {
+    return Row(children: [
+
+      Expanded(child: Container()),
+
+      Expanded(flex: 4,
+        child: _buildContinueWithGoogleConsumer(),
+      ),
+
+      Expanded(child: Container()),
+
+    ]);
+  }
+
+  Consumer<AuthController> _buildContinueWithGoogleConsumer() {
+    return Consumer<AuthController>(
+        builder: (context, authProvider, child) {
+          return InkWell(
+            onTap: () => googleLogin(context, widget.fromPage, widget.onLoginSuccess),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeDefault),
+              decoration: BoxDecoration(
+                color: Theme.of(context).hintColor.withValues(alpha:0.08),
+                borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
+                border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:0.1)),
+              ),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+
+                Image.asset(Images.google,
+                  height: ResponsiveHelper.isTab(context) ? 20 : 15,
+                  width: ResponsiveHelper.isTab(context) ? 20 : 15,
+                ),
+                const SizedBox(width: Dimensions.paddingSizeExtraSmall),
+
+                Text(getTranslated("continue_with_google", context)!, style: robotoBold.copyWith(
+                  fontSize: Dimensions.fontSizeDefault,
+                  color: Theme.of(context).textTheme.bodyMedium?.color,
+                ),),
+
+              ],),
+            ),
+          );
+        }
+    );
+  }
+
+  Row _buildContinueWithFacebookRow() {
+    return Row(children: [
+
+      Expanded(child: Container()),
+
+      Expanded(flex: 4,
+        child: Consumer<AuthController>(
+            builder: (context, authProvider, child) {
+              return InkWell(
+                onTap: () => facebookLogin(context, widget.fromPage, widget.onLoginSuccess),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeDefault),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).hintColor.withValues(alpha:0.08),
+                    borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
+                    border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:0.1)),
+                  ),
+                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+
+                    Image.asset(Images.facebook,
+                      height: ResponsiveHelper.isTab(context) ? 20 : 15,
+                      width: ResponsiveHelper.isTab(context) ? 20 : 15,
+                    ),
+                    const SizedBox(width: Dimensions.paddingSizeExtraSmall),
+
+                    Text(getTranslated("continue_with_facebook", context)!, style: robotoBold.copyWith(
+                      fontSize: Dimensions.fontSizeDefault,
+                      color: Theme.of(context).textTheme.bodyMedium?.color,
+                    )),
+                  ],),
+                ),
+              );
+            }
+        ),
+      ),
+
+      Expanded(child: Container()),
+
+    ]);
+  }
+
+  Row _buildRow2() {
+    return Row(children: [
+
+      Expanded(child: Container()),
+
+      Expanded(flex: 4,
+        child: _buildContinueWithAppleConsumer(),
+      ),
+
+      Expanded(child: Container()),
+
+    ]);
+  }
+
+  Consumer<AuthController> _buildContinueWithAppleConsumer() {
+    return Consumer<AuthController>(
+        builder: (context, authProvider, child) {
+          return InkWell(
+            onTap: () => appleLogin(context, widget.fromPage, widget.onLoginSuccess),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeDefault),
+              decoration: BoxDecoration(
+                color: Theme.of(context).hintColor.withValues(alpha:0.08),
+                borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
+                border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:0.1)),
+              ),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+
+                Image.asset(
+                  Images.appleLogo, color: Theme.of(context).textTheme.bodyMedium?.color,
+                  height: ResponsiveHelper.isTab(context) ? 20 : 15,
+                  width: ResponsiveHelper.isTab(context) ? 20 : 15,
+                ),
+                const SizedBox(width: Dimensions.paddingSizeExtraSmall),
+
+
+                Text(getTranslated("continue_with_apple", context)!, style: robotoBold.copyWith(
+                  fontSize: Dimensions.fontSizeDefault,
+                  color: Theme.of(context).textTheme.bodyMedium?.color,
+                )),
+
+              ],),
+            ),
+          );
+        }
+    );
+  }
+
+  Row _buildDisplayMediumRow(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(child: Divider(color: Theme.of(context).hintColor)),
+        const SizedBox(width: Dimensions.paddingSizeSmall),
+
+        Text(getTranslated('OR', context)!,
+          style: Theme.of(context).textTheme.displayMedium!.copyWith(
+              fontSize: Dimensions.fontSizeDefault,
+              color: Theme.of(context).hintColor,
+              fontWeight: FontWeight.w400
+          ),
+        ),
+
+        const SizedBox(width: Dimensions.paddingSizeSmall),
+        Expanded(child: Divider(color: Theme.of(context).hintColor)),
+      ],
+    );
+  }
+
+  InkWell _buildContinueAsInkWell(BuildContext context) {
+    return InkWell(
+      onTap: () async {
+        if (!Provider.of<AuthController>(context, listen: false).isLoading) {
+          await Provider.of<AuthController>(context, listen: false).getGuestIdUrl();
+          RouterHelper.getDashboardRoute(action: RouteAction.pushNamedAndRemoveUntil);
+        }
+      },
+      child: RichText(text: TextSpan(children: [
+
+        TextSpan(text: '${getTranslated('continue_as', context)} ',
+          style: titilliumRegular.copyWith(
+            fontSize: Dimensions.fontSizeDefault,
+            color: Theme.of(context).hintColor,
+          ),
+        ),
+
+        TextSpan(text: getTranslated('guest', context),
+          style: titilliumRegular.copyWith(
+            fontSize: Dimensions.fontSizeDefault,
+            color: Theme.of(context).primaryColor,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+
+      ],),),
     );
   }
 }

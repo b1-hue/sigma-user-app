@@ -29,21 +29,7 @@ class CustomerProductActions extends StatelessWidget {
             builder: (_) => const CreditProductsScreen(),
           )),
         ),
-      _ActionTile(
-        icon: SigmaIcons.exclamationCircle,
-        color: SigmaCare.warning,
-        title: ar ? 'هل لديك مشكلة مع هذا المنتج؟' : 'A problem with this product?',
-        subtitle: ar ? 'أرسل بلاغًا للدعم الفني' : 'Send a report to support',
-        onTap: () {
-          if (!signedIn) {
-            RouterHelper.getLoginRoute(action: RouteAction.push);
-            return;
-          }
-          Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => _ProductReportScreen(product: product),
-          ));
-        },
-      ),
+      _buildSignedInActionTile(ar, signedIn, context),
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
@@ -55,6 +41,24 @@ class CustomerProductActions extends StatelessWidget {
           ],
         ]),
       ),
+    );
+  }
+
+  _ActionTile _buildSignedInActionTile(bool ar, bool signedIn, BuildContext context) {
+    return _ActionTile(
+      icon: SigmaIcons.exclamationCircle,
+      color: SigmaCare.warning,
+      title: ar ? 'هل لديك مشكلة مع هذا المنتج؟' : 'A problem with this product?',
+      subtitle: ar ? 'أرسل بلاغًا للدعم الفني' : 'Send a report to support',
+      onTap: () {
+        if (!signedIn) {
+          RouterHelper.getLoginRoute(action: RouteAction.push);
+          return;
+        }
+        Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => _ProductReportScreen(product: product),
+        ));
+      },
     );
   }
 }

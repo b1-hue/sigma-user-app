@@ -1,3 +1,4 @@
+import 'package:flutter_sixvalley_ecommerce/data/model/image_full_url.dart' show ImageFullUrl;
 import 'package:flutter/material.dart';
 import 'package:flutter_sixvalley_ecommerce/common/basewidget/custom_image_widget.dart';
 import 'package:flutter_sixvalley_ecommerce/common/basewidget/discount_tag_widget.dart';
@@ -63,173 +64,224 @@ class _ProductImageWidgetState extends State<ProductImageWidget> {
     final stageHeight = (width - 32).clamp(240.0, 420.0);
 
     return Consumer<ProductDetailsController>(builder: (context, controller, _) {
-      final selected = (controller.imageSliderIndex ?? 0)
-          .clamp(0, images.isEmpty ? 0 : images.length - 1);
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Container(
-            height: stageHeight,
-            decoration: BoxDecoration(
-              color: SigmaCare.surface,
-              borderRadius: BorderRadius.circular(SigmaCare.radiusShelf),
-              border: Border.all(color: SigmaCare.subtleBorder),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Stack(children: [
-              Positioned.fill(
-                child: images.isEmpty
-                    ? const _NoPhoto()
-                    : GestureDetector(
-                        onTap: () => _openViewer(images),
-                        child: PageView.builder(
-                          controller: _controller,
-                          itemCount: images.length,
-                          onPageChanged: controller.setImageSliderSelectedIndex,
-                          itemBuilder: (context, index) => Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: CustomImageWidget(
-                                image: '${images[index].path}',
-                                fit: BoxFit.contain),
-                          ),
-                        ),
-                      ),
-              ),
-              PositionedDirectional(
-                top: 12,
-                end: 12,
-                child: Column(children: [
-                  FavouriteButtonWidget(
-                      productId: product.id, sigmaCircle: true),
-                  const SizedBox(height: SigmaCare.space8),
-                  _RoundAction(
-                    icon: SigmaIcons.share,
-                    label: Directionality.of(context) == TextDirection.rtl
-                        ? 'مشاركة المنتج'
-                        : 'Share product',
-                    onTap: controller.sharableLink == null
-                        ? null
-                        : () => SharePlus.instance.share(
-                            ShareParams(text: controller.sharableLink!)),
-                  ),
-                ]),
-              ),
-              if (many) ...[
-                PositionedDirectional(
-                  bottom: 12,
-                  start: 12,
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: SigmaCare.ink.withValues(alpha: .65),
-                      borderRadius: BorderRadius.circular(SigmaCare.radiusPill),
-                    ),
-                    child: Text('\u2066${selected + 1} / ${images.length}\u2069',
-                        style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600)),
-                  ),
-                ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 18,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      for (var i = 0; i < images.length; i++)
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          margin: const EdgeInsets.symmetric(horizontal: 2),
-                          width: i == selected ? 18 : 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(6),
-                            color: i == selected
-                                ? SigmaCare.primary
-                                : SigmaCare.border,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-              if (product.productType == 'digital' &&
-                  (product.previewFileFullUrl?.path ?? '').isNotEmpty)
-                PositionedDirectional(
-                  bottom: 12,
-                  end: 12,
-                  child: ActionChip(
-                    avatar: Image.asset(Images.previewEyeIcon, width: 15),
-                    label: Text('${getTranslated('preview', context)}'),
-                    onPressed: () => _showPreview(
-                        product.previewFileFullUrl?.path ?? '',
-                        product.name ?? '',
-                        product.previewFileFullUrl?.key ?? ''),
-                  ),
-                ),
-              if (widget.fromFlashDeals)
-                PositionedDirectional(
-                  top: 16,
-                  start: 16,
-                  child: Image.asset(Images.flashDeal, scale: 2),
-                ),
-              if ((product.discount ?? 0) > 0 || product.clearanceSale != null)
-                DiscountTagDetailsWidget(
-                    productModel: product,
-                    positionedTop: 0,
-                    topLeftBorderRadius: Dimensions.radiusDefault,
-                    bottomRightBorderRadius: Dimensions.radiusDefault),
-            ]),
-          ),
-          if (many)
-            SizedBox(
-              height: 72,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.only(top: 12),
-                itemCount: images.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
-                itemBuilder: (context, index) {
-                  final active = index == selected;
-                  return InkWell(
-                    borderRadius: BorderRadius.circular(SigmaCare.radiusControl),
-                    onTap: () {
-                      controller.setImageSliderSelectedIndex(index);
-                      _controller.animateToPage(index,
-                          duration: const Duration(milliseconds: 250),
-                          curve: Curves.easeOut);
-                    },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      width: 60,
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: SigmaCare.surface,
-                        borderRadius:
-                            BorderRadius.circular(SigmaCare.radiusControl),
-                        border: Border.all(
-                            color: active
-                                ? SigmaCare.primary
-                                : SigmaCare.subtleBorder,
-                            width: active ? 2 : 1),
-                      ),
-                      child: Opacity(
-                        opacity: active ? 1 : .7,
-                        child: CustomImageWidget(
-                            image: '${images[index].path}',
-                            fit: BoxFit.contain),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-        ]),
-      );
+      return _buildGallery(
+          context, controller, product, images, many, stageHeight);
     });
+  }
+
+  Padding _buildGallery(
+      BuildContext context,
+      ProductDetailsController controller,
+      ProductDetailsModel product,
+      List<ImageFullUrl> images,
+      bool many,
+      double stageHeight) {
+    final selected = (controller.imageSliderIndex ?? 0)
+        .clamp(0, images.isEmpty ? 0 : images.length - 1);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _buildStage(
+            context, controller, product, images, many, selected, stageHeight),
+        if (many)
+          SizedBox(
+            height: 72,
+            child: _buildImagesListView(images, selected, controller),
+          ),
+      ]),
+    );
+  }
+
+  Container _buildStage(
+      BuildContext context,
+      ProductDetailsController controller,
+      ProductDetailsModel product,
+      List<ImageFullUrl> images,
+      bool many,
+      int selected,
+      double stageHeight) {
+    return Container(
+      height: stageHeight,
+      decoration: BoxDecoration(
+        color: SigmaCare.surface,
+        borderRadius: BorderRadius.circular(SigmaCare.radiusShelf),
+        border: Border.all(color: SigmaCare.subtleBorder),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(children: [
+        _buildSetImageSliderSelectedIndexPositioned(images, controller),
+        _buildIdPositionedDirectional(product, context, controller),
+        if (many) ...[
+          _buildSelectedPositionedDirectional(selected, images),
+          _buildImagesPositioned(images, selected),
+        ],
+        if (product.productType == 'digital' &&
+            (product.previewFileFullUrl?.path ?? '').isNotEmpty)
+          _buildPreviewPositionedDirectional(context, product),
+        if (widget.fromFlashDeals)
+          PositionedDirectional(
+            top: 16,
+            start: 16,
+            child: Image.asset(Images.flashDeal, scale: 2),
+          ),
+        if ((product.discount ?? 0) > 0 || product.clearanceSale != null)
+          DiscountTagDetailsWidget(
+              productModel: product,
+              positionedTop: 0,
+              topLeftBorderRadius: Dimensions.radiusDefault,
+              bottomRightBorderRadius: Dimensions.radiusDefault),
+      ]),
+    );
+  }
+
+  Positioned _buildSetImageSliderSelectedIndexPositioned(List<ImageFullUrl> images, ProductDetailsController controller) {
+    return Positioned.fill(
+      child: images.isEmpty
+          ? const _NoPhoto()
+          : GestureDetector(
+              onTap: () => _openViewer(images),
+              child: PageView.builder(
+                controller: _controller,
+                itemCount: images.length,
+                onPageChanged: controller.setImageSliderSelectedIndex,
+                itemBuilder: (context, index) => Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: CustomImageWidget(
+                      image: '${images[index].path}',
+                      fit: BoxFit.contain),
+                ),
+              ),
+            ),
+    );
+  }
+
+  PositionedDirectional _buildIdPositionedDirectional(ProductDetailsModel product, BuildContext context, ProductDetailsController controller) {
+    return PositionedDirectional(
+      top: 12,
+      end: 12,
+      child: Column(children: [
+        FavouriteButtonWidget(
+            productId: product.id, sigmaCircle: true),
+        const SizedBox(height: SigmaCare.space8),
+        _RoundAction(
+          icon: SigmaIcons.share,
+          label: Directionality.of(context) == TextDirection.rtl
+              ? 'مشاركة المنتج'
+              : 'Share product',
+          onTap: controller.sharableLink == null
+              ? null
+              : () => SharePlus.instance.share(
+                  ShareParams(text: controller.sharableLink!)),
+        ),
+      ]),
+    );
+  }
+
+  PositionedDirectional _buildSelectedPositionedDirectional(int selected, List<ImageFullUrl> images) {
+    return PositionedDirectional(
+      bottom: 12,
+      start: 12,
+      child: Container(
+        padding:
+            const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        decoration: BoxDecoration(
+          color: SigmaCare.ink.withValues(alpha: .65),
+          borderRadius: BorderRadius.circular(SigmaCare.radiusPill),
+        ),
+        child: Text('\u2066${selected + 1} / ${images.length}\u2069',
+            style: const TextStyle(
+                color: Colors.white,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600)),
+      ),
+    );
+  }
+
+  Positioned _buildImagesPositioned(List<ImageFullUrl> images, int selected) {
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 18,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (var i = 0; i < images.length; i++)
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              margin: const EdgeInsets.symmetric(horizontal: 2),
+              width: i == selected ? 18 : 6,
+              height: 6,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(6),
+                color: i == selected
+                    ? SigmaCare.primary
+                    : SigmaCare.border,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  PositionedDirectional _buildPreviewPositionedDirectional(BuildContext context, ProductDetailsModel product) {
+    return PositionedDirectional(
+      bottom: 12,
+      end: 12,
+      child: ActionChip(
+        avatar: Image.asset(Images.previewEyeIcon, width: 15),
+        label: Text('${getTranslated('preview', context)}'),
+        onPressed: () => _showPreview(
+            product.previewFileFullUrl?.path ?? '',
+            product.name ?? '',
+            product.previewFileFullUrl?.key ?? ''),
+      ),
+    );
+  }
+
+  ListView _buildImagesListView(List<ImageFullUrl> images, int selected, ProductDetailsController controller) {
+    return ListView.separated(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.only(top: 12),
+      itemCount: images.length,
+      separatorBuilder: (_, __) => const SizedBox(width: 8),
+      itemBuilder: (context, index) {
+        final active = index == selected;
+        return _buildSetImageSliderSelectedIndexInkWell(controller, index, active, images);
+      },
+    );
+  }
+
+  InkWell _buildSetImageSliderSelectedIndexInkWell(ProductDetailsController controller, int index, bool active, List<ImageFullUrl> images) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(SigmaCare.radiusControl),
+      onTap: () {
+        controller.setImageSliderSelectedIndex(index);
+        _controller.animateToPage(index,
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeOut);
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        width: 60,
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: SigmaCare.surface,
+          borderRadius:
+              BorderRadius.circular(SigmaCare.radiusControl),
+          border: Border.all(
+              color: active
+                  ? SigmaCare.primary
+                  : SigmaCare.subtleBorder,
+              width: active ? 2 : 1),
+        ),
+        child: Opacity(
+          opacity: active ? 1 : .7,
+          child: CustomImageWidget(
+              image: '${images[index].path}',
+              fit: BoxFit.contain),
+        ),
+      ),
+    );
   }
 
   void _showPreview(String url, String productName, String fileName) {

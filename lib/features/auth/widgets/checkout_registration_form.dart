@@ -124,149 +124,193 @@ class _CheckoutRegistrationFormState extends State<CheckoutRegistrationForm> {
     return Form(
       key: _form,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: Image.asset(Images.sigmaPrimaryLogo,
-              height: 38, semanticLabel: 'SIGMA'),
-        ),
+        _buildLogo(),
         const SizedBox(height: 28),
-        Text(t('سلتك جاهزة، سجّل وأكمل طلبك', 'Your cart is ready. Sign up to finish'),
-            style: const TextStyle(
-                fontSize: 24,
-                height: 1.35,
-                fontWeight: FontWeight.w800,
-                color: SigmaCare.ink)),
+        _buildHeadline(t),
         const SizedBox(height: 8),
-        Text(t('أنشئ حسابك في ثوانٍ وسنحفظ منتجاتك.', 'Create your account in seconds. Your items stay saved.'),
-            style: const TextStyle(fontSize: 14, height: 1.6, color: SigmaCare.muted)),
+        _buildSubtitle(t),
         const SizedBox(height: 24),
         if (widget.error != null)
-          Container(
-            margin: const EdgeInsets.only(bottom: 16),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-                color: const Color(0xFFFFF6F5),
-                borderRadius: BorderRadius.circular(SigmaCare.radiusControl),
-                border: Border.all(color: const Color(0xFFF1D5D2))),
-            child: Semantics(
-              liveRegion: true,
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Padding(
-                  padding: EdgeInsets.only(top: 1),
-                  child: Icon(SigmaIcons.exclamationCircle, size: 18, color: SigmaCare.danger),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(widget.error!,
-                      style: const TextStyle(color: SigmaCare.danger, fontSize: 13, height: 1.55, fontWeight: FontWeight.w600)),
-                ),
-              ]),
-            ),
-          ),
-        TextFormField(
-          controller: _name,
-          autofillHints: const [AutofillHints.name],
-          textInputAction: TextInputAction.next,
-          decoration: _decoration(t('الاسم', 'Name'), SigmaIcons.person),
-          validator: (value) => value == null || value.trim().isEmpty || value.length > 100
-              ? t('أدخل اسمك، بحد أقصى 100 حرف', 'Enter your name (100 characters at most)')
-              : null,
-        ),
+          _buildErrorContainer(),
+        _buildNameField(t),
         const SizedBox(height: 14),
-        TextFormField(
-          controller: _phone,
-          keyboardType: TextInputType.phone,
-          inputFormatters: EgyptPhoneHelper.inputFormatters,
-          textDirection: TextDirection.ltr,
-          autofillHints: const [AutofillHints.telephoneNumber],
-          textInputAction: TextInputAction.next,
-          decoration: _decoration(t('رقم الموبايل', 'Mobile number'), SigmaIcons.telephone),
-          validator: (value) => EgyptPhoneHelper.isValidLocal(value ?? '')
-              ? null
-              : t('أدخل رقم موبايل مصري صحيح من 11 رقمًا', 'Enter a valid 11-digit Egyptian mobile number'),
-        ),
+        _buildPhoneField(t),
         const SizedBox(height: 14),
-        TextFormField(
-          controller: _password,
-          obscureText: _obscure,
-          maxLength: 128,
-          autofillHints: const [AutofillHints.newPassword],
-          decoration: _decoration(
-            t('كلمة المرور', 'Password'),
-            SigmaIcons.lock,
-            suffix: IconButton(
-              tooltip: _obscure ? t('إظهار كلمة المرور', 'Show password') : t('إخفاء كلمة المرور', 'Hide password'),
-              onPressed: () => setState(() => _obscure = !_obscure),
-              icon: Icon(_obscure ? SigmaIcons.eye : SigmaIcons.eyeSlash, size: 18, color: SigmaCare.muted),
-            ),
-          ),
-          validator: (value) => value == null || value.length < 6
-              ? t('كلمة المرور 6 أحرف على الأقل', 'Use at least 6 characters')
-              : null,
-        ),
+        _buildPasswordField(t),
         const SizedBox(height: 14),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(
-            width: 28,
-            height: 28,
-            child: Checkbox(
-              value: _consent,
-              visualDensity: VisualDensity.compact,
-              activeColor: SigmaCare.primary,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
-              onChanged: widget.busy ? null : (value) => setState(() => _consent = value ?? false),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text.rich(
-                TextSpan(
-                  style: const TextStyle(fontSize: 13, height: 1.6, color: SigmaCare.muted),
-                  children: [
-                    TextSpan(text: t('أوافق على ', 'I agree to the ')),
-                    TextSpan(
-                        text: t('الشروط والأحكام وسياسة الخصوصية', 'Terms, Conditions and Privacy Policy'),
-                        style: linkStyle,
-                        recognizer: _termsTap),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ]),
+        _buildTermsRow(t, linkStyle),
         const SizedBox(height: 20),
-        FilledButton(
-          onPressed: widget.busy || !_consent
-              ? null
-              : () async {
-                  if (_form.currentState!.validate()) {
-                    await widget.onSubmit(_name.text.trim(), EgyptPhoneHelper.normalizeLocal(_phone.text), _password.text);
-                  }
-                },
-          style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(52),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(SigmaCare.radiusControl)),
-            textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-          ),
-          child: widget.busy
-              ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
-              : Text(t('إنشاء حساب وإكمال الطلب', 'Create account and continue')),
-        ),
+        _buildSubmitButton(t),
         const SizedBox(height: 14),
-        Center(
+        _buildLoginPrompt(t, linkStyle),
+      ]),
+    );
+  }
+
+  Align _buildLogo() {
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Image.asset(Images.sigmaPrimaryLogo,
+          height: 38, semanticLabel: 'SIGMA'),
+    );
+  }
+
+  Text _buildHeadline(String Function(String, String) t) {
+    return Text(t('سلتك جاهزة، سجّل وأكمل طلبك', 'Your cart is ready. Sign up to finish'),
+        style: const TextStyle(
+            fontSize: 24,
+            height: 1.35,
+            fontWeight: FontWeight.w800,
+            color: SigmaCare.ink));
+  }
+
+  Text _buildSubtitle(String Function(String, String) t) {
+    return Text(t('أنشئ حسابك في ثوانٍ وسنحفظ منتجاتك.', 'Create your account in seconds. Your items stay saved.'),
+        style: const TextStyle(fontSize: 14, height: 1.6, color: SigmaCare.muted));
+  }
+
+  TextFormField _buildNameField(String Function(String, String) t) {
+    return TextFormField(
+      controller: _name,
+      autofillHints: const [AutofillHints.name],
+      textInputAction: TextInputAction.next,
+      decoration: _decoration(t('الاسم', 'Name'), SigmaIcons.person),
+      validator: (value) => value == null || value.trim().isEmpty || value.length > 100
+          ? t('أدخل اسمك، بحد أقصى 100 حرف', 'Enter your name (100 characters at most)')
+          : null,
+    );
+  }
+
+  TextFormField _buildPhoneField(String Function(String, String) t) {
+    return TextFormField(
+      controller: _phone,
+      keyboardType: TextInputType.phone,
+      inputFormatters: EgyptPhoneHelper.inputFormatters,
+      textDirection: TextDirection.ltr,
+      autofillHints: const [AutofillHints.telephoneNumber],
+      textInputAction: TextInputAction.next,
+      decoration: _decoration(t('رقم الموبايل', 'Mobile number'), SigmaIcons.telephone),
+      validator: (value) => EgyptPhoneHelper.isValidLocal(value ?? '')
+          ? null
+          : t('أدخل رقم موبايل مصري صحيح من 11 رقمًا', 'Enter a valid 11-digit Egyptian mobile number'),
+    );
+  }
+
+  TextFormField _buildPasswordField(String Function(String, String) t) {
+    return TextFormField(
+      controller: _password,
+      obscureText: _obscure,
+      maxLength: 128,
+      autofillHints: const [AutofillHints.newPassword],
+      decoration: _decoration(
+        t('كلمة المرور', 'Password'),
+        SigmaIcons.lock,
+        suffix: IconButton(
+          tooltip: _obscure ? t('إظهار كلمة المرور', 'Show password') : t('إخفاء كلمة المرور', 'Hide password'),
+          onPressed: () => setState(() => _obscure = !_obscure),
+          icon: Icon(_obscure ? SigmaIcons.eye : SigmaIcons.eyeSlash, size: 18, color: SigmaCare.muted),
+        ),
+      ),
+      validator: (value) => value == null || value.length < 6
+          ? t('كلمة المرور 6 أحرف على الأقل', 'Use at least 6 characters')
+          : null,
+    );
+  }
+
+  Row _buildTermsRow(String Function(String, String) t, TextStyle linkStyle) {
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _buildBusySizedBox(),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Padding(
+          padding: const EdgeInsets.only(top: 4),
           child: Text.rich(
             TextSpan(
-              style: const TextStyle(fontSize: 13.5, color: SigmaCare.muted),
+              style: const TextStyle(fontSize: 13, height: 1.6, color: SigmaCare.muted),
               children: [
-                TextSpan(text: t('لديك حساب؟ ', 'Already have an account? ')),
-                TextSpan(text: t('سجّل الدخول', 'Sign in'), style: linkStyle, recognizer: _loginTap),
+                TextSpan(text: t('أوافق على ', 'I agree to the ')),
+                TextSpan(
+                    text: t('الشروط والأحكام وسياسة الخصوصية', 'Terms, Conditions and Privacy Policy'),
+                    style: linkStyle,
+                    recognizer: _termsTap),
               ],
             ),
           ),
         ),
-      ]),
+      ),
+    ]);
+  }
+
+  FilledButton _buildSubmitButton(String Function(String, String) t) {
+    return FilledButton(
+      onPressed: widget.busy || !_consent
+          ? null
+          : () async {
+              if (_form.currentState!.validate()) {
+                await widget.onSubmit(_name.text.trim(), EgyptPhoneHelper.normalizeLocal(_phone.text), _password.text);
+              }
+            },
+      style: FilledButton.styleFrom(
+        minimumSize: const Size.fromHeight(52),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(SigmaCare.radiusControl)),
+        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+      ),
+      child: widget.busy
+          ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
+          : Text(t('إنشاء حساب وإكمال الطلب', 'Create account and continue')),
+    );
+  }
+
+  Center _buildLoginPrompt(String Function(String, String) t, TextStyle linkStyle) {
+    return Center(
+      child: Text.rich(
+        TextSpan(
+          style: const TextStyle(fontSize: 13.5, color: SigmaCare.muted),
+          children: [
+            TextSpan(text: t('لديك حساب؟ ', 'Already have an account? ')),
+            TextSpan(text: t('سجّل الدخول', 'Sign in'), style: linkStyle, recognizer: _loginTap),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Container _buildErrorContainer() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+          color: const Color(0xFFFFF6F5),
+          borderRadius: BorderRadius.circular(SigmaCare.radiusControl),
+          border: Border.all(color: const Color(0xFFF1D5D2))),
+      child: Semantics(
+        liveRegion: true,
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 1),
+            child: Icon(SigmaIcons.exclamationCircle, size: 18, color: SigmaCare.danger),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(widget.error!,
+                style: const TextStyle(color: SigmaCare.danger, fontSize: 13, height: 1.55, fontWeight: FontWeight.w600)),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  SizedBox _buildBusySizedBox() {
+    return SizedBox(
+      width: 28,
+      height: 28,
+      child: Checkbox(
+        value: _consent,
+        visualDensity: VisualDensity.compact,
+        activeColor: SigmaCare.primary,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+        onChanged: widget.busy ? null : (value) => setState(() => _consent = value ?? false),
+      ),
     );
   }
 }

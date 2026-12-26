@@ -45,56 +45,64 @@ class AmountWidget extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            children: [
-              Text(
-                title ?? '',
-                style: titleStyle ?? defaultTitleStyle,
-              ),
-
-              if (isPaid)...[
-                const SizedBox(width: 6),
-                Container(
-                  padding: EdgeInsets.all(Dimensions.paddingSizeExtraExtraSmall),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                    color: Theme.of(context).colorScheme.onTertiaryContainer.withValues(alpha: 0.1),
-                  ),
-                  child: Text(
-                    getTranslated('paid', context) ?? '',
-                    style: titilliumBold.copyWith(
-                      fontSize: (fontSize ?? Dimensions.fontSizeDefault) - 2,
-                      color: Theme.of(context).colorScheme.onTertiaryContainer,
-                    ),
-                  ),
-                ),
-              ],
-
-              if (isReturned)...[
-                const SizedBox(width: 6),
-                Container(
-                  padding: EdgeInsets.all(Dimensions.paddingSizeExtraExtraSmall),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                    color: Theme.of(context).colorScheme.onTertiaryContainer.withValues(alpha: 0.1),
-                  ),
-                  child: Text(
-                    getTranslated('returned', context) ?? '',
-                    style: titilliumRegular.copyWith(
-                      fontSize: (fontSize ?? Dimensions.fontSizeDefault) - 2,
-                      color: Theme.of(context).colorScheme.onTertiaryContainer,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
+          _buildReturnedRow(defaultTitleStyle, context),
 
           Text(
             amount,
             style: amountStyle ?? defaultAmountStyle,
           ),
         ],
+      ),
+    );
+  }
+
+  Row _buildReturnedRow(TextStyle defaultTitleStyle, BuildContext context) {
+    return Row(
+      children: [
+        Text(
+          title ?? '',
+          style: titleStyle ?? defaultTitleStyle,
+        ),
+
+        if (isPaid)...[
+          const SizedBox(width: 6),
+          _buildPaidContainer(context),
+        ],
+
+        if (isReturned)...[
+          const SizedBox(width: 6),
+          Container(
+            padding: EdgeInsets.all(Dimensions.paddingSizeExtraExtraSmall),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
+              color: Theme.of(context).colorScheme.onTertiaryContainer.withValues(alpha: 0.1),
+            ),
+            child: Text(
+              getTranslated('returned', context) ?? '',
+              style: titilliumRegular.copyWith(
+                fontSize: (fontSize ?? Dimensions.fontSizeDefault) - 2,
+                color: Theme.of(context).colorScheme.onTertiaryContainer,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Container _buildPaidContainer(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(Dimensions.paddingSizeExtraExtraSmall),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
+        color: Theme.of(context).colorScheme.onTertiaryContainer.withValues(alpha: 0.1),
+      ),
+      child: Text(
+        getTranslated('paid', context) ?? '',
+        style: titilliumBold.copyWith(
+          fontSize: (fontSize ?? Dimensions.fontSizeDefault) - 2,
+          color: Theme.of(context).colorScheme.onTertiaryContainer,
+        ),
       ),
     );
   }

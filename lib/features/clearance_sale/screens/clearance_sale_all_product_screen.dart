@@ -72,43 +72,47 @@ class _ClearanceSaleAllProductScreenState extends State<ClearanceSaleAllProductS
                 )
             ),
 
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-                child: RefreshIndicator(
-                  onRefresh:() async{
-                    _searchController.clear();
-                    await Provider.of<ProductController>(context, listen: false).getClearanceSearchProduct(offset: 1, query: '', isNotify: false);
-                  },
-                  child: SingleChildScrollView(
-                    controller: _scrollController,
-                    child: Consumer<ProductController>(builder: (context, productController, _){
-
-                      ProductModel? productModel =  productController.clearanceSearchProductModel;
-
-                      return (productModel != null && !productController.isSearchLoading)
-                          ? (productModel.products != null && productModel.products!.isNotEmpty)
-                          ? PaginatedListView(scrollController: _scrollController,
-                          onPaginate: (int? offset) async => applyFilter(context: context, fromPagination: true, offset: offset),
-                            totalSize: productModel.totalSize,
-                            offset: productModel.offset,
-                            itemView: RepaintBoundary(
-                              child: MasonryGridView.count(
-                                itemCount: productModel.products?.length,
-                                crossAxisCount: ResponsiveHelper.isTab(context)? 3: 2,
-                                padding: const EdgeInsets.all(0),
-                                physics: const NeverScrollableScrollPhysics(),
-                                shrinkWrap: true,
-                                itemBuilder: (BuildContext context, int index) => ProductWidget(productModel: productModel.products![index]),
-                              ),
-                            )
-                      ) : const NoInternetOrDataScreenWidget(isNoInternet: false) : ProductShimmer(isEnabled: productModel == null, isHomePage: false);
-                    }),
-                  ),
-                ),
-              ),
-            ),
+            _buildApplyFilterExpanded(context),
           ],
+        ),
+      ),
+    );
+  }
+
+  Expanded _buildApplyFilterExpanded(BuildContext context) {
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
+        child: RefreshIndicator(
+          onRefresh:() async{
+            _searchController.clear();
+            await Provider.of<ProductController>(context, listen: false).getClearanceSearchProduct(offset: 1, query: '', isNotify: false);
+          },
+          child: SingleChildScrollView(
+            controller: _scrollController,
+            child: Consumer<ProductController>(builder: (context, productController, _){
+
+              ProductModel? productModel =  productController.clearanceSearchProductModel;
+
+              return (productModel != null && !productController.isSearchLoading)
+                  ? (productModel.products != null && productModel.products!.isNotEmpty)
+                  ? PaginatedListView(scrollController: _scrollController,
+                  onPaginate: (int? offset) async => applyFilter(context: context, fromPagination: true, offset: offset),
+                    totalSize: productModel.totalSize,
+                    offset: productModel.offset,
+                    itemView: RepaintBoundary(
+                      child: MasonryGridView.count(
+                        itemCount: productModel.products?.length,
+                        crossAxisCount: ResponsiveHelper.isTab(context)? 3: 2,
+                        padding: const EdgeInsets.all(0),
+                        physics: const NeverScrollableScrollPhysics(),
+                        shrinkWrap: true,
+                        itemBuilder: (BuildContext context, int index) => ProductWidget(productModel: productModel.products![index]),
+                      ),
+                    )
+              ) : const NoInternetOrDataScreenWidget(isNoInternet: false) : ProductShimmer(isEnabled: productModel == null, isHomePage: false);
+            }),
+          ),
         ),
       ),
     );
@@ -124,22 +128,40 @@ void applyFilter({required BuildContext context, bool fromPagination = false, in
 
   if(productController.isSearchLoading) return;
 
+  _markFilterApplied(brandProvider, categoryProvider, searchProvider);
+  List<int> selectedBrandIdsList = _selectedBrandIds(brandProvider);
+  List<int> selectedCategoryIdsList = _selectedCategoryIds(categoryProvider);
+  final filter = _buildFilterParams(
+      searchProvider, selectedCategoryIdsList, selectedBrandIdsList);
 
+  if(fromPagination) {
+    _requestFilteredProducts(productController, filter,
+        offset: offset ?? 1, fromPagination: true);
+  } else {
+    if(context.mounted) Navigator.pop(context);
+    _requestFilteredProducts(productController, filter,
+        offset: 1, fromPagination: false).then((value) {
+      if(value.response?.statusCode == 200){
+        productController.isFilterActive = true;
+      }
+    });
+  }
+}
+
+void _markFilterApplied(BrandController brandProvider, CategoryController categoryProvider, SearchProductController searchProvider) {
   (brandProvider.selectedBrandIds.isEmpty && categoryProvider.selectedCategoryIds.isEmpty)
       && (searchProvider.productTypeIndex != 0 && searchProvider.productTypeIndex != 1 && searchProvider.productTypeIndex != 2)
       ? null :
   searchProvider.setFilterApply(isFiltered: true);
-  List<int> selectedBrandIdsList =[];
-  List<int> selectedCategoryIdsList =[];
+}
 
+List<int> _selectedCategoryIds(CategoryController categoryProvider) {
+  List<int> selectedCategoryIdsList = [];
   for(CategoryModel category in categoryProvider.categoryList){
     if(category.isSelected!){
       selectedCategoryIdsList.add(category.id!);
     }
   }
-
-
-
   for(CategoryModel category in categoryProvider.categoryList) {
     for(SubCategory subCategory in category.subCategories ?? []) {
       if(subCategory.isSelected!){
@@ -147,39 +169,53 @@ void applyFilter({required BuildContext context, bool fromPagination = false, in
       }
     }
   }
+  return selectedCategoryIdsList;
+}
 
-
+List<int> _selectedBrandIds(BrandController brandProvider) {
+  List<int> selectedBrandIdsList = [];
   for(BrandModel brand in brandProvider.brandList){
     if(brand.checked!){
       selectedBrandIdsList.add(brand.id!);
     }
   }
+  return selectedBrandIdsList;
+}
 
-
-
+({String categoryIds, String brandIds, String authorIds, String publishingIds, String productType}) _buildFilterParams(
+    SearchProductController searchProvider,
+    List<int> selectedCategoryIdsList,
+    List<int> selectedBrandIdsList,
+) {
   String selectedCategoryId = selectedCategoryIdsList.isNotEmpty ? jsonEncode(selectedCategoryIdsList) : '[]';
   String selectedBrandId = selectedBrandIdsList.isNotEmpty ? jsonEncode(selectedBrandIdsList) : '[]';
   String selectedAuthorId = searchProvider.selectedAuthorIds.isNotEmpty? jsonEncode(searchProvider.selectedAuthorIds) : '[]';
   String selectedPublishingId = searchProvider.publishingHouseIds.isNotEmpty? jsonEncode(searchProvider.publishingHouseIds) : '[]';
+  return (
+    categoryIds: selectedCategoryId,
+    brandIds: selectedBrandId,
+    authorIds: selectedAuthorId,
+    publishingIds: selectedPublishingId,
+    productType: searchProvider.productTypeIndex == 0 ? 'all' : searchProvider.productTypeIndex == 1 ? 'physical' : 'digital',
+  );
+}
 
-  if(fromPagination) {
-    productController.getClearanceSearchProduct(query: productController.isSearchActive ? productController.searchText ?? '' : '', categoryIds: selectedCategoryId,
-        brandIds: selectedBrandId, authorIds: selectedAuthorId, publishingIds: selectedPublishingId, offset: offset ?? 1,
-        productType:  searchProvider.productTypeIndex == 0 ? 'all' : searchProvider.productTypeIndex == 1 ? 'physical' : 'digital', offerType: 'clearance_sale', fromPaginantion: fromPagination
-    );
-  } else {
-
-    if(context.mounted) Navigator.pop(context);
-
-    productController.getClearanceSearchProduct(query: productController.isSearchActive ? productController.searchText ?? '' : '',categoryIds: selectedCategoryId,
-        brandIds: selectedBrandId, authorIds: selectedAuthorId, publishingIds: selectedPublishingId, offset: 1,
-        productType:  searchProvider.productTypeIndex == 0 ? 'all' : searchProvider.productTypeIndex == 1 ? 'physical' : 'digital', offerType: 'clearance_sale'
-    ).then((value) {
-      if(value.response?.statusCode == 200){
-        productController.isFilterActive = true;
-      }
-    });
-  }
+Future<dynamic> _requestFilteredProducts(
+    ProductController productController,
+    ({String categoryIds, String brandIds, String authorIds, String publishingIds, String productType}) filter, {
+    required int offset,
+    required bool fromPagination,
+}) {
+  return productController.getClearanceSearchProduct(
+      query: productController.isSearchActive ? productController.searchText ?? '' : '',
+      categoryIds: filter.categoryIds,
+      brandIds: filter.brandIds,
+      authorIds: filter.authorIds,
+      publishingIds: filter.publishingIds,
+      offset: offset,
+      productType: filter.productType,
+      offerType: 'clearance_sale',
+      fromPaginantion: fromPagination);
 }
 
 

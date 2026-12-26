@@ -126,37 +126,9 @@ class _CustomerPasswordRecoveryScreenState
       message = null;
     });
     try {
-      final response = await di.sl<DioClient>().post(
-          widget.changeRequired
-              ? '/api/v1/customer/password-recovery/change'
-              : '/api/v1/customer/password-recovery/request',
-          data: widget.changeRequired
-              ? {
-                  'current_password': current.text,
-                  'password': password.text,
-                  'password_confirmation': confirmation.text
-                }
-              // Same request as the website: name, phone, optional email.
-              : {
-                  'name': name.text.trim(),
-                  'phone': EgyptPhoneHelper.normalizeLocal(identity.text),
-                  if (email.text.trim().isNotEmpty) 'email': email.text.trim(),
-                },
-          options: widget.changeRequired
-              ? null
-              : Options(headers: {'X-Support-Token': supportToken}));
+      final response = await _postRecoverySubmission();
       if (!mounted) return;
-      if (widget.changeRequired) {
-        final auth = context.read<AuthController>();
-        await auth.clearSharedData();
-        auth.setPasswordChangeRequired(false);
-        if (mounted) {
-          RouterHelper.getLoginRoute(action: RouteAction.pushReplacement);
-        }
-      } else {
-        setState(() => message = '${response.data['message']}');
-        await loadConversation();
-      }
+      await _handleSubmissionSuccess(response);
     } catch (_) {
       if (mounted) {
         setState(() => message = widget.changeRequired
@@ -165,6 +137,42 @@ class _CustomerPasswordRecoveryScreenState
       }
     } finally {
       if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<Response<dynamic>> _postRecoverySubmission() {
+    return di.sl<DioClient>().post(
+        widget.changeRequired
+            ? '/api/v1/customer/password-recovery/change'
+            : '/api/v1/customer/password-recovery/request',
+        data: widget.changeRequired
+            ? {
+                'current_password': current.text,
+                'password': password.text,
+                'password_confirmation': confirmation.text
+              }
+            // Same request as the website: name, phone, optional email.
+            : {
+                'name': name.text.trim(),
+                'phone': EgyptPhoneHelper.normalizeLocal(identity.text),
+                if (email.text.trim().isNotEmpty) 'email': email.text.trim(),
+              },
+        options: widget.changeRequired
+            ? null
+            : Options(headers: {'X-Support-Token': supportToken}));
+  }
+
+  Future<void> _handleSubmissionSuccess(Response<dynamic> response) async {
+    if (widget.changeRequired) {
+      final auth = context.read<AuthController>();
+      await auth.clearSharedData();
+      auth.setPasswordChangeRequired(false);
+      if (mounted) {
+        RouterHelper.getLoginRoute(action: RouteAction.pushReplacement);
+      }
+    } else {
+      setState(() => message = '${response.data['message']}');
+      await loadConversation();
     }
   }
 
@@ -182,170 +190,210 @@ class _CustomerPasswordRecoveryScreenState
                   padding: const EdgeInsets.all(24),
                   child: Form(
                       key: form,
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (widget.changeRequired)
-                              const Text(
-                                  'اختر كلمة مرور جديدة قبل متابعة استخدام الحساب. بعد الحفظ سجّل الدخول بالكلمة الجديدة.')
-                            else ...[
-                              // Same page as the website: the medical supplies and laptop picture and one line.
-                              AspectRatio(
-                                aspectRatio: 16 / 10,
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                      color: Theme.of(context).primaryColor.withValues(alpha: .08),
-                                      borderRadius: BorderRadius.circular(24)),
-                                  clipBehavior: Clip.antiAlias,
-                                  child: Stack(children: [
-                                    PositionedDirectional(
-                                        top: 14,
-                                        start: 18,
-                                        child: Icon(Icons.laptop_mac_rounded,
-                                            size: 110,
-                                            color: Theme.of(context).primaryColor.withValues(alpha: .85))),
-                                    PositionedDirectional(
-                                        bottom: 0,
-                                        end: 0,
-                                        width: 280,
-                                        child: Image.asset('assets/images/sigma_medical_supplies.webp',
-                                            fit: BoxFit.contain)),
-                                  ]),
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              Text('تحكّم في مشترياتك بذكاء ونمِّ أعمالك',
-                                  textAlign: TextAlign.center,
-                                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                      color: Theme.of(context).primaryColor, fontWeight: FontWeight.w700)),
-                            ],
-                            const SizedBox(height: 24),
-                            if (!widget.changeRequired) ...[
-                              TextFormField(
-                                  controller: name,
-                                  maxLength: 100,
-                                  decoration: const InputDecoration(labelText: 'الاسم', counterText: ''),
-                                  autofillHints: const [AutofillHints.name],
-                                  validator: (v) => (v ?? '').trim().isEmpty ? 'اكتب اسمك' : null),
-                              const SizedBox(height: 12),
-                              TextFormField(
-                                  controller: identity,
-                                  keyboardType: TextInputType.phone,
-                                  inputFormatters: EgyptPhoneHelper.inputFormatters,
-                                  decoration: const InputDecoration(labelText: 'رقم الموبايل المسجل', hintText: '01xxxxxxxxx'),
-                                  autofillHints: const [AutofillHints.telephoneNumber],
-                                  validator: (v) => EgyptPhoneHelper.isValidLocal(v ?? '')
-                                      ? null
-                                      : 'اكتب رقم موبايل مصري من 11 رقم.'),
-                              const SizedBox(height: 12),
-                              TextFormField(
-                                  controller: email,
-                                  keyboardType: TextInputType.emailAddress,
-                                  decoration: const InputDecoration(labelText: 'البريد الإلكتروني (اختياري)'),
-                                  autofillHints: const [AutofillHints.email]),
-                            ],
-                            if (widget.changeRequired) ...[
-                              TextFormField(
-                                  controller: current,
-                                  obscureText: true,
-                                  decoration: const InputDecoration(
-                                      labelText: 'الكلمة المؤقتة'),
-                                  autofillHints: const [AutofillHints.password],
-                                  validator: (v) => (v ?? '').isEmpty
-                                      ? 'أدخل الكلمة المؤقتة'
-                                      : null),
-                              const SizedBox(height: 16),
-                              TextFormField(
-                                  controller: password,
-                                  obscureText: true,
-                                  decoration: const InputDecoration(
-                                      labelText: 'كلمة المرور الجديدة'),
-                                  autofillHints: const [
-                                    AutofillHints.newPassword
-                                  ],
-                                  validator: (v) => (v ?? '').length < 6
-                                      ? 'استخدم 6 أحرف على الأقل'
-                                      : null),
-                              const SizedBox(height: 16),
-                              TextFormField(
-                                  controller: confirmation,
-                                  obscureText: true,
-                                  decoration: const InputDecoration(
-                                      labelText: 'تأكيد كلمة المرور الجديدة'),
-                                  validator: (v) => v != password.text
-                                      ? 'الكلمتان غير متطابقتين'
-                                      : null)
-                            ],
-                            if (message != null)
-                              Padding(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 16),
-                                  child: Text(message!)),
-                            const SizedBox(height: 24),
-                            FilledButton(
-                                onPressed: busy ||
-                                        (!widget.changeRequired &&
-                                            supportToken == null)
-                                    ? null
-                                    : submit,
-                                child: Text(busy
-                                    ? 'جارٍ الحفظ…'
-                                    : widget.changeRequired
-                                        ? 'حفظ كلمة المرور الجديدة'
-                                        : 'تواصل مع الدعم')),
-                            if (!widget.changeRequired)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 10),
-                                child: OutlinedButton(
-                                    onPressed: () => Navigator.of(context).maybePop(),
-                                    child: const Text('العودة لتسجيل الدخول')),
-                              ),
-                            if (!widget.changeRequired &&
-                                conversationCreated) ...[
-                              const SizedBox(height: 24),
-                              Text('محادثة الدعم الفني',
-                                  style:
-                                      Theme.of(context).textTheme.titleLarge),
-                              for (final item in messages)
-                                Padding(
-                                    padding:
-                                        const EdgeInsets.symmetric(vertical: 8),
-                                    child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                              item['sender'] == 'admin'
-                                                  ? 'الإدارة'
-                                                  : 'أنت',
-                                              style: const TextStyle(
-                                                  fontWeight: FontWeight.bold)),
-                                          Text('${item['body']}')
-                                        ])),
-                              TextField(
-                                  controller: reply,
-                                  maxLines: 3,
-                                  decoration: const InputDecoration(
-                                      labelText: 'رد على الإدارة')),
-                              FilledButton(
-                                  onPressed: busy ? null : sendReply,
-                                  child: const Text('إرسال الرد')),
-                              TextButton(
-                                  onPressed: loadConversation,
-                                  child: const Text('تحديث المحادثة')),
-                            ],
-                            if (widget.changeRequired)
-                              TextButton(
-                                  onPressed: () {
-                                    context
-                                        .read<AuthController>()
-                                        .clearSharedData();
-                                    context
-                                        .read<AuthController>()
-                                        .setPasswordChangeRequired(false);
-                                    RouterHelper.getLoginRoute(
-                                        action: RouteAction.pushReplacement);
-                                  },
-                                  child: const Text('تسجيل الخروج'))
-                          ]))))));
+                      child: _buildChangeRequiredColumn(context))))));
+
+  Column _buildChangeRequiredColumn(BuildContext context) {
+    return Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (widget.changeRequired)
+        const Text(
+            'اختر كلمة مرور جديدة قبل متابعة استخدام الحساب. بعد الحفظ سجّل الدخول بالكلمة الجديدة.')
+      else ...[
+        // Same page as the website: the medical supplies and laptop picture and one line.
+        _buildLaptopMacRoundedAspectRatio(context),
+        const SizedBox(height: 16),
+        Text('تحكّم في مشترياتك بذكاء ونمِّ أعمالك',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                color: Theme.of(context).primaryColor, fontWeight: FontWeight.w700)),
+      ],
+      const SizedBox(height: 24),
+      if (!widget.changeRequired) ..._buildTextFormFieldChildren(),
+      if (widget.changeRequired) ..._buildTextFormFieldChildren2(),
+      if (message != null)
+        Padding(
+            padding:
+                const EdgeInsets.symmetric(vertical: 16),
+            child: Text(message!)),
+      const SizedBox(height: 24),
+      _buildChangeRequiredFilledButton(),
+      if (!widget.changeRequired)
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: OutlinedButton(
+              onPressed: () => Navigator.of(context).maybePop(),
+              child: const Text('العودة لتسجيل الدخول')),
+        ),
+      if (!widget.changeRequired &&
+          conversationCreated) ..._buildBusyChildren(context),
+      if (widget.changeRequired)
+        _buildTextButton(context)
+    ]);
+  }
+
+  List<Widget> _buildTextFormFieldChildren() {
+    return [
+      TextFormField(
+          controller: name,
+          maxLength: 100,
+          decoration: const InputDecoration(labelText: 'الاسم', counterText: ''),
+          autofillHints: const [AutofillHints.name],
+          validator: (v) => (v ?? '').trim().isEmpty ? 'اكتب اسمك' : null),
+      const SizedBox(height: 12),
+      _buildTextFormField2(),
+      const SizedBox(height: 12),
+      TextFormField(
+          controller: email,
+          keyboardType: TextInputType.emailAddress,
+          decoration: const InputDecoration(labelText: 'البريد الإلكتروني (اختياري)'),
+          autofillHints: const [AutofillHints.email]),
+    ];
+  }
+
+  List<Widget> _buildTextFormFieldChildren2() {
+    return [
+      _buildTextFormField3(),
+      const SizedBox(height: 16),
+      _buildTextFormField(),
+      const SizedBox(height: 16),
+      TextFormField(
+          controller: confirmation,
+          obscureText: true,
+          decoration: const InputDecoration(
+              labelText: 'تأكيد كلمة المرور الجديدة'),
+          validator: (v) => v != password.text
+              ? 'الكلمتان غير متطابقتين'
+              : null)
+    ];
+  }
+
+  List<Widget> _buildBusyChildren(BuildContext context) {
+    return [
+      const SizedBox(height: 24),
+      Text('محادثة الدعم الفني',
+          style:
+              Theme.of(context).textTheme.titleLarge),
+      for (final item in messages)
+        Padding(
+            padding:
+                const EdgeInsets.symmetric(vertical: 8),
+            child: Column(
+                crossAxisAlignment:
+                    CrossAxisAlignment.start,
+                children: [
+                  Text(
+                      item['sender'] == 'admin'
+                          ? 'الإدارة'
+                          : 'أنت',
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold)),
+                  Text('${item['body']}')
+                ])),
+      TextField(
+          controller: reply,
+          maxLines: 3,
+          decoration: const InputDecoration(
+              labelText: 'رد على الإدارة')),
+      FilledButton(
+          onPressed: busy ? null : sendReply,
+          child: const Text('إرسال الرد')),
+      TextButton(
+          onPressed: loadConversation,
+          child: const Text('تحديث المحادثة')),
+    ];
+  }
+
+  AspectRatio _buildLaptopMacRoundedAspectRatio(BuildContext context) {
+    return AspectRatio(
+      aspectRatio: 16 / 10,
+      child: Container(
+        decoration: BoxDecoration(
+            color: Theme.of(context).primaryColor.withValues(alpha: .08),
+            borderRadius: BorderRadius.circular(24)),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(children: [
+          PositionedDirectional(
+              top: 14,
+              start: 18,
+              child: Icon(Icons.laptop_mac_rounded,
+                  size: 110,
+                  color: Theme.of(context).primaryColor.withValues(alpha: .85))),
+          PositionedDirectional(
+              bottom: 0,
+              end: 0,
+              width: 280,
+              child: Image.asset('assets/images/sigma_medical_supplies.webp',
+                  fit: BoxFit.contain)),
+        ]),
+      ),
+    );
+  }
+
+  TextFormField _buildTextFormField2() {
+    return TextFormField(
+    controller: identity,
+    keyboardType: TextInputType.phone,
+    inputFormatters: EgyptPhoneHelper.inputFormatters,
+    decoration: const InputDecoration(labelText: 'رقم الموبايل المسجل', hintText: '01xxxxxxxxx'),
+    autofillHints: const [AutofillHints.telephoneNumber],
+    validator: (v) => EgyptPhoneHelper.isValidLocal(v ?? '')
+        ? null
+        : 'اكتب رقم موبايل مصري من 11 رقم.');
+  }
+
+  TextFormField _buildTextFormField3() {
+    return TextFormField(
+    controller: current,
+    obscureText: true,
+    decoration: const InputDecoration(
+        labelText: 'الكلمة المؤقتة'),
+    autofillHints: const [AutofillHints.password],
+    validator: (v) => (v ?? '').isEmpty
+        ? 'أدخل الكلمة المؤقتة'
+        : null);
+  }
+
+  TextFormField _buildTextFormField() {
+    return TextFormField(
+    controller: password,
+    obscureText: true,
+    decoration: const InputDecoration(
+        labelText: 'كلمة المرور الجديدة'),
+    autofillHints: const [
+      AutofillHints.newPassword
+    ],
+    validator: (v) => (v ?? '').length < 6
+        ? 'استخدم 6 أحرف على الأقل'
+        : null);
+  }
+
+  FilledButton _buildChangeRequiredFilledButton() {
+    return FilledButton(
+    onPressed: busy ||
+            (!widget.changeRequired &&
+                supportToken == null)
+        ? null
+        : submit,
+    child: Text(busy
+        ? 'جارٍ الحفظ…'
+        : widget.changeRequired
+            ? 'حفظ كلمة المرور الجديدة'
+            : 'تواصل مع الدعم'));
+  }
+
+  TextButton _buildTextButton(BuildContext context) {
+    return TextButton(
+    onPressed: () {
+      context
+          .read<AuthController>()
+          .clearSharedData();
+      context
+          .read<AuthController>()
+          .setPasswordChangeRequired(false);
+      RouterHelper.getLoginRoute(
+          action: RouteAction.pushReplacement);
+    },
+    child: const Text('تسجيل الخروج'));
+  }
 }

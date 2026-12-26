@@ -48,42 +48,46 @@ class _CancelOrderDialogWidgetState extends State<CancelOrderDialogWidget> {
               const SizedBox(height: Dimensions.homePagePadding),
 
 
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Expanded(child: CustomButton(
-                  textColor: Theme.of(context).textTheme.bodyLarge?.color,
-                  backgroundColor: Theme.of(context).hintColor.withValues(alpha:0.50),
-                  buttonText:  getTranslated('NO', context)!,
-                  onTap: () {
-                    Navigator.pop(context);})),
-                const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                Expanded(child: Consumer<OrderController>(
-                  builder: (context, orderController,_) {
-                    return CustomButton(
-                      buttonText:  getTranslated('YES', context)!,
-                      onTap: () {
-                        if(!orderController.isLoading){
-                          orderController.cancelOrder(context, widget.orderId).then((value) {
-                            if (value.response!.statusCode == 200) {
-                              orderController.getOrderList(1, orderController.selectedType);
-                              if(context.mounted) {
-                                Navigator.pop(context);
-                                Navigator.pop(context);
-                                showCustomSnackBarWidget(getTranslated('order_cancelled_successfully', context)!, context, snackBarType: SnackBarType.success);
-                              }
-                            }
-                          });
-                        }
-                      },
-                    );
-                  }
-                )),
-              ]),
+              _buildYESRow(context),
             ],
           ),
         ),
       ],
       ),
     );
+  }
+
+  Row _buildYESRow(BuildContext context) {
+    return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+      Expanded(child: CustomButton(
+        textColor: Theme.of(context).textTheme.bodyLarge?.color,
+        backgroundColor: Theme.of(context).hintColor.withValues(alpha:0.50),
+        buttonText:  getTranslated('NO', context)!,
+        onTap: () {
+          Navigator.pop(context);})),
+      const SizedBox(width: Dimensions.paddingSizeSmall),
+
+      Expanded(child: Consumer<OrderController>(
+        builder: (context, orderController,_) {
+          return CustomButton(
+            buttonText:  getTranslated('YES', context)!,
+            onTap: () {
+              if(!orderController.isLoading){
+                orderController.cancelOrder(context, widget.orderId).then((value) {
+                  if (value.response!.statusCode == 200) {
+                    orderController.getOrderList(1, orderController.selectedType);
+                    if(context.mounted) {
+                      Navigator.pop(context);
+                      Navigator.pop(context);
+                      showCustomSnackBarWidget(getTranslated('order_cancelled_successfully', context)!, context, snackBarType: SnackBarType.success);
+                    }
+                  }
+                });
+              }
+            },
+          );
+        }
+      )),
+    ]);
   }
 }

@@ -1,3 +1,4 @@
+import 'package:flutter_sixvalley_ecommerce/data/model/image_full_url.dart' show ImageFullUrl;
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -38,23 +39,7 @@ class SupportTicketReplyWidget extends StatelessWidget {
         child: Text(getTranslated(isMe ? 'support_chat_you' : 'support_chat_team', context) ?? '', style: textRegular.copyWith(fontSize: 11, fontWeight: FontWeight.w700, color: theme.hintColor)),
       ),
       if (text.isNotEmpty)
-        ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * .8),
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 10),
-            padding: const EdgeInsets.fromLTRB(14, 9, 14, 8),
-            decoration: BoxDecoration(
-              borderRadius: radius,
-              color: isMe ? theme.primaryColor : theme.cardColor,
-              border: isMe ? null : Border.all(color: theme.dividerColor),
-              boxShadow: const [BoxShadow(color: Color(0x0F172942), blurRadius: 2, offset: Offset(0, 1))],
-            ),
-            child: SelectableText(text,
-              textDirection: rtlText ? TextDirection.rtl : TextDirection.ltr,
-              style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeDefault, height: 1.6,
-                color: isMe ? Colors.white : theme.textTheme.bodyLarge?.color)),
-          ),
-        ),
+        _buildRadiusConstrainedBox(context, radius, theme, text, rtlText),
       Padding(
         padding: const EdgeInsets.fromLTRB(14, 3, 14, 4),
         child: Text(dateTime, textDirection: TextDirection.ltr, style: textRegular.copyWith(fontSize: 11, color: theme.hintColor)),
@@ -67,23 +52,47 @@ class SupportTicketReplyWidget extends StatelessWidget {
 
       images.isNotEmpty?
       Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-        child: Directionality(textDirection:Provider.of<LocalizationController>(context, listen: false).isLtr ? isMe ?
-        TextDirection.rtl : TextDirection.ltr : isMe ? TextDirection.ltr : TextDirection.rtl,
-          child: MediaGridWidget(
-            images: images.map((attachment) {
-              return  Attachment(
-                type: 'image',
-                key: attachment.key,
-                path: attachment.path,
-                size: '',
-              );
-            }).toList(),
-            isMe: isMe
-          ),
-        ),
+        child: _buildMediaGridWidgetDirectionality(context, images),
       ):
       const SizedBox.shrink(),
     ],
+    );
+  }
+
+  ConstrainedBox _buildRadiusConstrainedBox(BuildContext context, BorderRadiusDirectional radius, ThemeData theme, String text, bool rtlText) {
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * .8),
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 10),
+        padding: const EdgeInsets.fromLTRB(14, 9, 14, 8),
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          color: isMe ? theme.primaryColor : theme.cardColor,
+          border: isMe ? null : Border.all(color: theme.dividerColor),
+          boxShadow: const [BoxShadow(color: Color(0x0F172942), blurRadius: 2, offset: Offset(0, 1))],
+        ),
+        child: SelectableText(text,
+          textDirection: rtlText ? TextDirection.rtl : TextDirection.ltr,
+          style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeDefault, height: 1.6,
+            color: isMe ? Colors.white : theme.textTheme.bodyLarge?.color)),
+      ),
+    );
+  }
+
+  Directionality _buildMediaGridWidgetDirectionality(BuildContext context, List<ImageFullUrl> images) {
+    return Directionality(textDirection:Provider.of<LocalizationController>(context, listen: false).isLtr ? isMe ?
+    TextDirection.rtl : TextDirection.ltr : isMe ? TextDirection.ltr : TextDirection.rtl,
+      child: MediaGridWidget(
+        images: images.map((attachment) {
+          return  Attachment(
+            type: 'image',
+            key: attachment.key,
+            path: attachment.path,
+            size: '',
+          );
+        }).toList(),
+        isMe: isMe
+      ),
     );
   }
 

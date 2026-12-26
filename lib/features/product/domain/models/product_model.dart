@@ -11,28 +11,30 @@ class ProductModel {
   double? maxPrice;
   List<Product>? _products;
 
-  ProductModel({int? totalSize, int? limit, int? offset, List<Product>? products, double? minPrice, double? maxPrice}) {
-    totalSize = totalSize;
-    limit = limit;
-    offset = offset;
-    minPrice = minPrice;
-    maxPrice = maxPrice;
-    _products = products;
-  }
+  ProductModel({
+    this.totalSize,
+    this.limit,
+    this.offset,
+    List<Product>? products,
+    this.minPrice,
+    this.maxPrice,
+  }) : _products = products;
 
 
   List<Product>? get products => _products;
 
   ProductModel.fromJson(Map<String, dynamic> json) {
-    totalSize = json['total_size'];
-    limit = int.parse(json['limit'].toString());
-    offset = int.parse(json['offset'].toString());
+    totalSize = json['total_size'] is int
+        ? json['total_size'] as int
+        : int.tryParse('${json['total_size']}');
+    limit = int.tryParse('${json['limit']}');
+    offset = int.tryParse('${json['offset']}');
     if (json['min_price'] != null) {
-      minPrice =  double.parse(json['min_price'].toString());
+      minPrice = double.tryParse(json['min_price'].toString());
     }
 
-    if(json['max_price'] != null) {
-      maxPrice = double.parse(json['max_price'].toString());
+    if (json['max_price'] != null) {
+      maxPrice = double.tryParse(json['max_price'].toString());
     }
     if (json['products'] != null) {
       _products = [];
@@ -151,6 +153,31 @@ class Product {
         List<Reviews>? reviews,
         String? reviewsAvgRating,
       }) {
+    _applyCoreFields(id, addedBy, userId, name, slug, categoryIds, unit, minQty,
+        refundable, digitalProductType, digitalFileReady, reviews);
+    _applyMediaFields(images, imagesFullUrl, thumbnail, thumbnailFullUrl, colors,
+        attributes, choiceOptions, variation);
+    _applyPricingFields(unitPrice, purchasePrice, tax, taxModel, taxType, discount,
+        discountType, currentStock, details, createdAt, updatedAt, rating,
+        shippingCost, isMultiPly, reviewCount);
+    _applyExtendedFields(videoUrl, minimumOrderQty, status, reviews,
+        reviewsAvgRating);
+  }
+
+  void _applyCoreFields(
+    int? id,
+    String? addedBy,
+    int? userId,
+    String? name,
+    String? slug,
+    List<CategoryIds>? categoryIds,
+    String? unit,
+    int? minQty,
+    int? refundable,
+    String? digitalProductType,
+    String? digitalFileReady,
+    List<Reviews>? reviews,
+  ) {
     _id = id;
     _addedBy = addedBy;
     _userId = userId;
@@ -171,6 +198,18 @@ class Product {
     if (reviews != null) {
       _reviews = reviews;
     }
+  }
+
+  void _applyMediaFields(
+    List<String>? images,
+    List<ImageFullUrl>? imagesFullUrl,
+    String? thumbnail,
+    ImageFullUrl? thumbnailFullUrl,
+    List<ProductColors>? colors,
+    List<String>? attributes,
+    List<ChoiceOptions>? choiceOptions,
+    List<Variation>? variation,
+  ) {
     _images = images;
     _imagesFullUrl = imagesFullUrl;
     _thumbnail = thumbnail;
@@ -179,6 +218,25 @@ class Product {
     _attributes = attributes;
     _choiceOptions = choiceOptions;
     _variation = variation;
+  }
+
+  void _applyPricingFields(
+    double? unitPrice,
+    double? purchasePrice,
+    double? tax,
+    String? taxModel,
+    String? taxType,
+    double? discount,
+    String? discountType,
+    int? currentStock,
+    String? details,
+    String? createdAt,
+    String? updatedAt,
+    List<Rating>? rating,
+    double? shippingCost,
+    int? isMultiPly,
+    int? reviewCount,
+  ) {
     _unitPrice = unitPrice;
     _purchasePrice = purchasePrice;
     _tax = tax;
@@ -194,12 +252,21 @@ class Product {
     _shippingCost = shippingCost;
     _isMultiPly = isMultiPly;
     _reviewCount = reviewCount;
+  }
+
+  void _applyExtendedFields(
+    String? videoUrl,
+    int? minimumOrderQty,
+    int? status,
+    List<Reviews>? reviews,
+    String? reviewsAvgRating,
+  ) {
     if (videoUrl != null) {
       _videoUrl = videoUrl;
     }
     _minimumOrderQty = minimumOrderQty;
-    this.wishList;
-    this.brand;
+    wishList;
+    brand;
     digitalVariation;
     digitalFileReadyFullUrl;
     previewFileFullUrl;
@@ -256,6 +323,15 @@ class Product {
   String? get reviewsAvgRating => _reviewsAvgRating;
 
   Product.fromJson(Map<String, dynamic> json) {
+    _readIdentity(json);
+    _readMedia(json);
+    _readOptions(json);
+    _readPricing(json);
+    _readDeliveryAndVideo(json);
+    _readRelatedContent(json);
+  }
+
+  void _readIdentity(Map<String, dynamic> json) {
     _id = json['id'];
     _administrativeReference = json['administrative_reference']?.toString();
     _addedBy = json['added_by'];
@@ -277,7 +353,9 @@ class Product {
     }
     _unit = json['unit'];
     _minQty = json['min_qty'];
+  }
 
+  void _readMedia(Map<String, dynamic> json) {
     if(json['refundable']!=null){
       _refundable = int.parse(json['refundable'].toString());
     }
@@ -316,6 +394,9 @@ class Product {
         });
       }
     }
+  }
+
+  void _readOptions(Map<String, dynamic> json) {
     if(json['attributes'] != null && json['attributes'] != "null") {
       try{
         _attributes = json['attributes'].cast<String>();
@@ -347,15 +428,18 @@ class Product {
         });
       }
     }
+  }
+
+  void _readPricing(Map<String, dynamic> json) {
     if(json['unit_price'] != null){
-      _unitPrice = json['unit_price'].toDouble();
+      _unitPrice = double.tryParse(json['unit_price'].toString());
     }
     if(json['purchase_price']!=null){
-      _purchasePrice = json['purchase_price'].toDouble();
+      _purchasePrice = double.tryParse(json['purchase_price'].toString());
     }
 
     if(json['tax'] != null){
-      _tax = json['tax'].toDouble();
+      _tax = double.tryParse(json['tax'].toString());
     }
 
     if(json['tax_model'] != null){
@@ -366,13 +450,16 @@ class Product {
 
     _taxType = json['tax_type'];
     if(json['discount'] != null ){
-      _discount = json['discount'].toDouble();
+      _discount = double.tryParse(json['discount'].toString());
     }
     _discountType = json['discount_type'];
     _currentStock = json['current_stock']??0;
     _details = json['details'];
     _createdAt = json['created_at'];
     _updatedAt = json['updated_at'];
+  }
+
+  void _readDeliveryAndVideo(Map<String, dynamic> json) {
     if (json['rating'] != null) {
       _rating = [];
       json['rating'].forEach((v) {
@@ -382,13 +469,13 @@ class Product {
 
     }
     if(json['shipping_cost']!=null){
-      _shippingCost = double.parse(json['shipping_cost'].toString());
+      _shippingCost = double.tryParse(json['shipping_cost'].toString());
     }
     if(json['multiply_qty']!=null){
-      _isMultiPly = int.parse(json['multiply_qty'].toString());
+      _isMultiPly = int.tryParse(json['multiply_qty'].toString());
     }
     if(json['reviews_count']!=null){
-      _reviewCount = int.parse(json['reviews_count'].toString());
+      _reviewCount = int.tryParse(json['reviews_count'].toString());
     }
     _videoUrl = json['video_url'];
     if(json['minimum_order_qty'] != null){
@@ -409,6 +496,9 @@ class Product {
       }
 
     }
+  }
+
+  void _readRelatedContent(Map<String, dynamic> json) {
     brand = json['brand'] != null ? Brand.fromJson(json['brand']) : null;
     _thumbnailFullUrl = json['thumbnail_full_url'] != null
         ? ImageFullUrl.fromJson(json['thumbnail_full_url'])
@@ -437,6 +527,12 @@ class Product {
 
   Map<String, dynamic> toJson() {
     final data = <String, dynamic>{};
+    _writeIdentityAndOptions(data);
+    _writePricingAndContent(data);
+    return data;
+  }
+
+  void _writeIdentityAndOptions(Map<String, dynamic> data) {
     data['id'] = _id;
     data['administrative_reference'] = productNumber;
     data['added_by'] = _addedBy;
@@ -462,6 +558,9 @@ class Product {
     data['attributes'] = _attributes;
     if (_choiceOptions != null) data['choice_options'] = _choiceOptions!.map((v) => v.toJson()).toList();
     if (_variation != null) data['variation'] = _variation!.map((v) => v.toJson()).toList();
+  }
+
+  void _writePricingAndContent(Map<String, dynamic> data) {
     data['unit_price'] = _unitPrice;
     data['purchase_price'] = _purchasePrice;
     data['tax'] = _tax;
@@ -487,7 +586,6 @@ class Product {
     data['status'] = _status;
     if (_reviews != null) data['reviews'] = _reviews!.map((v) => v.toJson()).toList();
     data['reviews_avg_rating'] = _reviewsAvgRating;
-    return data;
   }
 
 }

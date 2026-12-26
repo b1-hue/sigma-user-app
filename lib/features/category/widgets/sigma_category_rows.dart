@@ -136,41 +136,45 @@ class _CategoryRowState extends State<_CategoryRow>
             }
           });
         }
-        return Listener(
-          onPointerDown: (_) => _paused = true,
-          onPointerUp: (_) => _paused = false,
-          onPointerCancel: (_) => _paused = false,
-          child: MouseRegion(
-            onEnter: (_) => _paused = true,
-            onExit: (_) => _paused = false,
-            child: SizedBox(
-              height: _rowHeight * _rows + SigmaCare.space8 * (_rows - 1),
-              child: ListView.builder(
-                controller: _scroll,
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                itemExtent: _itemExtent,
-                physics: fits ? const NeverScrollableScrollPhysics() : null,
-                itemCount: widget.columns.length * _copies,
-                itemBuilder: (context, index) {
-                  final column = widget.columns[index % widget.columns.length];
-                  final copy = index >= widget.columns.length;
-                  return ExcludeSemantics(
-                      excluding: copy,
-                      child: Column(children: [
-                        for (var r = 0; r < column.length; r++) ...[
-                          if (r > 0) const SizedBox(height: SigmaCare.space8),
-                          SizedBox(
-                              height: _rowHeight,
-                              child: _CategoryTile(category: column[r])),
-                        ],
-                      ]));
-                },
-              ),
-            ),
-          ),
-        );
+        return _buildColumnsListener(fits);
       });
+
+  Listener _buildColumnsListener(bool fits) {
+    return Listener(
+      onPointerDown: (_) => _paused = true,
+      onPointerUp: (_) => _paused = false,
+      onPointerCancel: (_) => _paused = false,
+      child: MouseRegion(
+        onEnter: (_) => _paused = true,
+        onExit: (_) => _paused = false,
+        child: SizedBox(
+          height: _rowHeight * _rows + SigmaCare.space8 * (_rows - 1),
+          child: ListView.builder(
+            controller: _scroll,
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            itemExtent: _itemExtent,
+            physics: fits ? const NeverScrollableScrollPhysics() : null,
+            itemCount: widget.columns.length * _copies,
+            itemBuilder: (context, index) {
+              final column = widget.columns[index % widget.columns.length];
+              final copy = index >= widget.columns.length;
+              return ExcludeSemantics(
+                  excluding: copy,
+                  child: Column(children: [
+                    for (var r = 0; r < column.length; r++) ...[
+                      if (r > 0) const SizedBox(height: SigmaCare.space8),
+                      SizedBox(
+                          height: _rowHeight,
+                          child: _CategoryTile(category: column[r])),
+                    ],
+                  ]));
+            },
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _CategoryTile extends StatelessWidget {

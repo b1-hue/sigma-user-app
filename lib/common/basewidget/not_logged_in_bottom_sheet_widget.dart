@@ -46,49 +46,53 @@ class NotLoggedInBottomSheetWidget extends StatelessWidget {
             ),
             const SizedBox(width: Dimensions.paddingSizeExtraLarge,),
             Expanded(
-              child: SizedBox(width: 120,child: CustomButton(buttonText: '${getTranslated('login', context)}',
-                  backgroundColor: Theme.of(context).primaryColor,
-                  onTap: () {
-                    if (fromFavoriteButton!) {
-                      Navigator.of(context).pop();
-
-                      showModalBottomSheet(
-                        context: context,
-                        isScrollControlled: true,
-                        backgroundColor: Colors.transparent,
-                        builder: (context) {
-                          return Container(
-                            height: MediaQuery.of(context).size.height * 0.8,
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).primaryColor,
-                              borderRadius: const BorderRadius.vertical(
-                                top: Radius.circular(Dimensions.radiusLarge),
-                              ),
-                            ),
-                            child: ClipRRect(
-                              borderRadius: const BorderRadius.vertical(
-                                top: Radius.circular(Dimensions.radiusLarge),
-                              ),
-                              child: LoginScreen(
-                                showBackButton: false,
-                                fromPage: fromPage,
-                                onLoginSuccess: onLoginSuccess
-                              ),
-                            ),
-                          );
-                        },
-                      );
-
-                    } else {
-                      Navigator.of(context).pop();
-                      RouterHelper.getLoginRoute(action: RouteAction.push, fromPage: fromPage, onLoginSuccess: onLoginSuccess);
-                    }
-                  })),
+              child: SizedBox(width: 120,child: _buildLoginCustomButton(context)),
             )
           ],),
         )
 
       ],),
     );
+  }
+
+  CustomButton _buildLoginCustomButton(BuildContext context) {
+    return CustomButton(buttonText: '${getTranslated('login', context)}',
+    backgroundColor: Theme.of(context).primaryColor,
+    onTap: () {
+      if (fromFavoriteButton!) {
+        Navigator.of(context).pop();
+
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (context) {
+            return Container(
+              height: MediaQuery.of(context).size.height * 0.8,
+              decoration: BoxDecoration(
+                color: Theme.of(context).primaryColor,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(Dimensions.radiusLarge),
+                ),
+              ),
+              child: ClipRRect(
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(Dimensions.radiusLarge),
+                ),
+                child: LoginScreen(
+                  showBackButton: false,
+                  fromPage: fromPage,
+                  onLoginSuccess: onLoginSuccess
+                ),
+              ),
+            );
+          },
+        );
+
+      } else {
+        Navigator.of(context).pop();
+        RouterHelper.getLoginRoute(action: RouteAction.push, fromPage: fromPage, onLoginSuccess: onLoginSuccess);
+      }
+    });
   }
 }

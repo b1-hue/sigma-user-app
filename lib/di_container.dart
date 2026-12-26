@@ -1,3 +1,4 @@
+import 'package:flutter_sixvalley_ecommerce/data/session_token_store.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_sixvalley_ecommerce/data/datasource/remote/dio/dio_client.dart';
@@ -165,6 +166,22 @@ final sl = GetIt.instance;
 Future<void> init() async {
   // Core
   final sharedPreferences = await SharedPreferences.getInstance();
+  await SessionTokenStore.of(sharedPreferences).restore();
+  _registerCustomerCore(sharedPreferences);
+  final authRepository = AuthRepository(dioClient: sl(), sharedPreferences: sl());
+  await authRepository.restoreRememberedLogin();
+  sl.registerSingleton<AuthRepository>(authRepository);
+  _registerCustomerRepositories();
+  _registerCustomerControllers();
+  _registerAccountAndCatalogInterfaces(authRepository);
+  _registerChatShippingAndDealInterfaces();
+  _registerLocationAndOrderInterfaces();
+  _registerReviewAndProductInterfaces();
+  _registerSupportAndWalletInterfaces();
+  _registerCustomerServices();
+}
+
+void _registerCustomerCore(SharedPreferences sharedPreferences) {
   sl.registerLazySingleton(() => sharedPreferences);
   sl.registerLazySingleton(() => Dio());
   sl.registerLazySingleton(() => LoggingInterceptor());
@@ -188,7 +205,9 @@ Future<void> init() async {
   sl.registerLazySingleton(() => ProductRepository(dioClient: sl(), dataSyncRepoInterface: sl()));
   sl.registerLazySingleton(() => BannerRepository(dioClient: sl(), dataSyncRepoInterface: sl()));
   sl.registerLazySingleton(() => OnBoardingRepository(dioClient: sl()));
-  sl.registerLazySingleton(() => AuthRepository(dioClient: sl(), sharedPreferences: sl()));
+}
+
+void _registerCustomerRepositories() {
   sl.registerLazySingleton(() => ProductDetailsRepository(dioClient: sl()));
   sl.registerLazySingleton(() => SearchProductRepository(dioClient: sl(), sharedPreferences: sl()));
   sl.registerLazySingleton(() => OrderRepository(dioClient: sl()));
@@ -209,8 +228,9 @@ Future<void> init() async {
   sl.registerLazySingleton(() => RefundRepository(dioClient: sl()));
   sl.registerLazySingleton(() => ReOrderRepository(dioClient: sl()));
   sl.registerLazySingleton(() => RestockRepository(dioClient: sl()));
+}
 
-
+void _registerCustomerControllers() {
   // Provider
   sl.registerFactory(() => CategoryController(categoryServiceInterface: sl()));
   sl.registerFactory(() => FlashDealController(flashDealServiceInterface: sl()));
@@ -245,14 +265,16 @@ Future<void> init() async {
   sl.registerFactory(() => RefundController(refundServiceInterface: sl()));
   sl.registerFactory(() => ReOrderController(reOrderServiceInterface: sl()));
   sl.registerFactory(() => RestockController(restockServiceInterface: sl()));
+}
 
+void _registerAccountAndCatalogInterfaces(AuthRepository authRepository) {
   //interface
   AddressRepoInterface addressRepoInterface = AddressRepository(dioClient: sl());
   sl.registerLazySingleton(() => addressRepoInterface);
   AddressServiceInterface addressServiceInterface = AddressService(addressRepoInterface: sl());
   sl.registerLazySingleton(() => addressServiceInterface);
 
-  AuthRepoInterface authRepoInterface = AuthRepository(dioClient: sl(), sharedPreferences: sl());
+  AuthRepoInterface authRepoInterface = authRepository;
   sl.registerLazySingleton(() => authRepoInterface);
   AuthServiceInterface authServiceInterface = AuthService(authRepoInterface: sl());
   sl.registerLazySingleton(() => authServiceInterface);
@@ -277,8 +299,9 @@ Future<void> init() async {
   sl.registerLazySingleton(() => categoryRepoInterface);
   CategoryServiceInterface categoryServiceInterface = CategoryService(categoryRepoInterface: sl());
   sl.registerLazySingleton(() => categoryServiceInterface);
+}
 
-
+void _registerChatShippingAndDealInterfaces() {
   ChatRepositoryInterface chatRepositoryInterface = ChatRepository(dioClient: sl());
   sl.registerLazySingleton(() => chatRepositoryInterface);
   ChatServiceInterface chatServiceInterface = ChatService(chatRepositoryInterface: sl());
@@ -313,7 +336,9 @@ Future<void> init() async {
   sl.registerLazySingleton(() => featuredDealRepositoryInterface);
   FeaturedDealServiceInterface featuredDealServiceInterface = FeaturedDealService(featuredDealRepositoryInterface: sl());
   sl.registerLazySingleton(() => featuredDealServiceInterface);
+}
 
+void _registerLocationAndOrderInterfaces() {
   LocationRepositoryInterface locationRepositoryInterface = LocationRepository(dioClient: sl());
   sl.registerLazySingleton(() => locationRepositoryInterface);
   LocationServiceInterface locationServiceInterface = LocationService(locationRepoInterface: sl());
@@ -345,8 +370,9 @@ Future<void> init() async {
   sl.registerLazySingleton(() => refundRepositoryInterface);
   RefundServiceInterface refundServiceInterface = RefundService(refundRepositoryInterface: sl());
   sl.registerLazySingleton(() => refundServiceInterface);
+}
 
-
+void _registerReviewAndProductInterfaces() {
   ReOrderRepositoryInterface reOrderRepositoryInterface = ReOrderRepository(dioClient: sl());
   sl.registerLazySingleton(() => reOrderRepositoryInterface);
   ReOrderServiceInterface reOrderServiceInterface = ReOrderService(reOrderRepositoryInterface: sl());
@@ -378,7 +404,9 @@ Future<void> init() async {
   sl.registerLazySingleton(() => splashRepositoryInterface);
   SplashServiceInterface splashServiceInterface = SplashService(splashRepositoryInterface: sl());
   sl.registerLazySingleton(() => splashServiceInterface);
+}
 
+void _registerSupportAndWalletInterfaces() {
   SupportTicketRepositoryInterface supportTicketRepositoryInterface = SupportTicketRepository(dioClient: sl());
   sl.registerLazySingleton(() => supportTicketRepositoryInterface);
   SupportTicketServiceInterface supportTicketServiceInterface = SupportTicketService(supportTicketRepositoryInterface: sl());
@@ -409,10 +437,9 @@ Future<void> init() async {
   // sl.registerLazySingleton(() => dataSyncRepoInterface);
   // DataSyncServiceInterface dataSyncServiceInterface = DataSyncService(dataSyncRepoInterface: sl());
   // sl.registerLazySingleton(() => dataSyncServiceInterface);
+}
 
-
-
-
+void _registerCustomerServices() {
   //services
   sl.registerLazySingleton(() => AddressService(addressRepoInterface : sl()));
   sl.registerLazySingleton(() => AuthService(authRepoInterface : sl()));

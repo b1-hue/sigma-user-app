@@ -41,39 +41,43 @@ class LogoutCustomBottomSheetWidget extends StatelessWidget {
 
         const SizedBox(height: Dimensions.paddingSizeDefault),
         Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeOverLarge),
-          child: Row(mainAxisAlignment: MainAxisAlignment.center,children: [
-            Expanded(
-              child: SizedBox(width: 120,child: CustomButton(buttonText: '${getTranslated('cancel', context)}',
-              backgroundColor: Theme.of(context).colorScheme.tertiaryContainer.withValues(alpha:.5),
-              textColor: Theme.of(context).textTheme.bodyLarge?.color,
-              onTap: ()=> Navigator.pop(context),))
-            ),
-
-            const SizedBox(width: Dimensions.paddingSizeDefault,),
-            Expanded(child: SizedBox(width: 120,child: CustomButton(buttonText: '${getTranslated('sign_out', context)}',
-              onTap: (){
-              Provider.of<AuthController>(context, listen: false).logOut().then((condition) {
-                if(context.mounted) {
-                  Navigator.pop(context);
-                  Provider.of<CartController>(context,listen: false).resetCartList();
-                  Provider.of<AddressController>(context,listen: false).resetAddressList();
-                  Provider.of<AuthController>(context,listen: false).clearSharedData();
-                  Provider.of<ProfileController>(context,listen: false).clearProfileData();
-                  Provider.of<AuthController>(context, listen: false).getGuestIdUrl();
-                  Provider.of<OrderController>(context, listen: false).resetOrderList();
-                  Provider.of<WishListController>(context, listen: false).emptyWishList();
-                  if(Provider.of<SplashController>(context, listen: false).configModel!.activeTheme == "theme_aster") {
-                    AsterThemeHomeScreen.loadData(false);
-                  } else {
-                    HomePage.loadData(false);
-                  }
-                  RouterHelper.getLoginRoute(action: RouteAction.push, isFromLogout: true, fromPage: '${RouterHelper.dashboardScreen}?page=more');
-                }
-              });
-            })
-            ))
-          ]))
+          child: _buildCancelRow(context))
       ],),
     );
+  }
+
+  Row _buildCancelRow(BuildContext context) {
+    return Row(mainAxisAlignment: MainAxisAlignment.center,children: [
+      Expanded(
+        child: SizedBox(width: 120,child: CustomButton(buttonText: '${getTranslated('cancel', context)}',
+        backgroundColor: Theme.of(context).colorScheme.tertiaryContainer.withValues(alpha:.5),
+        textColor: Theme.of(context).textTheme.bodyLarge?.color,
+        onTap: ()=> Navigator.pop(context),))
+      ),
+
+      const SizedBox(width: Dimensions.paddingSizeDefault,),
+      Expanded(child: SizedBox(width: 120,child: CustomButton(buttonText: '${getTranslated('sign_out', context)}',
+        onTap: (){
+        Provider.of<AuthController>(context, listen: false).logOut().then((condition) {
+          if(context.mounted) {
+            Navigator.pop(context);
+            Provider.of<CartController>(context,listen: false).resetCartList();
+            Provider.of<AddressController>(context,listen: false).resetAddressList();
+            Provider.of<AuthController>(context,listen: false).clearSharedData();
+            Provider.of<ProfileController>(context,listen: false).clearProfileData();
+            Provider.of<AuthController>(context, listen: false).getGuestIdUrl();
+            Provider.of<OrderController>(context, listen: false).resetOrderList();
+            Provider.of<WishListController>(context, listen: false).emptyWishList();
+            if(Provider.of<SplashController>(context, listen: false).configModel!.activeTheme == "theme_aster") {
+              AsterThemeHomeScreen.loadData(false);
+            } else {
+              HomePage.loadData(false);
+            }
+            RouterHelper.getLoginRoute(action: RouteAction.push, isFromLogout: true, fromPage: '${RouterHelper.dashboardScreen}?page=more');
+          }
+        });
+      })
+      ))
+    ]);
   }
 }

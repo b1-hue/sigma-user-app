@@ -42,33 +42,37 @@ class HomeCategoryProductItemWidget extends StatelessWidget {
           if (homeCategoryProduct.products!.isNotEmpty)
             SizedBox(
               height: 292,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(
-                    horizontal: Dimensions.homePagePadding),
-                physics: const BouncingScrollPhysics(),
-                itemCount:
-                    isHomePage && homeCategoryProduct.products!.length > 10
-                        ? 10
-                        : homeCategoryProduct.products!.length,
-                separatorBuilder: (_, __) =>
-                    const SizedBox(width: Dimensions.paddingSizeSmall),
-                itemBuilder: (context, i) => SizedBox(
-                  width: 176,
-                  child: InkWell(
-                    onTap: () => RouterHelper.getProductDetailsRoute(
-                      action: RouteAction.push,
-                      productId: homeCategoryProduct.products![i].id!,
-                      slug: homeCategoryProduct.products![i].slug!,
-                    ),
-                    child: ProductWidget(
-                        productModel: homeCategoryProduct.products![i]),
-                  ),
-                ),
-              ),
+              child: _buildProductsListView(),
             ),
           const SizedBox(height: Dimensions.paddingSizeSmall),
         ],
+      ),
+    );
+  }
+
+  ListView _buildProductsListView() {
+    return ListView.separated(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(
+          horizontal: Dimensions.homePagePadding),
+      physics: const BouncingScrollPhysics(),
+      itemCount:
+          isHomePage && homeCategoryProduct.products!.length > 10
+              ? 10
+              : homeCategoryProduct.products!.length,
+      separatorBuilder: (_, __) =>
+          const SizedBox(width: Dimensions.paddingSizeSmall),
+      itemBuilder: (context, i) => SizedBox(
+        width: 176,
+        child: InkWell(
+          onTap: () => RouterHelper.getProductDetailsRoute(
+            action: RouteAction.push,
+            productId: homeCategoryProduct.products![i].id!,
+            slug: homeCategoryProduct.products![i].slug!,
+          ),
+          child: ProductWidget(
+              productModel: homeCategoryProduct.products![i]),
+        ),
       ),
     );
   }

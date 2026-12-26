@@ -42,6 +42,14 @@ class ProductDetails extends StatefulWidget {
 }
 
 class _ProductDetailsState extends State<ProductDetails> {
+  final scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    scrollController.dispose();
+    super.dispose();
+  }
+
   List<TextSpan> _publishingHouse = [];
   List<TextSpan> _authors = [];
 
@@ -73,332 +81,327 @@ class _ProductDetailsState extends State<ProductDetails> {
 
   @override
   Widget build(BuildContext context) {
-    ScrollController scrollController = ScrollController();
     return PopScope(
       canPop: Navigator.canPop(context),
-      onPopInvokedWithResult: (didPop, result) async {
-        if (widget.isNotification) {
-          RouterHelper.getDashboardRoute(
-              action: RouteAction.pushNamedAndRemoveUntil);
-        } else {
-          return;
-        }
-      },
+      onPopInvokedWithResult: (didPop, result) => _handleIsNotificationPopInvokedWithResult(),
       child: Scaffold(
-        appBar: CustomAppBar(
-          title: getTranslated('product_details', context),
-          onBackPressed: () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            } else {
-              RouterHelper.getDashboardRoute(
-                  action: RouteAction.pushNamedAndRemoveUntil);
-            }
-          },
-        ),
+        appBar: _buildProductDetailsCustomAppBar(context),
         body: SigmaResponsiveContent(
           child: RefreshIndicator(
             onRefresh: () async => _loadData(context),
             child: Consumer<ProductDetailsController>(
-              builder: (context, details, child) {
-                if (details.productDetailsModel?.publishingHouse != null &&
-                    details.productDetailsModel!.publishingHouse!.isNotEmpty) {
-                  _publishingHouse = [];
-                  for (String? houseName
-                      in details.productDetailsModel!.publishingHouse!) {
-                    _publishingHouse.add(TextSpan(
-                        text: '${houseName!} ',
-                        style: titilliumSemiBold.copyWith(
-                            fontSize: Dimensions.fontSizeDefault)));
-                  }
-                }
-
-                if (details.productDetailsModel?.authors != null &&
-                    details.productDetailsModel!.authors!.isNotEmpty) {
-                  _authors = [];
-                  for (String? authorName
-                      in details.productDetailsModel!.authors!) {
-                    _authors.add(TextSpan(
-                        text: '${authorName!} ',
-                        style: titilliumSemiBold.copyWith(
-                            fontSize: Dimensions.fontSizeDefault)));
-                  }
-                }
-
-                return SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  child: !details.isDetails
-                      ? (!details.isDetails &&
-                              details.productDetailsModel?.userId == null)
-                          ? SizedBox(
-                              height: MediaQuery.of(context).size.height - 200,
-                              child: NoInternetOrDataScreenWidget(
-                                  isNoInternet: false,
-                                  icon: Images.noProduct,
-                                  message: 'no_product_found'))
-                          : Column(children: [
-                              if (widget.fromFlashDeals)
-                                Consumer<FlashDealController>(builder:
-                                    (context, flashDealController, child) {
-                                  Duration? eventDuration =
-                                      flashDealController.duration;
-
-                                  int? days, hours, minutes, seconds;
-                                  if (eventDuration != null) {
-                                    days = eventDuration.inDays;
-                                    hours = eventDuration.inHours - days * 24;
-                                    minutes = eventDuration.inMinutes -
-                                        (24 * days * 60) -
-                                        (hours * 60);
-                                    seconds = eventDuration.inSeconds -
-                                        (24 * days * 60 * 60) -
-                                        (hours * 60 * 60) -
-                                        (minutes * 60);
-                                  }
-
-                                  return Padding(
-                                    padding: EdgeInsets.only(
-                                        left: Dimensions.paddingSizeDefault,
-                                        right: Dimensions.paddingSizeDefault,
-                                        top: Dimensions.paddingSizeSmall),
-                                    child: Container(
-                                      padding: EdgeInsets.all(
-                                          Dimensions.paddingSizeSmall),
-                                      decoration: BoxDecoration(
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .tertiary
-                                              .withValues(alpha: 0.25),
-                                          borderRadius: BorderRadius.circular(
-                                              Dimensions.radiusSmall)),
-                                      child: Row(
-                                        children: [
-                                          Flexible(
-                                            child: Container(
-                                              decoration: BoxDecoration(
-                                                borderRadius:
-                                                    BorderRadius.circular(
-                                                        Dimensions.radiusSmall),
-                                                color:
-                                                    Theme.of(context).cardColor,
-                                              ),
-                                              padding: EdgeInsets.all(
-                                                  Dimensions.paddingSizeSmall),
-                                              child: Text(
-                                                getTranslated(
-                                                        'this_product_is_now_on_a_flash_deal',
-                                                        context) ??
-                                                    '',
-                                                style: textRegular.copyWith(
-                                                    fontSize: Dimensions
-                                                        .fontSizeSmall,
-                                                    color: Theme.of(context)
-                                                        .textTheme
-                                                        .bodyLarge
-                                                        ?.color),
-                                              ),
-                                            ),
-                                          ),
-                                          Row(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.center,
-                                              children: [
-                                                eventDuration == null
-                                                    ? const Expanded(
-                                                        child:
-                                                            SizedBox.shrink())
-                                                    : Padding(
-                                                        padding:
-                                                            const EdgeInsets
-                                                                .symmetric(
-                                                                vertical: 0),
-                                                        child: Row(
-                                                            crossAxisAlignment:
-                                                                CrossAxisAlignment
-                                                                    .start,
-                                                            children: [
-                                                              const SizedBox(
-                                                                  width: 5),
-                                                              TimerBox(
-                                                                  time: days,
-                                                                  day: getTranslated(
-                                                                      'day',
-                                                                      context),
-                                                                  isDetailsPage:
-                                                                      true),
-                                                              TimerBox(
-                                                                  time: hours,
-                                                                  day: getTranslated(
-                                                                      'hour',
-                                                                      context),
-                                                                  isDetailsPage:
-                                                                      true),
-                                                              TimerBox(
-                                                                  time: minutes,
-                                                                  day: getTranslated(
-                                                                      'min',
-                                                                      context),
-                                                                  isDetailsPage:
-                                                                      true),
-                                                              TimerBox(
-                                                                  time: seconds,
-                                                                  day: getTranslated(
-                                                                      'sec',
-                                                                      context),
-                                                                  isDetailsPage:
-                                                                      true),
-                                                            ]),
-                                                      ),
-                                              ])
-                                        ],
-                                      ),
-                                    ),
-                                  );
-                                }),
-                              ProductImageWidget(
-                                  key: ValueKey(details.productDetailsModel?.id),
-                                  productModel: details.productDetailsModel,
-                                  fromFlashDeals: widget.fromFlashDeals),
-                              Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    ProductTitleWidget(
-                                        productModel:
-                                            details.productDetailsModel),
-                                    if (details.productDetailsModel case final product?)
-                                      CustomerProductActions(product: product),
-                                    (details.productDetailsModel?.productType ==
-                                                'digital' &&
-                                            (_publishingHouse.isNotEmpty ||
-                                                _authors.isNotEmpty))
-                                        ? Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal:
-                                                    Dimensions.homePagePadding),
-                                            child: RichText(
-                                                text: TextSpan(
-                                              text: '',
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .titleMedium!
-                                                  .copyWith(
-                                                    fontWeight: FontWeight.w400,
-                                                    fontSize: Dimensions
-                                                        .fontSizeDefault,
-                                                    color: Theme.of(context)
-                                                        .textTheme
-                                                        .bodyLarge
-                                                        ?.color,
-                                                  ),
-                                              children: [
-                                                if (details.productDetailsModel
-                                                            ?.publishingHouse !=
-                                                        null &&
-                                                    details
-                                                        .productDetailsModel!
-                                                        .publishingHouse!
-                                                        .isNotEmpty)
-                                                  TextSpan(
-                                                      text:
-                                                          "${getTranslated('publishing_housec', context)}",
-                                                      style: titilliumRegular
-                                                          .copyWith(
-                                                        fontSize: Dimensions
-                                                            .fontSizeDefault,
-                                                        color: Theme.of(context)
-                                                            .hintColor,
-                                                      )),
-                                                ..._publishingHouse,
-                                                if (details.productDetailsModel
-                                                            ?.publishingHouse !=
-                                                        null &&
-                                                    details
-                                                        .productDetailsModel!
-                                                        .publishingHouse!
-                                                        .isNotEmpty)
-                                                  WidgetSpan(
-                                                    child: Container(
-                                                      margin: const EdgeInsets
-                                                          .symmetric(
-                                                          horizontal: 8.0),
-                                                      height: 15.0,
-                                                      width: 1.0,
-                                                      color: Theme.of(context)
-                                                          .primaryColor
-                                                          .withValues(
-                                                              alpha: 0.50),
-                                                    ),
-                                                  ),
-                                                if (details.productDetailsModel
-                                                            ?.authors !=
-                                                        null &&
-                                                    details.productDetailsModel!
-                                                        .authors!.isNotEmpty)
-                                                  TextSpan(
-                                                      text:
-                                                          "${getTranslated('author', context)}",
-                                                      style: titilliumRegular
-                                                          .copyWith(
-                                                              fontSize: Dimensions
-                                                                  .fontSizeDefault,
-                                                              color: Theme.of(
-                                                                      context)
-                                                                  .hintColor)),
-                                                ..._authors,
-                                              ],
-                                            )),
-                                          )
-                                        : const SizedBox(),
-                                    Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          if ((details.productDetailsModel?.details?.isNotEmpty ?? false) ||
-                                              details.productDetailsModel?.productionDate != null ||
-                                              details.productDetailsModel?.expiryDate != null)
-                                            ProductSpecificationWidget(
-                                              productSpecification: ProductHelper.removeIframe(
-                                                  details.productDetailsModel!.details ?? ''),
-                                              productionDate: details.productDetailsModel?.productionDate,
-                                              expiryDate: details.productDetailsModel?.expiryDate,
-                                            ),
-                                          (details.productDetailsModel
-                                                          ?.videoUrl !=
-                                                      null &&
-                                                  details.isValidYouTubeUrl(
-                                                      details
-                                                          .productDetailsModel!
-                                                          .videoUrl!))
-                                              ? Padding(
-                                                  padding: EdgeInsets.symmetric(
-                                                      horizontal: Dimensions
-                                                          .paddingSizeDefault),
-                                                  child: YoutubeVideoWidget(
-                                                      url: details
-                                                          .productDetailsModel!
-                                                          .videoUrl))
-                                              : const SizedBox(),
-                                          _ProductDetailsProductListWidget(
-                                              scrollController:
-                                                  scrollController),
-                                        ]),
-                                  ]),
-                            ])
-                      : const ProductDetailsShimmer(),
-                );
-              },
+              builder: (context, details, child) =>
+                  _buildDetailsBody(context, details, scrollController),
             ),
           ),
         ),
-        bottomNavigationBar: Consumer<ProductDetailsController>(
-            builder: (context, details, child) {
-          return !details.isDetails &&
-                  details.productDetailsModel?.userId != null
-              ? BottomCartWidget(product: details.productDetailsModel)
-              : const SizedBox();
-        }),
+        bottomNavigationBar: _buildBottomCartWidgetConsumer(),
       ),
     );
+  }
+
+  Widget _buildDetailsBody(BuildContext context, ProductDetailsController details, ScrollController scrollController) {
+    _updatePublishingHouse(details);
+    _updateAuthors(details);
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      child: _buildDetailsScrollContent(context, details, scrollController),
+    );
+  }
+
+  void _updatePublishingHouse(ProductDetailsController details) {
+    if (details.productDetailsModel?.publishingHouse != null &&
+        details.productDetailsModel!.publishingHouse!.isNotEmpty) {
+      _publishingHouse = [];
+      for (String? houseName in details.productDetailsModel!.publishingHouse!) {
+        _publishingHouse.add(TextSpan(
+            text: '${houseName!} ',
+            style: titilliumSemiBold.copyWith(
+                fontSize: Dimensions.fontSizeDefault)));
+      }
+    }
+  }
+
+  void _updateAuthors(ProductDetailsController details) {
+    if (details.productDetailsModel?.authors != null &&
+        details.productDetailsModel!.authors!.isNotEmpty) {
+      _authors = [];
+      for (String? authorName in details.productDetailsModel!.authors!) {
+        _authors.add(TextSpan(
+            text: '${authorName!} ',
+            style: titilliumSemiBold.copyWith(
+                fontSize: Dimensions.fontSizeDefault)));
+      }
+    }
+  }
+
+  Widget _buildDetailsScrollContent(BuildContext context, ProductDetailsController details, ScrollController scrollController) {
+    if (details.isDetails) return const ProductDetailsShimmer();
+    if (!details.isDetails && details.productDetailsModel?.userId == null) {
+      return _buildNoProductSizedBox(context);
+    }
+    return Column(children: [
+      if (widget.fromFlashDeals)
+        Consumer<FlashDealController>(builder: (context, flashDealController, child) {
+          return _buildFlashDealBanner(context, flashDealController);
+        }),
+      ProductImageWidget(
+          key: ValueKey(details.productDetailsModel?.id),
+          productModel: details.productDetailsModel,
+          fromFlashDeals: widget.fromFlashDeals),
+      _buildProductInfoColumn(context, details, scrollController),
+    ]);
+  }
+
+  Column _buildProductInfoColumn(BuildContext context, ProductDetailsController details, ScrollController scrollController) {
+    return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ProductTitleWidget(productModel: details.productDetailsModel),
+          if (details.productDetailsModel case final product?)
+            CustomerProductActions(product: product),
+          _buildPublishingHouseSection(context, details),
+          _buildRemoveIframeColumn(details, scrollController),
+        ]);
+  }
+
+  Widget _buildPublishingHouseSection(BuildContext context, ProductDetailsController details) {
+    if (details.productDetailsModel?.productType == 'digital' &&
+        (_publishingHouse.isNotEmpty || _authors.isNotEmpty)) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(
+            horizontal: Dimensions.homePagePadding),
+        child: RichText(
+            text: TextSpan(
+          text: '',
+          style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                fontWeight: FontWeight.w400,
+                fontSize: Dimensions.fontSizeDefault,
+                color: Theme.of(context).textTheme.bodyLarge?.color,
+              ),
+          children: _buildDigitalMetaSpans(context, details),
+        )),
+      );
+    }
+    return const SizedBox();
+  }
+
+  List<InlineSpan> _buildDigitalMetaSpans(BuildContext context, ProductDetailsController details) {
+    return [
+      if (details.productDetailsModel?.publishingHouse != null &&
+          details.productDetailsModel!.publishingHouse!.isNotEmpty)
+        TextSpan(
+            text: "${getTranslated('publishing_housec', context)}",
+            style: titilliumRegular.copyWith(
+              fontSize: Dimensions.fontSizeDefault,
+              color: Theme.of(context).hintColor,
+            )),
+      ..._publishingHouse,
+      if (details.productDetailsModel?.publishingHouse != null &&
+          details.productDetailsModel!.publishingHouse!.isNotEmpty)
+        WidgetSpan(
+          child: _buildContainer(context),
+        ),
+      if (details.productDetailsModel?.authors != null &&
+          details.productDetailsModel!.authors!.isNotEmpty)
+        TextSpan(
+            text: "${getTranslated('author', context)}",
+            style: titilliumRegular.copyWith(
+                fontSize: Dimensions.fontSizeDefault,
+                color: Theme.of(context).hintColor)),
+      ..._authors,
+    ];
+  }
+
+  Widget _buildFlashDealBanner(BuildContext context, FlashDealController flashDealController) {
+    Duration? eventDuration = flashDealController.duration;
+    final parts = _flashDealTimeParts(eventDuration);
+    return Padding(
+      padding: EdgeInsets.only(
+          left: Dimensions.paddingSizeDefault,
+          right: Dimensions.paddingSizeDefault,
+          top: Dimensions.paddingSizeSmall),
+      child: Container(
+        padding: EdgeInsets.all(Dimensions.paddingSizeSmall),
+        decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.tertiary.withValues(alpha: 0.25),
+            borderRadius: BorderRadius.circular(Dimensions.radiusSmall)),
+        child: Row(
+          children: [
+            _buildThisProductIsNowOnAFlashDealFlexible(context),
+            _buildFlashDealTimerRow(context, eventDuration, parts),
+          ],
+        ),
+      ),
+    );
+  }
+
+  ({int? days, int? hours, int? minutes, int? seconds}) _flashDealTimeParts(Duration? eventDuration) {
+    int? days, hours, minutes, seconds;
+    if (eventDuration != null) {
+      days = eventDuration.inDays;
+      hours = eventDuration.inHours - days * 24;
+      minutes = eventDuration.inMinutes - (24 * days * 60) - (hours * 60);
+      seconds = eventDuration.inSeconds -
+          (24 * days * 60 * 60) -
+          (hours * 60 * 60) -
+          (minutes * 60);
+    }
+    return (days: days, hours: hours, minutes: minutes, seconds: seconds);
+  }
+
+  Widget _buildFlashDealTimerRow(BuildContext context, Duration? eventDuration, ({int? days, int? hours, int? minutes, int? seconds}) parts) {
+    return Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          eventDuration == null
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 0),
+                  child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(width: 5),
+                        TimerBox(
+                            time: parts.days,
+                            day: getTranslated('day', context),
+                            isDetailsPage: true),
+                        TimerBox(
+                            time: parts.hours,
+                            day: getTranslated('hour', context),
+                            isDetailsPage: true),
+                        TimerBox(
+                            time: parts.minutes,
+                            day: getTranslated('min', context),
+                            isDetailsPage: true),
+                        TimerBox(
+                            time: parts.seconds,
+                            day: getTranslated('sec', context),
+                            isDetailsPage: true),
+                      ]),
+                ),
+        ]);
+  }
+
+  Future<void> _handleIsNotificationPopInvokedWithResult() async {
+    if (widget.isNotification) {
+      RouterHelper.getDashboardRoute(
+          action: RouteAction.pushNamedAndRemoveUntil);
+    } else {
+      return;
+    }
+  }
+
+  SizedBox _buildNoProductSizedBox(BuildContext context) {
+    return SizedBox(
+    height: MediaQuery.of(context).size.height - 200,
+    child: NoInternetOrDataScreenWidget(
+        isNoInternet: false,
+        icon: Images.noProduct,
+        message: 'no_product_found'));
+  }
+
+  Consumer<ProductDetailsController> _buildBottomCartWidgetConsumer() {
+    return Consumer<ProductDetailsController>(
+        builder: (context, details, child) {
+      return !details.isDetails &&
+              details.productDetailsModel?.userId != null
+          ? BottomCartWidget(product: details.productDetailsModel)
+          : const SizedBox();
+    });
+  }
+
+  CustomAppBar _buildProductDetailsCustomAppBar(BuildContext context) {
+    return CustomAppBar(
+      title: getTranslated('product_details', context),
+      onBackPressed: () {
+        if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        } else {
+          RouterHelper.getDashboardRoute(
+              action: RouteAction.pushNamedAndRemoveUntil);
+        }
+      },
+    );
+  }
+
+  Flexible _buildThisProductIsNowOnAFlashDealFlexible(BuildContext context) {
+    return Flexible(
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius:
+              BorderRadius.circular(
+                  Dimensions.radiusSmall),
+          color:
+              Theme.of(context).cardColor,
+        ),
+        padding: EdgeInsets.all(
+            Dimensions.paddingSizeSmall),
+        child: Text(
+          getTranslated(
+                  'this_product_is_now_on_a_flash_deal',
+                  context) ??
+              '',
+          style: textRegular.copyWith(
+              fontSize: Dimensions
+                  .fontSizeSmall,
+              color: Theme.of(context)
+                  .textTheme
+                  .bodyLarge
+                  ?.color),
+        ),
+      ),
+    );
+  }
+
+  Container _buildContainer(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets
+          .symmetric(
+          horizontal: 8.0),
+      height: 15.0,
+      width: 1.0,
+      color: Theme.of(context)
+          .primaryColor
+          .withValues(
+              alpha: 0.50),
+    );
+  }
+
+  Column _buildRemoveIframeColumn(ProductDetailsController details, ScrollController scrollController) {
+    return Column(
+    crossAxisAlignment:
+        CrossAxisAlignment.start,
+    children: [
+      if ((details.productDetailsModel?.details?.isNotEmpty ?? false) ||
+          details.productDetailsModel?.productionDate != null ||
+          details.productDetailsModel?.expiryDate != null)
+        ProductSpecificationWidget(
+          productSpecification: ProductHelper.removeIframe(
+              details.productDetailsModel!.details ?? ''),
+          productionDate: details.productDetailsModel?.productionDate,
+          expiryDate: details.productDetailsModel?.expiryDate,
+        ),
+      (details.productDetailsModel
+                      ?.videoUrl !=
+                  null &&
+              details.isValidYouTubeUrl(
+                  details
+                      .productDetailsModel!
+                      .videoUrl!))
+          ? Padding(
+              padding: EdgeInsets.symmetric(
+                  horizontal: Dimensions
+                      .paddingSizeDefault),
+              child: YoutubeVideoWidget(
+                  url: details
+                      .productDetailsModel!
+                      .videoUrl))
+          : const SizedBox(),
+      _ProductDetailsProductListWidget(
+          scrollController:
+              scrollController),
+    ]);
   }
 }
 

@@ -4,6 +4,32 @@ import 'package:flutter/material.dart';
 
 import 'card_swiper.dart';
 
+void _logIfTooManyItems(int itemCount) {
+  if (itemCount > 20) {
+    log(
+      'The itemCount is too big, we suggest use FractionPaginationBuilder '
+      'instead of DotSwiperPaginationBuilder in this situation',
+    );
+  }
+}
+
+Widget _wrapPaginationItems(
+    List<Widget> list, Axis scrollDirection, Key? key) {
+  if (scrollDirection == Axis.vertical) {
+    return Column(
+      key: key,
+      mainAxisSize: MainAxisSize.min,
+      children: list,
+    );
+  } else {
+    return Row(
+      key: key,
+      mainAxisSize: MainAxisSize.min,
+      children: list,
+    );
+  }
+}
+
 class FractionPaginationBuilder extends SwiperPlugin {
   const FractionPaginationBuilder({
     this.color,
@@ -34,24 +60,7 @@ class FractionPaginationBuilder extends SwiperPlugin {
     final color = this.color ?? themeData.scaffoldBackgroundColor;
 
     if (Axis.vertical == config!.scrollDirection) {
-      return Column(
-        key: key,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Text(
-            '${config.activeIndex + 1}',
-            style: TextStyle(color: activeColor, fontSize: activeFontSize),
-          ),
-          Text(
-            '/',
-            style: TextStyle(color: color, fontSize: fontSize),
-          ),
-          Text(
-            '${config.itemCount}',
-            style: TextStyle(color: color, fontSize: fontSize),
-          )
-        ],
-      );
+      return _buildConfigColumn(config, activeColor, color);
     } else {
       return Row(
         key: key,
@@ -68,6 +77,27 @@ class FractionPaginationBuilder extends SwiperPlugin {
         ],
       );
     }
+  }
+
+  Column _buildConfigColumn(SwiperPluginConfig config, Color activeColor, Color color) {
+    return Column(
+      key: key,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Text(
+          '${config.activeIndex + 1}',
+          style: TextStyle(color: activeColor, fontSize: activeFontSize),
+        ),
+        Text(
+          '/',
+          style: TextStyle(color: color, fontSize: fontSize),
+        ),
+        Text(
+          '${config.itemCount}',
+          style: TextStyle(color: color, fontSize: fontSize),
+        )
+      ],
+    );
   }
 }
 
@@ -103,18 +133,17 @@ class RectSwiperPaginationBuilder extends SwiperPlugin {
     final themeData = Theme.of(context);
     final activeColor = this.activeColor ?? themeData.primaryColor;
     final color = this.color ?? themeData.scaffoldBackgroundColor;
+    _logIfTooManyItems(config.itemCount);
 
+    final list = _buildRectItems(config, activeColor, color);
+    return _wrapPaginationItems(list, config.scrollDirection, key);
+  }
+
+  List<Widget> _buildRectItems(
+      SwiperPluginConfig config, Color activeColor, Color color) {
     final list = <Widget>[];
-
     final itemCount = config.itemCount;
     final activeIndex = config.activeIndex;
-    if (itemCount > 20) {
-      log(
-        'The itemCount is too big, we suggest use FractionPaginationBuilder '
-        'instead of DotSwiperPaginationBuilder in this situation',
-      );
-    }
-
     for (var i = 0; i < itemCount; ++i) {
       final active = i == activeIndex;
       final size = active ? activeSize : this.size;
@@ -128,20 +157,7 @@ class RectSwiperPaginationBuilder extends SwiperPlugin {
         ),
       ));
     }
-
-    if (config.scrollDirection == Axis.vertical) {
-      return Column(
-        key: key,
-        mainAxisSize: MainAxisSize.min,
-        children: list,
-      );
-    } else {
-      return Row(
-        key: key,
-        mainAxisSize: MainAxisSize.min,
-        children: list,
-      );
-    }
+    return list;
   }
 }
 
@@ -174,12 +190,7 @@ class DotSwiperPaginationBuilder extends SwiperPlugin {
 
   @override
   Widget build(BuildContext context, SwiperPluginConfig config) {
-    if (config.itemCount > 20) {
-      log(
-        'The itemCount is too big, we suggest use FractionPaginationBuilder '
-        'instead of DotSwiperPaginationBuilder in this situation',
-      );
-    }
+    _logIfTooManyItems(config.itemCount);
     var activeColor = this.activeColor;
     var color = this.color;
 
@@ -202,6 +213,12 @@ class DotSwiperPaginationBuilder extends SwiperPlugin {
       );
     }
 
+    final list = _buildDotItems(config, activeColor, color);
+    return _wrapPaginationItems(list, config.scrollDirection, key);
+  }
+
+  List<Widget> _buildDotItems(
+      SwiperPluginConfig config, Color activeColor, Color color) {
     final list = <Widget>[];
 
     final itemCount = config.itemCount;
@@ -221,20 +238,7 @@ class DotSwiperPaginationBuilder extends SwiperPlugin {
         ),
       ));
     }
-
-    if (config.scrollDirection == Axis.vertical) {
-      return Column(
-        key: key,
-        mainAxisSize: MainAxisSize.min,
-        children: list,
-      );
-    } else {
-      return Row(
-        key: key,
-        mainAxisSize: MainAxisSize.min,
-        children: list,
-      );
-    }
+    return list;
   }
 }
 

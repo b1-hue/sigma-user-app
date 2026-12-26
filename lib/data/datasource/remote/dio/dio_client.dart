@@ -1,3 +1,4 @@
+import 'package:flutter_sixvalley_ecommerce/data/session_token_store.dart';
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter_sixvalley_ecommerce/data/datasource/remote/dio/logging_interceptor.dart';
@@ -9,6 +10,11 @@ import 'package:path/path.dart' as path;
 class DioClient {
   /// Called when the server answers that the signed-in account is suspended.
   static void Function()? onAccountSuspended;
+
+  static bool _hasToken(String? value) {
+    final trimmed = value?.trim();
+    return trimmed != null && trimmed.isNotEmpty && trimmed != 'null';
+  }
 
   final String baseUrl;
   final LoggingInterceptor loggingInterceptor;
@@ -23,7 +29,7 @@ class DioClient {
         required this.loggingInterceptor,
         required this.sharedPreferences,
       }) {
-    token = sharedPreferences.getString(AppConstants.userLoginToken);
+    token = SessionTokenStore.of(sharedPreferences).current;
     countryCode = sharedPreferences.getString(AppConstants.countryCode) ?? AppConstants.languages[0].countryCode;
     dio = dioC ?? Dio();
     dio
@@ -33,24 +39,63 @@ class DioClient {
       ..httpClientAdapter
       ..options.headers = {
         'Content-Type': 'application/json; charset=UTF-8',
-        'Authorization': 'Bearer $token',
+        if (_hasToken(token)) 'Authorization': 'Bearer $token',
         'Accept': 'application/json',
         AppConstants.langKey : countryCode == 'US'? 'en': countryCode!.toLowerCase(),
 
       };
     dio!.interceptors.add(loggingInterceptor);
-    dio!.interceptors.add(InterceptorsWrapper(onError: (error, handler) {
-      final body = error.response?.data;
-      final currentToken = sharedPreferences.getString(AppConstants.userLoginToken);
-      if (currentToken != null &&
-          error.requestOptions.headers['Authorization'] == 'Bearer $currentToken' &&
-          error.response?.statusCode == 403 &&
-          body is Map &&
-          body['account_suspended'] == true) {
-        onAccountSuspended?.call();
-      }
-      handler.next(error);
-    }));
+    dio!.interceptors.add(InterceptorsWrapper(
+      onRequest: _prepareRequest,
+      onError: _handleError,
+    ));
+  }
+
+  void _prepareRequest(RequestOptions request, RequestInterceptorHandler handler) {
+    final uri = request.uri;
+    final api = Uri.parse(baseUrl);
+    final endpoint = uri.path.replaceFirst(RegExp(r'/$'), '');
+    final sameOrigin =
+        uri.scheme == api.scheme && uri.host == api.host && uri.port == api.port;
+    if (!sameOrigin) {
+      request.headers.removeWhere((key, _) => const {
+        'authorization', 'x-guest-token', 'x-support-token'
+      }.contains(key.toLowerCase()));
+    }
+    final merge = endpoint == AppConstants.mergeGuestCart;
+    final guestEndpoint = endpoint == '/api/v1/cart' ||
+        endpoint.startsWith('/api/v1/cart/') ||
+        endpoint == '/api/v1/customer/address' ||
+        endpoint.startsWith('/api/v1/customer/address/') ||
+        endpoint.startsWith('/api/v1/shipping-method/') ||
+        endpoint == '/api/v1/auth/checkout-register' ||
+        endpoint == '/api/v1/digital-payment' ||
+        endpoint == '/api/v1/customer/order/place' ||
+        endpoint == '/api/v1/customer/order/place-by-offline-payment';
+    final customerToken =
+        SessionTokenStore.of(sharedPreferences).current?.trim();
+    final signedIn = _hasToken(customerToken);
+    final guestToken = sharedPreferences.getString(AppConstants.guestOrderToken);
+    if (sameOrigin && guestEndpoint && (merge || !signedIn) &&
+        guestToken != null && guestToken.length == 64) {
+      // Native HTTP clients can forward custom headers when following redirects.
+      request.followRedirects = false;
+      request.headers['X-Guest-Token'] = guestToken;
+    }
+    handler.next(request);
+  }
+
+  void _handleError(DioException error, ErrorInterceptorHandler handler) {
+    final body = error.response?.data;
+    final currentToken = SessionTokenStore.of(sharedPreferences).current;
+    if (currentToken != null &&
+        error.requestOptions.headers['Authorization'] == 'Bearer $currentToken' &&
+        error.response?.statusCode == 403 &&
+        body is Map &&
+        body['account_suspended'] == true) {
+      onAccountSuspended?.call();
+    }
+    handler.next(error);
   }
 
   void updateHeader(String? token, String? countryCode) {
@@ -61,7 +106,7 @@ class DioClient {
     dio!.options.headers = {
       'Content-Type': 'application/json; charset=UTF-8',
       'Accept': 'application/json',
-      'Authorization': 'Bearer $token',
+      if (_hasToken(token)) 'Authorization': 'Bearer $token',
       AppConstants.langKey: countryCode == 'US'? 'en':countryCode.toLowerCase(),
     };
   }

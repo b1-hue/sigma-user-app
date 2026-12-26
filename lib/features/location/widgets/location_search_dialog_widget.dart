@@ -1,3 +1,4 @@
+import 'package:flutter_sixvalley_ecommerce/features/location/domain/models/prediction_model.dart' show Suggestions;
 import 'package:flutter/material.dart';
 import 'package:flutter_sixvalley_ecommerce/features/location/controllers/location_controller.dart';
 import 'package:flutter_sixvalley_ecommerce/features/location/domain/models/prediction_model.dart' as prediction_model;
@@ -17,61 +18,69 @@ class LocationSearchDialogWidget extends StatelessWidget {
     return Container(margin: const EdgeInsets.only(top: 80),
       alignment: Alignment.topCenter,
       child: Material(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        child: SizedBox(width: 1170, child: TypeAheadField(
-
-          builder : (context, controller, focusNode) {
-            return TextField(
-              controller: controller,
-              textInputAction: TextInputAction.search,
-              focusNode: focusNode,
-              autofocus: true,
-              textCapitalization: TextCapitalization.words,
-              keyboardType: TextInputType.streetAddress,
-              decoration: InputDecoration(
-                hintText: getTranslated('search_location', context),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(style: BorderStyle.none, width: 0)),
-                hintStyle: Theme.of(context).textTheme.displayMedium!.copyWith(
-                    fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).disabledColor),
-                filled: true, fillColor: Theme.of(context).cardColor),
-              style: Theme.of(context).textTheme.displayMedium!.copyWith(
-                color: Theme.of(context).textTheme.bodyLarge!.color, fontSize: Dimensions.fontSizeLarge)
-            );
-          },
-
-          suggestionsCallback: (pattern) async {
-            if (pattern.isEmpty) {
-              return <prediction_model.Suggestions>[];
-            }
-            return await Provider.of<LocationController>(context, listen: false).searchLocation(context, pattern);
-          },
-
-          itemBuilder: (context, prediction_model.Suggestions suggestion) {
-            return Padding(padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-              child: Row(children: [
-                const Icon(Icons.location_on),
-                Expanded(child: Text(suggestion.placePrediction?.text?.text ?? '' , maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.displayMedium!.copyWith(
-                  color: Theme.of(context).textTheme.bodyLarge!.color, fontSize: Dimensions.fontSizeLarge))),
-              ]),
-            );
-          },
-
-          hideOnEmpty: true,
-
-
-          errorBuilder : (_,value) {
-            return const SizedBox();
-          },
-
-          onSelected: (prediction_model.Suggestions suggestion) {
-            Provider.of<LocationController>(context, listen: false).setLocation(suggestion.placePrediction?.placeId,
-                suggestion.placePrediction?.text?.text, mapController);
-            Navigator.pop(context);
-          },
-        )),
+        child: SizedBox(width: 1170, child: _buildLocationOnTypeAheadField(context)),
       ),
+    );
+  }
+
+  TypeAheadField<Suggestions> _buildLocationOnTypeAheadField(BuildContext context) {
+    return TypeAheadField(
+
+      builder : (context, controller, focusNode) {
+        return _buildSearchLocationTextField(controller, focusNode, context);
+      },
+
+      suggestionsCallback: (pattern) async {
+        if (pattern.isEmpty) {
+          return <prediction_model.Suggestions>[];
+        }
+        return await Provider.of<LocationController>(context, listen: false).searchLocation(context, pattern);
+      },
+
+      itemBuilder: (context, prediction_model.Suggestions suggestion) {
+        return Padding(padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+          child: Row(children: [
+            const Icon(Icons.location_on),
+            Expanded(child: Text(suggestion.placePrediction?.text?.text ?? '' , maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.displayMedium!.copyWith(
+              color: Theme.of(context).textTheme.bodyLarge!.color, fontSize: Dimensions.fontSizeLarge))),
+          ]),
+        );
+      },
+
+      hideOnEmpty: true,
+
+
+      errorBuilder : (_,value) {
+        return const SizedBox();
+      },
+
+      onSelected: (prediction_model.Suggestions suggestion) {
+        Provider.of<LocationController>(context, listen: false).setLocation(suggestion.placePrediction?.placeId,
+            suggestion.placePrediction?.text?.text, mapController);
+        Navigator.pop(context);
+      },
+    );
+  }
+
+  TextField _buildSearchLocationTextField(TextEditingController controller, FocusNode focusNode, BuildContext context) {
+    return TextField(
+      controller: controller,
+      textInputAction: TextInputAction.search,
+      focusNode: focusNode,
+      autofocus: true,
+      textCapitalization: TextCapitalization.words,
+      keyboardType: TextInputType.streetAddress,
+      decoration: InputDecoration(
+        hintText: getTranslated('search_location', context),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(style: BorderStyle.none, width: 0)),
+        hintStyle: Theme.of(context).textTheme.displayMedium!.copyWith(
+            fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).disabledColor),
+        filled: true, fillColor: Theme.of(context).cardColor),
+      style: Theme.of(context).textTheme.displayMedium!.copyWith(
+        color: Theme.of(context).textTheme.bodyLarge!.color, fontSize: Dimensions.fontSizeLarge)
     );
   }
 }

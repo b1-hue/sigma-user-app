@@ -437,11 +437,10 @@ class _TransformerPageViewState extends State<TransformerPageView> {
         reverse: _pageController.reverse,
       ),
     );
-    if (_transformer == null) {
-      return child;
-    }
+    // Keep the PageView mounted when the transformer is toggled.
     return NotificationListener(
       onNotification: (notification) {
+        if (_transformer == null) return false;
         if (notification is ScrollStartNotification) {
           _calcCurrentPixels();
           _done = false;
@@ -510,22 +509,38 @@ class _TransformerPageViewState extends State<TransformerPageView> {
   @override
   void didUpdateWidget(TransformerPageView oldWidget) {
     _transformer = widget.transformer;
-    final index = widget.index ?? 0;
-    var created = false;
-    if (_pageController != widget.pageController) {
+    final index = widget.index ?? _pageController.getRenderIndexFromRealIndex(_activeIndex);
+    final created = _syncPageController(oldWidget, index);
+    if (widget.index != null || created) _syncActivePage(index, created);
+    if (_transformer != null) {
+      _ambiguate(WidgetsBinding.instance)!.addPostFrameCallback(_onGetSize);
+    }
+    _syncIndexController();
+    super.didUpdateWidget(oldWidget);
+  }
+
+  bool _syncPageController(TransformerPageView oldWidget, int index) {
+    if (oldWidget.pageController != widget.pageController ||
+        (widget.pageController == null && (oldWidget.loop != widget.loop ||
+        oldWidget.itemCount != widget.itemCount ||
+        oldWidget.transformer?.reverse != widget.transformer?.reverse))) {
+      if (oldWidget.pageController == null) _pageController.dispose();
       if (widget.pageController != null) {
         _pageController = widget.pageController!;
       } else {
-        created = true;
         _pageController = TransformerPageController(
-          initialPage: widget.index ?? 0,
+          initialPage: widget.itemCount > 0 ? index.clamp(0, widget.itemCount - 1) : 0,
           itemCount: widget.itemCount,
           loop: widget.loop,
           reverse: widget.transformer?.reverse ?? false,
         );
+        return true;
       }
     }
+    return false;
+  }
 
+  void _syncActivePage(int index, bool created) {
     if (_pageController.getRenderIndexFromRealIndex(_activeIndex) != index) {
       _fromIndex = _activeIndex = _pageController.initialPage;
       if (!created) {
@@ -539,16 +554,14 @@ class _TransformerPageViewState extends State<TransformerPageView> {
         }
       }
     }
-    if (_transformer != null) {
-      _ambiguate(WidgetsBinding.instance)!.addPostFrameCallback(_onGetSize);
-    }
+  }
 
+  void _syncIndexController() {
     if (_controller != widget.controller) {
       _controller?.removeListener(onChangeNotifier);
       _controller = widget.controller;
       _controller?.addListener(onChangeNotifier);
     }
-    super.didUpdateWidget(oldWidget);
   }
 
   @override
@@ -597,6 +610,7 @@ class _TransformerPageViewState extends State<TransformerPageView> {
   @override
   void dispose() {
     _controller?.removeListener(onChangeNotifier);
+    if (widget.pageController == null) _pageController.dispose();
     super.dispose();
   }
 }

@@ -56,49 +56,53 @@ class RegistrationPolicyScreen extends StatelessWidget {
                       BorderRadius.circular(Dimensions.radiusExtraLarge),
                   border: Border.all(color: Theme.of(context).dividerColor),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (trimmedVersion.isNotEmpty) ...[
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: Dimensions.paddingSizeSmall,
-                          vertical: Dimensions.paddingSizeExtraSmall,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context)
-                              .primaryColor
-                              .withValues(alpha: .08),
-                          borderRadius:
-                              BorderRadius.circular(Dimensions.radiusHundred),
-                        ),
-                        child: Text(
-                          '${getTranslated('policy_version', context) ?? 'Version'} $trimmedVersion',
-                          style: TextStyle(
-                            color: Theme.of(context).primaryColor,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: Dimensions.paddingSizeDefault),
-                    ],
-                    if (_safeContent.trim().isEmpty)
-                      Text(unavailable)
-                    else
-                      HtmlWidget(
-                        _safeContent,
-                        textStyle: TextStyle(
-                          color: Theme.of(context).textTheme.bodyLarge?.color,
-                          height: 1.6,
-                        ),
-                      ),
-                  ],
-                ),
+                child: _buildPolicyVersionColumn(trimmedVersion, context, unavailable),
               ),
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Column _buildPolicyVersionColumn(String trimmedVersion, BuildContext context, String unavailable) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (trimmedVersion.isNotEmpty) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Dimensions.paddingSizeSmall,
+              vertical: Dimensions.paddingSizeExtraSmall,
+            ),
+            decoration: BoxDecoration(
+              color: Theme.of(context)
+                  .primaryColor
+                  .withValues(alpha: .08),
+              borderRadius:
+                  BorderRadius.circular(Dimensions.radiusHundred),
+            ),
+            child: Text(
+              '${getTranslated('policy_version', context) ?? 'Version'} $trimmedVersion',
+              style: TextStyle(
+                color: Theme.of(context).primaryColor,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(height: Dimensions.paddingSizeDefault),
+        ],
+        if (_safeContent.trim().isEmpty)
+          Text(unavailable)
+        else
+          HtmlWidget(
+            _safeContent,
+            textStyle: TextStyle(
+              color: Theme.of(context).textTheme.bodyLarge?.color,
+              height: 1.6,
+            ),
+          ),
+      ],
     );
   }
 }

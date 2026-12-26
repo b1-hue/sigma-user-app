@@ -667,22 +667,66 @@ class _CustomExpansionTileState extends State<CustomExpansionTile>
     final ThemeData theme = Theme.of(context);
     final ExpansionTileThemeData customExpansionTileTheme =
         ExpansionTileTheme.of(context);
-    final Color backgroundColor = _backgroundColor.value ??
-        customExpansionTileTheme.backgroundColor ??
-        Colors.transparent;
     final ShapeBorder customExpansionTileBorder = _border.value ??
         const Border(
           top: BorderSide(color: Colors.transparent),
           bottom: BorderSide(color: Colors.transparent),
         );
-    final Clip clipBehavior = widget.clipBehavior ??
-        customExpansionTileTheme.clipBehavior ??
-        Clip.antiAlias;
+    final Color backgroundColor = _backgroundColor.value ??
+        customExpansionTileTheme.backgroundColor ??
+        Colors.transparent;
+    final Decoration decoration = ShapeDecoration(
+      color: backgroundColor,
+      shape: customExpansionTileBorder,
+    );
+    final Widget tile = _buildTile(
+        context, theme, customExpansionTileTheme, decoration, child);
+    final bool isShapeProvided = widget.shape != null ||
+        customExpansionTileTheme.shape != null ||
+        widget.collapsedShape != null ||
+        customExpansionTileTheme.collapsedShape != null;
+    if (isShapeProvided) {
+      return _buildClipBehaviorMaterial(
+          _clipBehavior(customExpansionTileTheme), backgroundColor,
+          customExpansionTileBorder, tile);
+    }
+    return DecoratedBox(
+      decoration: decoration,
+      child: tile,
+    );
+  }
+
+  Clip _clipBehavior(ExpansionTileThemeData customExpansionTileTheme) =>
+      widget.clipBehavior ??
+      customExpansionTileTheme.clipBehavior ??
+      Clip.antiAlias;
+
+  Widget _buildTile(BuildContext context, ThemeData theme,
+      ExpansionTileThemeData customExpansionTileTheme, Decoration decoration,
+      Widget? child) {
     final MaterialLocalizations localizations =
         MaterialLocalizations.of(context);
     final String onTapHint = _isExpanded
         ? localizations.expansionTileExpandedTapHint
         : localizations.expansionTileCollapsedTapHint;
+    return Padding(
+      padding: decoration.padding,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Semantics(
+            hint: _semanticsHint(theme, localizations),
+            onTapHint: onTapHint,
+            child: _buildInkWell(context),
+          ),
+          _buildExpandedAlignmentClipRect(customExpansionTileTheme, child),
+        ],
+      ),
+    );
+  }
+
+  String? _semanticsHint(
+      ThemeData theme, MaterialLocalizations localizations) {
     String? semanticsHint;
     switch (theme.platform) {
       case TargetPlatform.iOS:
@@ -696,90 +740,73 @@ class _CustomExpansionTileState extends State<CustomExpansionTile>
       case TargetPlatform.windows:
         break;
     }
+    return semanticsHint;
+  }
 
-    final Decoration decoration = ShapeDecoration(
+  Material _buildClipBehaviorMaterial(Clip clipBehavior, Color backgroundColor, ShapeBorder customExpansionTileBorder, Widget tile) {
+    return Material(
+      clipBehavior: clipBehavior,
       color: backgroundColor,
       shape: customExpansionTileBorder,
+      child: tile,
     );
+  }
 
-    final Widget tile = Padding(
-      padding: decoration.padding,
+  InkWell _buildInkWell(BuildContext context) {
+    return InkWell(
+      highlightColor:
+          Theme.of(context).primaryColor.withValues(alpha: 0),
+      splashColor: Theme.of(context).primaryColor.withValues(alpha: 0),
+      onTap: () {
+        _handleTap();
+      },
+      child: _buildTitlePadding(),
+    );
+  }
+
+  Padding _buildTitlePadding() {
+    return Padding(
+      padding: const EdgeInsets.only(
+          left: Dimensions.iconSizeSmall,
+          top: Dimensions.iconSizeSmall,
+          right: Dimensions.iconSizeSmall,
+          bottom: Dimensions.paddingSizeExtraSmall),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Semantics(
-            hint: semanticsHint,
-            onTapHint: onTapHint,
-            child: InkWell(
-              highlightColor:
-                  Theme.of(context).primaryColor.withValues(alpha: 0),
-              splashColor: Theme.of(context).primaryColor.withValues(alpha: 0),
-              onTap: () {
-                _handleTap();
-              },
-              child: Padding(
-                padding: const EdgeInsets.only(
-                    left: Dimensions.iconSizeSmall,
-                    top: Dimensions.iconSizeSmall,
-                    right: Dimensions.iconSizeSmall,
-                    bottom: Dimensions.paddingSizeExtraSmall),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(child: SizedBox(child: widget.title)),
-                        if (widget.showTrailingIcon && widget.trailing != null)
-                          Transform.translate(
-                              offset: const Offset(0, -11),
-                              child: SizedBox(
-                                child: widget.trailing,
-                              ))
-                        else
-                          Icon(_isExpanded
-                              ? Icons.keyboard_arrow_up
-                              : Icons.keyboard_arrow_down),
-                      ],
-                    ),
-                    SizedBox(
-                      child: widget.subtitle,
-                    ),
-                  ],
-                ),
-              ),
-            ),
+        children: [
+          Row(
+            children: [
+              Expanded(child: SizedBox(child: widget.title)),
+              if (widget.showTrailingIcon && widget.trailing != null)
+                Transform.translate(
+                    offset: const Offset(0, -11),
+                    child: SizedBox(
+                      child: widget.trailing,
+                    ))
+              else
+                Icon(_isExpanded
+                    ? Icons.keyboard_arrow_up
+                    : Icons.keyboard_arrow_down),
+            ],
           ),
-          ClipRect(
-            child: Align(
-              alignment: widget.expandedAlignment ??
-                  customExpansionTileTheme.expandedAlignment ??
-                  Alignment.center,
-              heightFactor: _heightFactor.value,
-              child: child,
-            ),
+          SizedBox(
+            child: widget.subtitle,
           ),
         ],
       ),
     );
+  }
 
-    final bool isShapeProvided = widget.shape != null ||
-        customExpansionTileTheme.shape != null ||
-        widget.collapsedShape != null ||
-        customExpansionTileTheme.collapsedShape != null;
-
-    if (isShapeProvided) {
-      return Material(
-        clipBehavior: clipBehavior,
-        color: backgroundColor,
-        shape: customExpansionTileBorder,
-        child: tile,
-      );
-    }
-
-    return DecoratedBox(
-      decoration: decoration,
-      child: tile,
+  ClipRect _buildExpandedAlignmentClipRect(ExpansionTileThemeData customExpansionTileTheme, Widget? child) {
+    return ClipRect(
+      child: Align(
+        alignment: widget.expandedAlignment ??
+            customExpansionTileTheme.expandedAlignment ??
+            Alignment.center,
+        heightFactor: _heightFactor.value,
+        child: child,
+      ),
     );
   }
 

@@ -84,813 +84,883 @@ class _AddNewAddressScreenState extends State<AddNewAddressScreen> {
   @override
   void initState() {
     super.initState();
-
     // Billing addresses are not part of this checkout. Every saved address is
     // a delivery address, so users never need to choose a second type here.
-
     Provider.of<AuthController>(context, listen: false)
         .setCountryCode(_egyptDialCode, notify: false);
     _countryCodeController.text = _egyptCountryName;
-    final type = widget.address?.addressType?.toLowerCase();
-    _addressType = switch (type) {
+    _addressType = _resolveAddressType(widget.address?.addressType);
+    _isBilling = !widget.fromCheckout &&
+        (widget.address?.isBilling ?? widget.isBilling ?? false);
+    _loadAddressReferenceData();
+    if (widget.isEnableUpdate && widget.address != null) {
+      _initializeUpdateAddress();
+    } else {
+      _initializeNewAddressDefaults();
+    }
+  }
+
+  String _resolveAddressType(String? type) {
+    return switch (type?.toLowerCase()) {
       'office' || 'workplace' => 'office',
       'permanent' || 'others' => 'permanent',
       _ => 'home',
     };
-    _isBilling = !widget.fromCheckout && (widget.address?.isBilling ?? widget.isBilling ?? false);
-    Provider.of<AddressController>(context, listen: false)
-        .getShippingGovernorates();
-    Provider.of<AddressController>(context, listen: false)
-        .getRestrictedDeliveryCountryList();
-    Provider.of<AddressController>(context, listen: false)
-        .getRestrictedDeliveryZipList();
+  }
 
-    if (widget.isEnableUpdate && widget.address != null) {
-      Provider.of<LocationController>(context, listen: false)
-          .locationController
-          .text = widget.address!.address ?? '';
-      _contactPersonNameController.text =
-          '${widget.address?.contactPersonName}';
-      _countryCodeController.text = _egyptCountryName;
-      _contactPersonEmailController.text = '${widget.address?.email}';
-      // _contactPersonNumberController.text = '${widget.address?.phone}';
-      _cityController.text = '${widget.address?.city}';
-      final savedGovernorate = widget.address?.state ?? _cityController.text;
-      if (EgyptLocationHelper.governorates.contains(savedGovernorate)) {
-        _selectedGovernorate = savedGovernorate;
-      }
-      _zipCodeController.text = widget.address?.zip ?? '';
-      _districtController.text =
-          widget.address?.district ?? '';
-      _streetController.text = widget.address?.street ?? '';
-      _landmarkController.text = widget.address?.landmark ?? '';
-      _areaController.text = widget.address?.area ?? '';
-      _detailControllers['building_number']!.text =
-          widget.address?.buildingNumber ?? '';
-      _detailControllers['floor']!.text = widget.address?.floor ?? '';
-      _detailControllers['unit_number']!.text =
-          widget.address?.unitNumber ?? '';
-      _detailControllers['company_details']!.text =
-          widget.address?.companyDetails ?? '';
-      String countryCode = _egyptDialCode;
-      Provider.of<AuthController>(context, listen: false)
-          .setCountryCode(countryCode, notify: false);
-      String phoneNumberOnly = EgyptPhoneHelper.normalizeLocal(widget.address?.phone ?? '');
-      _contactPersonNumberController.text = phoneNumberOnly;
-    } else {
-      if (Provider.of<ProfileController>(context, listen: false)
-              .userInfoModel !=
-          null) {
-        _contactPersonNameController.text =
-            '${Provider.of<ProfileController>(context, listen: false).userInfoModel!.fName ?? ''}'
-            ' ${Provider.of<ProfileController>(context, listen: false).userInfoModel!.lName ?? ''}';
+  void _loadAddressReferenceData() {
+    final controller = Provider.of<AddressController>(context, listen: false);
+    controller.getShippingGovernorates();
+    controller.getRestrictedDeliveryCountryList();
+    controller.getRestrictedDeliveryZipList();
+  }
 
-        String countryCode = _egyptDialCode;
-        Provider.of<AuthController>(context, listen: false)
-            .setCountryCode(countryCode);
-        String phoneNumberOnly = EgyptPhoneHelper.normalizeLocal(
-            Provider.of<ProfileController>(context, listen: false)
-                    .userInfoModel!
-                    .phone ??
-                '');
-        _contactPersonNumberController.text = phoneNumberOnly;
-      }
+  void _initializeUpdateAddress() {
+    final address = widget.address!;
+    Provider.of<LocationController>(context, listen: false)
+        .locationController
+        .text = address.address ?? '';
+    _contactPersonNameController.text = '${address.contactPersonName}';
+    _countryCodeController.text = _egyptCountryName;
+    _contactPersonEmailController.text = '${address.email}';
+    _cityController.text = '${address.city}';
+    final savedGovernorate = address.state ?? _cityController.text;
+    if (EgyptLocationHelper.governorates.contains(savedGovernorate)) {
+      _selectedGovernorate = savedGovernorate;
     }
+    _zipCodeController.text = address.zip ?? '';
+    _districtController.text = address.district ?? '';
+    _streetController.text = address.street ?? '';
+    _landmarkController.text = address.landmark ?? '';
+    _areaController.text = address.area ?? '';
+    _detailControllers['building_number']!.text =
+        address.buildingNumber ?? '';
+    _detailControllers['floor']!.text = address.floor ?? '';
+    _detailControllers['unit_number']!.text = address.unitNumber ?? '';
+    _detailControllers['company_details']!.text =
+        address.companyDetails ?? '';
+    Provider.of<AuthController>(context, listen: false)
+        .setCountryCode(_egyptDialCode, notify: false);
+    _contactPersonNumberController.text =
+        EgyptPhoneHelper.normalizeLocal(address.phone ?? '');
+  }
+
+  void _initializeNewAddressDefaults() {
+    final profile = Provider.of<ProfileController>(context, listen: false);
+    if (profile.userInfoModel == null) return;
+    _contactPersonNameController.text =
+        '${profile.userInfoModel!.fName ?? ''} ${profile.userInfoModel!.lName ?? ''}';
+    Provider.of<AuthController>(context, listen: false)
+        .setCountryCode(_egyptDialCode);
+    _contactPersonNumberController.text =
+        EgyptPhoneHelper.normalizeLocal(profile.userInfoModel!.phone ?? '');
   }
 
   @override
   void dispose() {
-    _areaController.dispose();
+    _contactPersonNameController.dispose();
+    _contactPersonEmailController.dispose();
+    _contactPersonNumberController.dispose();
+    _cityController.dispose();
     _zipCodeController.dispose();
-    _zipNode.dispose();
+    _countryCodeController.dispose();
+    _districtController.dispose();
+    _streetController.dispose();
+    _landmarkController.dispose();
+    _areaController.dispose();
     for (final controller in _detailControllers.values) {
       controller.dispose();
     }
+    _addressNode.dispose();
+    _nameNode.dispose();
+    _emailNode.dispose();
+    _numberNode.dispose();
+    _zipNode.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: CustomAppBar(
-          title: widget.isEnableUpdate
-              ? getTranslated('update_address', context)
-              : getTranslated('add_new_address', context)),
+      appBar: _buildAppBar(context),
       body: SingleChildScrollView(
         child: Column(
           children: [
-            Container(
-              margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Theme.of(context).primaryColor.withValues(alpha: .07),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Row(children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).primaryColor,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: const Icon(Icons.add_location_alt_outlined,
-                      color: Colors.white),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    getTranslated('address_form_hint', context) ??
-                        'أضف بيانات التوصيل بدقة لإتمام طلبك.',
-                    style: textMedium.copyWith(height: 1.45),
-                  ),
-                ),
-              ]),
-            ),
+            _buildAddressFormHintContainer(context),
             Consumer<AddressController>(
               builder: (context, addressController, child) {
                 return Consumer<LocationController>(
-                    builder: (context, locationController, _) {
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: Dimensions.paddingSizeDefault),
-                    child: Form(
-                      key: _addressFormKey,
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Padding(
-                                padding: const EdgeInsets.only(
-                                    top: Dimensions.paddingSizeLarge),
-                                child: CustomTextFieldWidget(
-                                  required: true,
-                                  prefixIcon: Images.user,
-                                  labelText: getTranslated(
-                                      'enter_contact_person_name', context),
-                                  hintText: getTranslated(
-                                      'enter_contact_person_name', context),
-                                  inputType: TextInputType.name,
-                                  controller: _contactPersonNameController,
-                                  focusNode: _nameNode,
-                                  nextFocus: _numberNode,
-                                  inputAction: TextInputAction.next,
-                                  capitalization: TextCapitalization.words,
-                                  validator: (value) =>
-                                      ValidateCheck.validateEmptyText(value,
-                                          'contact_person_name_is_required'),
-                                )),
-
-                            const SizedBox(
-                                height: Dimensions.paddingSizeDefaultAddress),
-                            Consumer<AuthController>(
-                                builder: (context, authProvider, _) {
-                              return CustomTextFieldWidget(
-                                required: true,
-                                labelText: getTranslated('phone', context),
-                                hintText: getTranslated(
-                                    'enter_mobile_number', context),
-                                controller: _contactPersonNumberController,
-                                focusNode: _numberNode,
-                                nextFocus: _emailNode,
-                                showCodePicker: false,
-                                countryDialCode: _egyptDialCode,
-                                validator: (value) => EgyptPhoneHelper.isValidLocal(value ?? '')
-                                    ? null
-                                    : 'أدخل رقم موبايل مصري صحيح يبدأ بـ 010 أو 011 أو 012 أو 015',
-                                inputAction: TextInputAction.next,
-                                inputType: TextInputType.phone,
-                              );
-                            }),
-                            const SizedBox(
-                                height: Dimensions.paddingSizeDefaultAddress),
-
-                            if (!Provider.of<AuthController>(context,
-                                    listen: false)
-                                .isLoggedIn())
-                              CustomTextFieldWidget(
-                                required: true,
-                                prefixIcon: Images.email,
-                                labelText: getTranslated('email', context),
-                                hintText: getTranslated(
-                                    'enter_contact_person_email', context),
-                                inputType: TextInputType.emailAddress,
-                                controller: _contactPersonEmailController,
-                                focusNode: _emailNode,
-                                nextFocus: _addressNode,
-                                inputAction: TextInputAction.next,
-                                capitalization: TextCapitalization.words,
-                                validator: (value) =>
-                                    ValidateCheck.validateEmail(value),
-                              ),
-                            const SizedBox(
-                                height: Dimensions.paddingSizeDefaultAddress),
-
-                            _mapAddressPickerEnabled &&
-                                    Provider.of<SplashController>(context,
-                                                listen: false)
-                                            .configModel!
-                                            .mapApiStatus ==
-                                        1
-                                ? SizedBox(
-                                    height:
-                                        MediaQuery.of(context).size.width / 2,
-                                    width: MediaQuery.of(context).size.width,
-                                    child: ClipRRect(
-                                        borderRadius: BorderRadius.circular(22),
-                                        child: Stack(
-                                            clipBehavior: Clip.none,
-                                            children: [
-                                              GoogleMap(
-                                                  mapType: MapType.normal,
-                                                  initialCameraPosition:
-                                                      CameraPosition(
-                                                          target: widget
-                                                                  .isEnableUpdate
-                                                              ? LatLng(
-                                                                  (widget.address!.latitude != null &&
-                                                                          widget.address!.latitude !=
-                                                                              '0' &&
-                                                                          widget.address!.latitude !=
-                                                                              '')
-                                                                      ? double.parse(widget
-                                                                          .address!
-                                                                          .latitude!)
-                                                                      : _defaut
-                                                                          .latitude,
-                                                                  (widget.address!.longitude != null &&
-                                                                          widget.address!.longitude !=
-                                                                              '0' &&
-                                                                          widget.address!.longitude !=
-                                                                              '')
-                                                                      ? double.parse(widget
-                                                                          .address!
-                                                                          .longitude!)
-                                                                      : _defaut
-                                                                          .longitude,
-                                                                )
-                                                              : _isInsideEgypt(LatLng(
-                                                                      locationController
-                                                                          .position
-                                                                          .latitude,
-                                                                      locationController
-                                                                          .position
-                                                                          .longitude))
-                                                                  ? LatLng(
-                                                                      locationController
-                                                                          .position
-                                                                          .latitude,
-                                                                      locationController
-                                                                          .position
-                                                                          .longitude)
-                                                                  : _egyptCenter,
-                                                          zoom: 16),
-                                                  cameraTargetBounds:
-                                                      CameraTargetBounds(LatLngBounds(
-                                                          southwest:
-                                                              const LatLng(
-                                                                  21.5, 24.5),
-                                                          northeast:
-                                                              const LatLng(
-                                                                  31.8, 37.2))),
-                                                  onTap: (latLng) {
-                                                    RouterHelper
-                                                        .getSelectLocationScreen(
-                                                            googleMapController:
-                                                                _controller,
-                                                            action: RouteAction
-                                                                .push);
-                                                  },
-                                                  zoomControlsEnabled: false,
-                                                  compassEnabled: false,
-                                                  indoorViewEnabled: true,
-                                                  mapToolbarEnabled: false,
-                                                  onCameraIdle: () {
-                                                    if (_updateAddress) {
-                                                      locationController
-                                                          .updateMapPosition(
-                                                              _cameraPosition,
-                                                              true,
-                                                              null,
-                                                              context);
-                                                    } else {
-                                                      _updateAddress = true;
-                                                    }
-                                                  },
-                                                  onCameraMove: ((position) =>
-                                                      _cameraPosition =
-                                                          position),
-                                                  onMapCreated:
-                                                      (GoogleMapController
-                                                          controller) {
-                                                    _controller = controller;
-                                                    if (!widget
-                                                            .isEnableUpdate &&
-                                                        _controller != null) {
-                                                      locationController
-                                                          .getCurrentLocation(
-                                                              context, true,
-                                                              mapController:
-                                                                  _controller);
-                                                    }
-                                                  }),
-                                              locationController.loading
-                                                  ? Center(
-                                                      child: CircularProgressIndicator(
-                                                          valueColor:
-                                                              AlwaysStoppedAnimation<
-                                                                  Color>(Theme.of(
-                                                                      context)
-                                                                  .primaryColor)))
-                                                  : const SizedBox(),
-                                              Container(
-                                                  width: MediaQuery.of(context)
-                                                      .size
-                                                      .width,
-                                                  alignment: Alignment.center,
-                                                  height: MediaQuery.of(context)
-                                                      .size
-                                                      .height,
-                                                  child: Icon(
-                                                    Icons.location_on,
-                                                    size: 40,
-                                                    color: Theme.of(context)
-                                                        .primaryColor,
-                                                  )),
-                                              Positioned(
-                                                  top: 10,
-                                                  right: 0,
-                                                  child: InkWell(
-                                                      onTap: () => RouterHelper
-                                                          .getSelectLocationScreen(
-                                                              googleMapController:
-                                                                  _controller,
-                                                              action:
-                                                                  RouteAction
-                                                                      .push),
-                                                      child: Container(
-                                                          width: 30,
-                                                          height: 30,
-                                                          margin: const EdgeInsets
-                                                              .only(
-                                                              right: Dimensions
-                                                                  .paddingSizeLarge),
-                                                          decoration:
-                                                              BoxDecoration(
-                                                            borderRadius:
-                                                                BorderRadius.circular(
-                                                                    Dimensions
-                                                                        .paddingSizeSmall),
-                                                            color: Colors.white,
-                                                          ),
-                                                          child: Icon(
-                                                              Icons.fullscreen,
-                                                              color: Theme.of(
-                                                                      context)
-                                                                  .primaryColor,
-                                                              size: 20))))
-                                            ])))
-                                : const SizedBox(),
-
-                            // Extra address details are optional, like the website.
-                            CustomTextFieldWidget(
-                              labelText:
-                                  getTranslated('address_extra_details', context)!,
-                              hintText: getTranslated(
-                                  'shipping_address_details', context),
-                              inputType: TextInputType.streetAddress,
-                              inputAction: TextInputAction.next,
-                              focusNode: _addressNode,
-                              prefixIcon: Images.address,
-                              nextFocus: _zipNode,
-                              controller: locationController.locationController,
-                            ),
-                            const SizedBox(
-                                height: Dimensions.paddingSizeDefaultAddress),
-
-                            CustomTextFieldWidget(
-                              required: true,
-                              labelText:
-                                  getTranslated('address_district', context),
-                              hintText: getTranslated(
-                                  'address_district_hint', context),
-                              prefixIcon: Images.city,
-                              controller: _districtController,
-                              inputType: TextInputType.streetAddress,
-                              inputAction: TextInputAction.next,
-                              validator: (value) =>
-                                  ValidateCheck.validateEmptyText(
-                                      value, 'area_is_required'),
-                            ),
-                            const SizedBox(
-                                height: Dimensions.paddingSizeDefaultAddress),
-                            CustomTextFieldWidget(
-                              required: true,
-                              labelText:
-                                  getTranslated('address_street', context),
-                              hintText:
-                                  getTranslated('address_street_hint', context),
-                              prefixIcon: Images.address,
-                              controller: _streetController,
-                              inputType: TextInputType.streetAddress,
-                              inputAction: TextInputAction.next,
-                              validator: (value) =>
-                                  ValidateCheck.validateEmptyText(
-                                      value, 'street_is_required'),
-                            ),
-                            const SizedBox(
-                                height: Dimensions.paddingSizeDefaultAddress),
-                            TextFormField(
-                                controller: _areaController,
-                                decoration:
-                                    const InputDecoration(labelText: 'المنطقة'),
-                                validator: (value) =>
-                                    value == null || value.trim().isEmpty
-                                        ? 'أدخل المنطقة'
-                                        : null),
-                            for (final entry in {
-                              'building_number': getTranslated('address_building_number', context)!,
-                              'floor': 'الدور',
-                              'unit_number': 'رقم الشقة / المكتب',
-                              'company_details': 'بيانات الشركة / المكتب'
-                            }.entries)
-                              Padding(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 8),
-                                  child: TextFormField(
-                                    controller: _detailControllers[entry.key],
-                                    maxLength: entry.key == 'company_details'
-                                        ? 500
-                                        : 100,
-                                    decoration: InputDecoration(
-                                        labelText: entry.value,
-                                        counterText: ''),
-                                    validator: entry.key == 'building_number'
-                                        ? (value) => value == null ||
-                                                value.trim().isEmpty
-                                            ? getTranslated('address_building_required', context)!
-                                            : null
-                                        : null,
-                                  )),
-                            CustomTextFieldWidget(
-                              labelText:
-                                  getTranslated('address_landmark', context),
-                              hintText: getTranslated(
-                                  'address_landmark_hint', context),
-                              prefixIcon: Images.address,
-                              controller: _landmarkController,
-                              inputType: TextInputType.streetAddress,
-                              inputAction: TextInputAction.next,
-                            ),
-                            const SizedBox(
-                                height: Dimensions.paddingSizeDefaultAddress),
-
-                            // Egypt is fixed internally. The country selector is
-                            // deliberately hidden from the customer.
-                            ...<Widget>[
-                              Text(getTranslated('country', context)!,
-                                  style: textRegular.copyWith(
-                                    color: Theme.of(context).hintColor,
-                                    fontSize: Dimensions.fontSizeSmall,
-                                  )),
-                              const SizedBox(
-                                  height: Dimensions.paddingSizeExtraSmall),
-                              SizedBox(
-                                  height: 60,
-                                  child: Consumer<AddressController>(
-                                      builder: (context, addressController, _) {
-                                    return Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Container(
-                                            width: MediaQuery.of(context)
-                                                .size
-                                                .width,
-                                            padding: const EdgeInsets.all(
-                                                Dimensions.paddingSizeDefault),
-                                            decoration: BoxDecoration(
-                                                color:
-                                                    Theme.of(context).cardColor,
-                                                borderRadius:
-                                                    BorderRadius.circular(5),
-                                                border: Border.all(
-                                                    width: .1,
-                                                    color: Theme.of(context)
-                                                        .hintColor
-                                                        .withValues(
-                                                            alpha: 0.1))),
-                                            child: Row(children: [
-                                              Image.asset(Images.country),
-                                              const SizedBox(
-                                                  width: Dimensions
-                                                      .paddingSizeSmall),
-                                              Text(_egyptCountryName,
-                                                  style: textRegular.copyWith(
-                                                      fontSize: Dimensions
-                                                          .fontSizeDefault,
-                                                      color: Theme.of(context)
-                                                          .textTheme
-                                                          .bodyLarge!
-                                                          .color)),
-                                            ]),
-                                          ),
-                                        ]);
-                                  })),
-                            ].where((_) => false),
-
-                            const SizedBox(
-                                height: Dimensions.paddingSizeDefaultAddress),
-                            DropdownButtonFormField<String>(
-                              initialValue: _selectedGovernorate,
-                              isExpanded: true,
-                              decoration: InputDecoration(
-                                labelText:
-                                    getTranslated('governorate', context),
-                                filled: true,
-                                fillColor: Theme.of(context).cardColor,
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                  borderSide: BorderSide(
-                                      color: Theme.of(context).dividerColor),
-                                ),
-                                prefixIconConstraints:
-                                    const BoxConstraints.tightFor(
-                                        width: 52, height: 52),
-                                prefixIcon: Padding(
-                                  padding: const EdgeInsets.all(14),
-                                  child: Image.asset(Images.city,
-                                      width: 22,
-                                      height: 22,
-                                      fit: BoxFit.contain),
-                                ),
-                              ),
-                              hint: Text(
-                                  getTranslated('governorate', context) ??
-                                      'Governorate'),
-                              items: (addressController
-                                          .shippingGovernorates.isNotEmpty
-                                      ? addressController.shippingGovernorates
-                                      : EgyptLocationHelper.governorates)
-                                  .map(
-                                      (governorate) => DropdownMenuItem<String>(
-                                            value: governorate,
-                                            child: Text(governorate,
-                                                style: textRegular.copyWith(
-                                                    fontSize: Dimensions
-                                                        .fontSizeDefault)),
-                                          ))
-                                  .toList(),
-                              validator: (value) => value == null
-                                  ? getTranslated(
-                                      'governorate_is_required', context)
-                                  : null,
-                              onChanged: (value) => setState(() {
-                                _selectedGovernorate = value;
-                              }),
-                              icon: Icon(Icons.arrow_drop_down,
-                                  color: Theme.of(context).hintColor),
-                            ),
-
-                            const SizedBox(
-                                height: Dimensions.paddingSizeDefaultAddress),
-                            CustomTextFieldWidget(
-                              required: true,
-                              prefixIcon: Images.city,
-                              labelText: getTranslated('address_city_center', context),
-                              hintText: getTranslated('address_city_center', context),
-                              inputType: TextInputType.text,
-                              controller: _cityController,
-                              inputAction: TextInputAction.next,
-                              validator: (value) =>
-                                  ValidateCheck.validateEmptyText(
-                                      value, 'city_is_required'),
-                            ),
-                            const SizedBox(
-                                height: Dimensions.paddingSizeDefaultAddress),
-
-                            TextFormField(
-                              controller: _zipCodeController,
-                              focusNode: _zipNode,
-                              keyboardType: TextInputType.number,
-                              maxLength: 20,
-                              decoration: InputDecoration(
-                                labelText: Directionality.of(context) == TextDirection.rtl
-                                    ? 'الرمز البريدي (اختياري)' : 'Postal code (optional)',
-                                counterText: '',
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            DropdownButtonFormField<String>(
-                              initialValue: _addressType,
-                              decoration: InputDecoration(labelText: Directionality.of(context) == TextDirection.rtl
-                                  ? 'نوع العنوان' : 'Address type'),
-                              items: [
-                                for (final entry in const {
-                                  'permanent': 'دائم',
-                                  'home': 'منزل',
-                                  'office': 'مكتب',
-                                }.entries)
-                                  DropdownMenuItem(value: entry.key, child: Text(
-                                    Directionality.of(context) == TextDirection.rtl
-                                        ? entry.value : entry.key[0].toUpperCase() + entry.key.substring(1),
-                                  )),
-                              ],
-                              onChanged: (value) {
-                                if (value != null) setState(() => _addressType = value);
-                              },
-                            ),
-                            if (!widget.fromCheckout)
-                              SwitchListTile(
-                                contentPadding: EdgeInsets.zero,
-                                title: Text(getTranslated('shipping_address', context)!),
-                                subtitle: _isBilling ? Text(Directionality.of(context) == TextDirection.rtl
-                                    ? 'عنوان الفوترة' : 'Billing address') : null,
-                                value: !_isBilling,
-                                onChanged: (shipping) => setState(() => _isBilling = !shipping),
-                              ),
-
-                            if (widget.fromCheckout) ...[
-                              Text(
-                                getTranslated(
-                                        'select_shipping_method', context) ??
-                                    'Select shipping method',
-                                style: textBold.copyWith(
-                                    fontSize: Dimensions.fontSizeDefault),
-                              ),
-                              const SizedBox(height: 10),
-                              _ShippingOptionCard(
-                                selected: _selectedShippingOption == 'normal',
-                                icon: Icons.local_shipping_outlined,
-                                title:
-                                    getTranslated('normal_shipping', context) ??
-                                        'Normal shipping',
-                                onTap: () => setState(
-                                    () => _selectedShippingOption = 'normal'),
-                              ),
-                              const SizedBox(height: 12),
-                              _ShippingOptionCard(
-                                selected: _selectedShippingOption == 'sigma',
-                                icon: Icons.bolt_rounded,
-                                title:
-                                    getTranslated('sigma_shipping', context) ??
-                                        'Sigma shipping',
-                                subtitle: getTranslated(
-                                        'sigma_shipping_recommended',
-                                        context) ??
-                                    'Recommended by Sigma',
-                                onTap: () => setState(
-                                    () => _selectedShippingOption = 'sigma'),
-                              ),
-                              const SizedBox(
-                                  height: Dimensions.paddingSizeDefaultAddress),
-                            ],
-
-                            const SizedBox(
-                                height: Dimensions.paddingSizeDefaultAddress),
-
-                            Container(
-                              height: 50.0,
-                              margin: const EdgeInsets.all(
-                                  Dimensions.paddingSizeSmall),
-                              child: CustomButton(
-                                isLoading: addressController.isLoading,
-                                buttonText: widget.isEnableUpdate
-                                    ? getTranslated('update_address', context)
-                                    : getTranslated('save_location', context),
-                                onTap: addressController.isLoading
-                                    ? null
-                                    : () async {
-                                        if (_addressFormKey.currentState
-                                                ?.validate() ??
-                                            false) {
-                                          AddressModel addressModel =
-                                              AddressModel(
-                                            addressType: _addressType,
-                                            contactPersonName:
-                                                _contactPersonNameController
-                                                    .text,
-                                            phone: EgyptPhoneHelper.toInternational(_contactPersonNumberController.text),
-                                            email: _contactPersonEmailController
-                                                .text
-                                                .trim(),
-                                            // The API retains city for backwards compatibility; state
-                                            // carries the explicit governorate used by Egypt shipping.
-                                            state: _selectedGovernorate,
-                                            city: _cityController.text,
-                                            zip: _zipCodeController.text,
-                                            country:
-                                                _countryCodeController.text,
-                                            guestId:
-                                                Provider.of<AuthController>(
-                                                        context,
-                                                        listen: false)
-                                                    .getGuestToken(),
-                                            isBilling: _isBilling,
-                                            address: locationController
-                                                .locationController.text,
-                                            latitude: null,
-                                            longitude: null,
-                                            district:
-                                                _districtController.text.trim(),
-                                            area: _areaController.text.trim(),
-                                            buildingNumber: _detailControllers[
-                                                    'building_number']!
-                                                .text
-                                                .trim(),
-                                            floor: _detailControllers['floor']!
-                                                .text
-                                                .trim(),
-                                            unitNumber: _detailControllers[
-                                                    'unit_number']!
-                                                .text
-                                                .trim(),
-                                            companyDetails: _detailControllers[
-                                                    'company_details']!
-                                                .text
-                                                .trim(),
-                                            street:
-                                                _streetController.text.trim(),
-                                            landmark:
-                                                _landmarkController.text.trim(),
-                                          );
-
-                                          if (widget.isEnableUpdate) {
-                                            addressModel.id =
-                                                widget.address!.id;
-                                            addressController.updateAddress(
-                                                context,
-                                                addressModel: addressModel,
-                                                addressId: addressModel.id);
-                                          } else {
-                                            final value =
-                                                await addressController
-                                                    .addAddress(addressModel,
-                                                        showSuccess: !widget
-                                                            .fromCheckout,
-                                                        refreshList: !widget
-                                                            .fromCheckout);
-                                            if (value.response?.statusCode !=
-                                                    200 ||
-                                                !context.mounted) {
-                                              return;
-                                            }
-
-                                            if (widget.fromCheckout) {
-                                              final addressId = int.tryParse(
-                                                  '${value.response?.data['address_id'] ?? ''}');
-                                              if (addressId == null) return;
-                                              final shipping = Provider.of<
-                                                      ShippingController>(
-                                                  context,
-                                                  listen: false);
-                                              if (!await shipping
-                                                      .quoteForAddress(
-                                                          context, addressId) ||
-                                                  !context.mounted) {
-                                                return;
-                                              }
-                                              if (!await shipping
-                                                      .selectQuoteForAddress(
-                                                          context,
-                                                          addressId,
-                                                          _selectedShippingOption) ||
-                                                  !context.mounted) {
-                                                return;
-                                              }
-                                              final addresses =
-                                                  await addressController
-                                                      .getAddressList();
-                                              final index = addresses
-                                                      ?.indexWhere((item) =>
-                                                          item.id ==
-                                                          addressId) ??
-                                                  -1;
-                                              if (index >= 0 &&
-                                                  context.mounted) {
-                                                Provider.of<CheckoutController>(
-                                                        context,
-                                                        listen: false)
-                                                    .setAddressIndex(index,
-                                                        addressId: addressId);
-                                                Navigator.of(context).pop();
-                                              }
-                                              return;
-                                            }
-                                            Navigator.pop(context);
-                                          }
-                                        }
-                                      },
-                              ),
-                            ),
-                          ]),
-                    ),
-                  );
-                });
+                  builder: (context, locationController, _) {
+                    return _buildAddressForm(
+                        context, addressController, locationController);
+                  },
+                );
               },
             ),
           ],
         ),
       ),
+    );
+  }
+
+  PreferredSizeWidget _buildAppBar(BuildContext context) {
+    return CustomAppBar(
+        title: widget.isEnableUpdate
+            ? getTranslated('update_address', context)
+            : getTranslated('add_new_address', context));
+  }
+
+  Widget _buildAddressForm(BuildContext context,
+      AddressController addressController, LocationController locationController) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+          horizontal: Dimensions.paddingSizeDefault),
+      child: Form(
+        key: _addressFormKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ..._buildContactFields(context, locationController),
+            ..._buildAddressDetailFields(context, locationController),
+            ..._buildGovernorateFields(context, addressController),
+            _buildSaveButton(context, addressController, locationController),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildContactFields(
+      BuildContext context, LocationController locationController) {
+    return [
+      Padding(
+          padding: const EdgeInsets.only(top: Dimensions.paddingSizeLarge),
+          child: _buildEnterContactPersonNameCustomTextFieldWidget(context)),
+      const SizedBox(height: Dimensions.paddingSizeDefaultAddress),
+      _buildPhoneConsumer(),
+      const SizedBox(height: Dimensions.paddingSizeDefaultAddress),
+      if (!Provider.of<AuthController>(context, listen: false).isLoggedIn())
+        _buildEmailCustomTextFieldWidget(context),
+      const SizedBox(height: Dimensions.paddingSizeDefaultAddress),
+      _buildMapPicker(context, locationController),
+    ];
+  }
+
+  Widget _buildMapPicker(
+      BuildContext context, LocationController locationController) {
+    final showMap = _mapAddressPickerEnabled &&
+        Provider.of<SplashController>(context, listen: false)
+                .configModel!
+                .mapApiStatus ==
+            1;
+    if (!showMap) return const SizedBox();
+    final size = MediaQuery.of(context).size;
+    return SizedBox(
+      height: size.width / 2,
+      width: size.width,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            _buildGoogleMap(context, locationController),
+            locationController.loading
+                ? Center(child: _buildCircularProgressIndicator(context))
+                : const SizedBox(),
+            _buildLocationOnContainer(context),
+            _buildFullscreenPositioned(context),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGoogleMap(
+      BuildContext context, LocationController locationController) {
+    return GoogleMap(
+      mapType: MapType.normal,
+      initialCameraPosition: CameraPosition(
+        target: _initialMapTarget(locationController),
+        zoom: 16,
+      ),
+      cameraTargetBounds: CameraTargetBounds(LatLngBounds(
+          southwest: const LatLng(21.5, 24.5),
+          northeast: const LatLng(31.8, 37.2))),
+      onTap: (latLng) => _handleTap(),
+      zoomControlsEnabled: false,
+      compassEnabled: false,
+      indoorViewEnabled: true,
+      mapToolbarEnabled: false,
+      onCameraIdle: () =>
+          _handleUpdateMapPositionCameraIdle(locationController, context),
+      onCameraMove: ((position) => _cameraPosition = position),
+      onMapCreated: (GoogleMapController controller) =>
+          _handleLocationControllerMapCreated(
+              controller, locationController, context),
+    );
+  }
+
+  LatLng _initialMapTarget(LocationController locationController) {
+    if (widget.isEnableUpdate) {
+      return LatLng(
+        _parseCoordinate(widget.address!.latitude, _defaut.latitude),
+        _parseCoordinate(widget.address!.longitude, _defaut.longitude),
+      );
+    }
+    final position = locationController.position;
+    final current = LatLng(position.latitude, position.longitude);
+    return _isInsideEgypt(current) ? current : _egyptCenter;
+  }
+
+  double _parseCoordinate(String? value, double fallback) {
+    return value != null && value != '0' && value != ''
+        ? double.parse(value)
+        : fallback;
+  }
+
+  List<Widget> _buildAddressDetailFields(
+      BuildContext context, LocationController locationController) {
+    return [
+      // Extra address details are optional, like the website.
+      _buildAddressExtraDetailsCustomTextFieldWidget(
+          context, locationController),
+      const SizedBox(height: Dimensions.paddingSizeDefaultAddress),
+      _buildAddressDistrictCustomTextFieldWidget(context),
+      const SizedBox(height: Dimensions.paddingSizeDefaultAddress),
+      _buildAddressStreetCustomTextFieldWidget(context),
+      const SizedBox(height: Dimensions.paddingSizeDefaultAddress),
+      _buildTextFormField2(),
+      for (final entry in {
+        'building_number': getTranslated('address_building_number', context)!,
+        'floor': 'الدور',
+        'unit_number': 'رقم الشقة / المكتب',
+        'company_details': 'بيانات الشركة / المكتب'
+      }.entries)
+        Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child:
+                _buildAddressBuildingRequiredTextFormField(entry, context)),
+      _buildAddressLandmarkCustomTextFieldWidget(context),
+      const SizedBox(height: Dimensions.paddingSizeDefaultAddress),
+      // Egypt is fixed internally. The country selector is deliberately hidden.
+      ..._buildCountryChildren(context).where((_) => false),
+    ];
+  }
+
+  List<Widget> _buildGovernorateFields(
+      BuildContext context, AddressController addressController) {
+    return [
+      const SizedBox(height: Dimensions.paddingSizeDefaultAddress),
+      _buildGovernorateDropdownButtonFormField(context, addressController),
+      const SizedBox(height: Dimensions.paddingSizeDefaultAddress),
+      _buildAddressCityCenterCustomTextFieldWidget(context),
+      const SizedBox(height: Dimensions.paddingSizeDefaultAddress),
+      _buildTextFormField(context),
+      const SizedBox(height: 12),
+      _buildValueDropdownButtonFormField(context),
+      if (!widget.fromCheckout) _buildShippingAddressSwitchListTile(context),
+      if (widget.fromCheckout) ..._buildSelectShippingMethodChildren(context),
+      const SizedBox(height: Dimensions.paddingSizeDefaultAddress),
+    ];
+  }
+
+  Widget _buildSaveButton(BuildContext context, AddressController addressController,
+      LocationController locationController) {
+    return Container(
+      height: 50.0,
+      margin: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+      child: CustomButton(
+        isLoading: addressController.isLoading,
+        buttonText: widget.isEnableUpdate
+            ? getTranslated('update_address', context)
+            : getTranslated('save_location', context),
+        onTap: addressController.isLoading
+            ? null
+            : () => _saveAddress(
+                context, addressController, locationController),
+      ),
+    );
+  }
+
+  Future<void> _saveAddress(BuildContext context,
+      AddressController addressController, LocationController locationController) async {
+    if (!(_addressFormKey.currentState?.validate() ?? false)) return;
+    final addressModel = _buildAddressModel(context, locationController);
+    if (widget.isEnableUpdate) {
+      addressModel.id = widget.address!.id;
+      addressController.updateAddress(context,
+          addressModel: addressModel, addressId: addressModel.id);
+      return;
+    }
+    final value = await addressController.addAddress(addressModel,
+        showSuccess: !widget.fromCheckout, refreshList: !widget.fromCheckout);
+    if (value.response?.statusCode != 200 || !context.mounted) return;
+    if (widget.fromCheckout) {
+      final addressId = int.tryParse('${value.response?.data['address_id'] ?? ''}');
+      if (addressId == null) return;
+      await _completeCheckoutAddressSelection(
+          context, addressController, addressId);
+      return;
+    }
+    Navigator.pop(context);
+  }
+
+  AddressModel _buildAddressModel(
+      BuildContext context, LocationController locationController) {
+    return AddressModel(
+      addressType: _addressType,
+      contactPersonName: _contactPersonNameController.text,
+      phone: EgyptPhoneHelper.toInternational(
+          _contactPersonNumberController.text),
+      email: _contactPersonEmailController.text.trim(),
+      // The API retains city for backwards compatibility; state carries the
+      // explicit governorate used by Egypt shipping.
+      state: _selectedGovernorate,
+      city: _cityController.text,
+      zip: _zipCodeController.text,
+      country: _countryCodeController.text,
+      guestId:
+          Provider.of<AuthController>(context, listen: false).getGuestToken(),
+      isBilling: _isBilling,
+      address: locationController.locationController.text,
+      latitude: null,
+      longitude: null,
+      district: _districtController.text.trim(),
+      area: _areaController.text.trim(),
+      buildingNumber: _detailControllers['building_number']!.text.trim(),
+      floor: _detailControllers['floor']!.text.trim(),
+      unitNumber: _detailControllers['unit_number']!.text.trim(),
+      companyDetails: _detailControllers['company_details']!.text.trim(),
+      street: _streetController.text.trim(),
+      landmark: _landmarkController.text.trim(),
+    );
+  }
+
+  Future<void> _completeCheckoutAddressSelection(BuildContext context,
+      AddressController addressController, int addressId) async {
+    final shipping =
+        Provider.of<ShippingController>(context, listen: false);
+    if (!await shipping.quoteForAddress(context, addressId) ||
+        !context.mounted) {
+      return;
+    }
+    if (!await shipping.selectQuoteForAddress(
+            context, addressId, _selectedShippingOption) ||
+        !context.mounted) {
+      return;
+    }
+    final addresses = await addressController.getAddressList();
+    final index =
+        addresses?.indexWhere((item) => item.id == addressId) ?? -1;
+    if (index >= 0 && context.mounted) {
+      Provider.of<CheckoutController>(context, listen: false)
+          .setAddressIndex(index, addressId: addressId);
+      Navigator.of(context).pop();
+    }
+  }
+
+  void _handleTap() {
+    RouterHelper
+        .getSelectLocationScreen(
+            googleMapController:
+                _controller,
+            action: RouteAction
+                .push);
+  }
+
+  void _handleUpdateMapPositionCameraIdle(LocationController locationController, BuildContext context) {
+    if (_updateAddress) {
+      locationController
+          .updateMapPosition(
+              _cameraPosition,
+              true,
+              null,
+              context);
+    } else {
+      _updateAddress = true;
+    }
+  }
+
+  void _handleLocationControllerMapCreated(GoogleMapController controller, LocationController locationController, BuildContext context) {
+    _controller = controller;
+    if (!widget
+            .isEnableUpdate &&
+        _controller != null) {
+      locationController
+          .getCurrentLocation(
+              context, true,
+              mapController:
+                  _controller);
+    }
+  }
+
+  CircularProgressIndicator _buildCircularProgressIndicator(BuildContext context) {
+    return CircularProgressIndicator(
+    valueColor:
+        AlwaysStoppedAnimation<
+            Color>(Theme.of(
+                context)
+            .primaryColor));
+  }
+
+  TextFormField _buildTextFormField2() {
+    return TextFormField(
+    controller: _areaController,
+    decoration:
+        const InputDecoration(labelText: 'المنطقة'),
+    validator: (value) =>
+        value == null || value.trim().isEmpty
+            ? 'أدخل المنطقة'
+            : null);
+  }
+
+  List<Widget> _buildCountryChildren(BuildContext context) {
+    return <Widget>[
+      Text(getTranslated('country', context)!,
+          style: textRegular.copyWith(
+            color: Theme.of(context).hintColor,
+            fontSize: Dimensions.fontSizeSmall,
+          )),
+      const SizedBox(
+          height: Dimensions.paddingSizeExtraSmall),
+      SizedBox(
+          height: 60,
+          child: Consumer<AddressController>(
+              builder: (context, addressController, _) {
+            return _buildCountryColumn(context);
+          })),
+    ];
+  }
+
+  DropdownButtonFormField<String> _buildGovernorateDropdownButtonFormField(BuildContext context, AddressController addressController) {
+    return DropdownButtonFormField<String>(
+      initialValue: _selectedGovernorate,
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText:
+            getTranslated('governorate', context),
+        filled: true,
+        fillColor: Theme.of(context).cardColor,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(
+              color: Theme.of(context).dividerColor),
+        ),
+        prefixIconConstraints:
+            const BoxConstraints.tightFor(
+                width: 52, height: 52),
+        prefixIcon: _buildCityPadding(),
+      ),
+      hint: Text(
+          getTranslated('governorate', context) ??
+              'Governorate'),
+      items: (addressController
+                  .shippingGovernorates.isNotEmpty
+              ? addressController.shippingGovernorates
+              : EgyptLocationHelper.governorates)
+          .map(
+              (governorate) => _buildGovernorateDropdownMenuItem(governorate))
+          .toList(),
+      validator: (value) => value == null
+          ? getTranslated(
+              'governorate_is_required', context)
+          : null,
+      onChanged: (value) => setState(() {
+        _selectedGovernorate = value;
+      }),
+      icon: Icon(Icons.arrow_drop_down,
+          color: Theme.of(context).hintColor),
+    );
+  }
+
+  Padding _buildCityPadding() {
+    return Padding(
+      padding: const EdgeInsets.all(14),
+      child: Image.asset(Images.city,
+          width: 22,
+          height: 22,
+          fit: BoxFit.contain),
+    );
+  }
+
+  DropdownMenuItem<String> _buildGovernorateDropdownMenuItem(String governorate) {
+    return DropdownMenuItem<String>(
+      value: governorate,
+      child: Text(governorate,
+          style: textRegular.copyWith(
+              fontSize: Dimensions
+                  .fontSizeDefault)),
+    );
+  }
+
+  SwitchListTile _buildShippingAddressSwitchListTile(BuildContext context) {
+    return SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(getTranslated('shipping_address', context)!),
+      subtitle: _isBilling ? Text(Directionality.of(context) == TextDirection.rtl
+          ? 'عنوان الفوترة' : 'Billing address') : null,
+      value: !_isBilling,
+      onChanged: (shipping) => setState(() => _isBilling = !shipping),
+    );
+  }
+
+  List<Widget> _buildSelectShippingMethodChildren(BuildContext context) {
+    return [
+      Text(
+        getTranslated(
+                'select_shipping_method', context) ??
+            'Select shipping method',
+        style: textBold.copyWith(
+            fontSize: Dimensions.fontSizeDefault),
+      ),
+      const SizedBox(height: 10),
+      _buildNormalShippingShippingOptionCard(context),
+      const SizedBox(height: 12),
+      _buildSigmaShippingShippingOptionCard(context),
+      const SizedBox(
+          height: Dimensions.paddingSizeDefaultAddress),
+    ];
+  }
+
+  Container _buildAddressFormHintContainer(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Theme.of(context).primaryColor.withValues(alpha: .07),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(children: [
+        Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: Theme.of(context).primaryColor,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: const Icon(Icons.add_location_alt_outlined,
+              color: Colors.white),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            getTranslated('address_form_hint', context) ??
+                'أضف بيانات التوصيل بدقة لإتمام طلبك.',
+            style: textMedium.copyWith(height: 1.45),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  CustomTextFieldWidget _buildEnterContactPersonNameCustomTextFieldWidget(BuildContext context) {
+    return CustomTextFieldWidget(
+      required: true,
+      prefixIcon: Images.user,
+      labelText: getTranslated(
+          'enter_contact_person_name', context),
+      hintText: getTranslated(
+          'enter_contact_person_name', context),
+      inputType: TextInputType.name,
+      controller: _contactPersonNameController,
+      focusNode: _nameNode,
+      nextFocus: _numberNode,
+      inputAction: TextInputAction.next,
+      capitalization: TextCapitalization.words,
+      validator: (value) =>
+          ValidateCheck.validateEmptyText(value,
+              'contact_person_name_is_required'),
+    );
+  }
+
+  Consumer<AuthController> _buildPhoneConsumer() {
+    return Consumer<AuthController>(
+        builder: (context, authProvider, _) {
+      return CustomTextFieldWidget(
+        required: true,
+        labelText: getTranslated('phone', context),
+        hintText: getTranslated(
+            'enter_mobile_number', context),
+        controller: _contactPersonNumberController,
+        focusNode: _numberNode,
+        nextFocus: _emailNode,
+        showCodePicker: false,
+        countryDialCode: _egyptDialCode,
+        validator: (value) => EgyptPhoneHelper.isValidLocal(value ?? '')
+            ? null
+            : 'أدخل رقم موبايل مصري صحيح يبدأ بـ 010 أو 011 أو 012 أو 015',
+        inputAction: TextInputAction.next,
+        inputType: TextInputType.phone,
+      );
+    });
+  }
+
+  CustomTextFieldWidget _buildEmailCustomTextFieldWidget(BuildContext context) {
+    return CustomTextFieldWidget(
+      required: true,
+      prefixIcon: Images.email,
+      labelText: getTranslated('email', context),
+      hintText: getTranslated(
+          'enter_contact_person_email', context),
+      inputType: TextInputType.emailAddress,
+      controller: _contactPersonEmailController,
+      focusNode: _emailNode,
+      nextFocus: _addressNode,
+      inputAction: TextInputAction.next,
+      capitalization: TextCapitalization.words,
+      validator: (value) =>
+          ValidateCheck.validateEmail(value),
+    );
+  }
+
+  Container _buildLocationOnContainer(BuildContext context) {
+    return Container(
+    width: MediaQuery.of(context)
+        .size
+        .width,
+    alignment: Alignment.center,
+    height: MediaQuery.of(context)
+        .size
+        .height,
+    child: Icon(
+      Icons.location_on,
+      size: 40,
+      color: Theme.of(context)
+          .primaryColor,
+    ));
+  }
+
+  Positioned _buildFullscreenPositioned(BuildContext context) {
+    return Positioned(
+    top: 10,
+    right: 0,
+    child: InkWell(
+        onTap: () => RouterHelper
+            .getSelectLocationScreen(
+                googleMapController:
+                    _controller,
+                action:
+                    RouteAction
+                        .push),
+        child: Container(
+            width: 30,
+            height: 30,
+            margin: const EdgeInsets
+                .only(
+                right: Dimensions
+                    .paddingSizeLarge),
+            decoration:
+                BoxDecoration(
+              borderRadius:
+                  BorderRadius.circular(
+                      Dimensions
+                          .paddingSizeSmall),
+              color: Colors.white,
+            ),
+            child: Icon(
+                Icons.fullscreen,
+                color: Theme.of(
+                        context)
+                    .primaryColor,
+                size: 20))));
+  }
+
+  CustomTextFieldWidget _buildAddressExtraDetailsCustomTextFieldWidget(BuildContext context, LocationController locationController) {
+    return CustomTextFieldWidget(
+      labelText:
+          getTranslated('address_extra_details', context)!,
+      hintText: getTranslated(
+          'shipping_address_details', context),
+      inputType: TextInputType.streetAddress,
+      inputAction: TextInputAction.next,
+      focusNode: _addressNode,
+      prefixIcon: Images.address,
+      nextFocus: _zipNode,
+      controller: locationController.locationController,
+    );
+  }
+
+  CustomTextFieldWidget _buildAddressDistrictCustomTextFieldWidget(BuildContext context) {
+    return CustomTextFieldWidget(
+      required: true,
+      labelText:
+          getTranslated('address_district', context),
+      hintText: getTranslated(
+          'address_district_hint', context),
+      prefixIcon: Images.city,
+      controller: _districtController,
+      inputType: TextInputType.streetAddress,
+      inputAction: TextInputAction.next,
+      validator: (value) =>
+          ValidateCheck.validateEmptyText(
+              value, 'area_is_required'),
+    );
+  }
+
+  CustomTextFieldWidget _buildAddressStreetCustomTextFieldWidget(BuildContext context) {
+    return CustomTextFieldWidget(
+      required: true,
+      labelText:
+          getTranslated('address_street', context),
+      hintText:
+          getTranslated('address_street_hint', context),
+      prefixIcon: Images.address,
+      controller: _streetController,
+      inputType: TextInputType.streetAddress,
+      inputAction: TextInputAction.next,
+      validator: (value) =>
+          ValidateCheck.validateEmptyText(
+              value, 'street_is_required'),
+    );
+  }
+
+  TextFormField _buildAddressBuildingRequiredTextFormField(MapEntry<String, String> entry, BuildContext context) {
+    return TextFormField(
+      controller: _detailControllers[entry.key],
+      maxLength: entry.key == 'company_details'
+          ? 500
+          : 100,
+      decoration: InputDecoration(
+          labelText: entry.value,
+          counterText: ''),
+      validator: entry.key == 'building_number'
+          ? (value) => value == null ||
+                  value.trim().isEmpty
+              ? getTranslated('address_building_required', context)!
+              : null
+          : null,
+    );
+  }
+
+  CustomTextFieldWidget _buildAddressLandmarkCustomTextFieldWidget(BuildContext context) {
+    return CustomTextFieldWidget(
+      labelText:
+          getTranslated('address_landmark', context),
+      hintText: getTranslated(
+          'address_landmark_hint', context),
+      prefixIcon: Images.address,
+      controller: _landmarkController,
+      inputType: TextInputType.streetAddress,
+      inputAction: TextInputAction.next,
+    );
+  }
+
+  Column _buildCountryColumn(BuildContext context) {
+    return Column(
+    crossAxisAlignment:
+        CrossAxisAlignment.start,
+    children: [
+      Container(
+        width: MediaQuery.of(context)
+            .size
+            .width,
+        padding: const EdgeInsets.all(
+            Dimensions.paddingSizeDefault),
+        decoration: BoxDecoration(
+            color:
+                Theme.of(context).cardColor,
+            borderRadius:
+                BorderRadius.circular(5),
+            border: Border.all(
+                width: .1,
+                color: Theme.of(context)
+                    .hintColor
+                    .withValues(
+                        alpha: 0.1))),
+        child: Row(children: [
+          Image.asset(Images.country),
+          const SizedBox(
+              width: Dimensions
+                  .paddingSizeSmall),
+          Text(_egyptCountryName,
+              style: textRegular.copyWith(
+                  fontSize: Dimensions
+                      .fontSizeDefault,
+                  color: Theme.of(context)
+                      .textTheme
+                      .bodyLarge!
+                      .color)),
+        ]),
+      ),
+    ]);
+  }
+
+  CustomTextFieldWidget _buildAddressCityCenterCustomTextFieldWidget(BuildContext context) {
+    return CustomTextFieldWidget(
+      required: true,
+      prefixIcon: Images.city,
+      labelText: getTranslated('address_city_center', context),
+      hintText: getTranslated('address_city_center', context),
+      inputType: TextInputType.text,
+      controller: _cityController,
+      inputAction: TextInputAction.next,
+      validator: (value) =>
+          ValidateCheck.validateEmptyText(
+              value, 'city_is_required'),
+    );
+  }
+
+  TextFormField _buildTextFormField(BuildContext context) {
+    return TextFormField(
+      controller: _zipCodeController,
+      focusNode: _zipNode,
+      keyboardType: TextInputType.number,
+      maxLength: 20,
+      decoration: InputDecoration(
+        labelText: Directionality.of(context) == TextDirection.rtl
+            ? 'الرمز البريدي (اختياري)' : 'Postal code (optional)',
+        counterText: '',
+      ),
+    );
+  }
+
+  DropdownButtonFormField<String> _buildValueDropdownButtonFormField(BuildContext context) {
+    return DropdownButtonFormField<String>(
+      initialValue: _addressType,
+      decoration: InputDecoration(labelText: Directionality.of(context) == TextDirection.rtl
+          ? 'نوع العنوان' : 'Address type'),
+      items: [
+        for (final entry in const {
+          'permanent': 'دائم',
+          'home': 'منزل',
+          'office': 'مكتب',
+        }.entries)
+          DropdownMenuItem(value: entry.key, child: Text(
+            Directionality.of(context) == TextDirection.rtl
+                ? entry.value : entry.key[0].toUpperCase() + entry.key.substring(1),
+          )),
+      ],
+      onChanged: (value) {
+        if (value != null) setState(() => _addressType = value);
+      },
+    );
+  }
+
+  _ShippingOptionCard _buildNormalShippingShippingOptionCard(BuildContext context) {
+    return _ShippingOptionCard(
+      selected: _selectedShippingOption == 'normal',
+      icon: Icons.local_shipping_outlined,
+      title:
+          getTranslated('normal_shipping', context) ??
+              'Normal shipping',
+      onTap: () => setState(
+          () => _selectedShippingOption = 'normal'),
+    );
+  }
+
+  _ShippingOptionCard _buildSigmaShippingShippingOptionCard(BuildContext context) {
+    return _ShippingOptionCard(
+      selected: _selectedShippingOption == 'sigma',
+      icon: Icons.bolt_rounded,
+      title:
+          getTranslated('sigma_shipping', context) ??
+              'Sigma shipping',
+      subtitle: getTranslated(
+              'sigma_shipping_recommended',
+              context) ??
+          'Recommended by Sigma',
+      onTap: () => setState(
+          () => _selectedShippingOption = 'sigma'),
     );
   }
 
@@ -939,47 +1009,55 @@ class _ShippingOptionCard extends StatelessWidget {
               width: selected ? 1.5 : 1,
             ),
           ),
-          child: Row(children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: selected
-                    ? Theme.of(context).primaryColor
-                    : Theme.of(context).primaryColor.withValues(alpha: .10),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(icon,
-                  color:
-                      selected ? Colors.white : Theme.of(context).primaryColor),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title,
-                      style: textMedium.copyWith(
-                          fontSize: Dimensions.fontSizeLarge,
-                          color: Theme.of(context).primaryColor)),
-                  if (subtitle != null) ...[
-                    const SizedBox(height: 4),
-                    Text(subtitle!,
-                        style: textRegular.copyWith(
-                            fontSize: Dimensions.fontSizeSmall,
-                            color: Theme.of(context).hintColor)),
-                  ],
-                ],
-              ),
-            ),
-            Icon(
-              selected ? Icons.radio_button_checked : Icons.radio_button_off,
-              size: 20,
-              color: selected
-                  ? Theme.of(context).primaryColor
-                  : Theme.of(context).hintColor,
-            ),
-          ]),
+          child: _buildRadioButtonCheckedRow(context),
         ),
       );
+
+  Row _buildRadioButtonCheckedRow(BuildContext context) {
+    return Row(children: [
+      Container(
+        width: 48,
+        height: 48,
+        decoration: BoxDecoration(
+          color: selected
+              ? Theme.of(context).primaryColor
+              : Theme.of(context).primaryColor.withValues(alpha: .10),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Icon(icon,
+            color:
+                selected ? Colors.white : Theme.of(context).primaryColor),
+      ),
+      const SizedBox(width: 14),
+      Expanded(
+        child: _buildColumn(context),
+      ),
+      Icon(
+        selected ? Icons.radio_button_checked : Icons.radio_button_off,
+        size: 20,
+        color: selected
+            ? Theme.of(context).primaryColor
+            : Theme.of(context).hintColor,
+      ),
+    ]);
+  }
+
+  Column _buildColumn(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title,
+            style: textMedium.copyWith(
+                fontSize: Dimensions.fontSizeLarge,
+                color: Theme.of(context).primaryColor)),
+        if (subtitle != null) ...[
+          const SizedBox(height: 4),
+          Text(subtitle!,
+              style: textRegular.copyWith(
+                  fontSize: Dimensions.fontSizeSmall,
+                  color: Theme.of(context).hintColor)),
+        ],
+      ],
+    );
+  }
 }

@@ -61,62 +61,70 @@ class _OrderScreenState extends State<OrderScreen> {
             1, Provider.of<OrderController>(context, listen: false).selectedType, refresh: true
           );
         },
-        child: Scaffold(
-         appBar: CustomAppBar(title: getTranslated('account_orders', context), isBackButtonExist: widget.isBacButtonExist,
-         onBackPressed: () {
-           if(widget.fromPlaceOrder) {
-             RouterHelper.getDashboardRoute(action: RouteAction.pushReplacement, page: 'home');
-           } else {
-             Navigator.of(context).pop();
-           }
+        child: _buildAccountOrdersScaffold(context),
+      ),
+    );
+  }
+
+  Scaffold _buildAccountOrdersScaffold(BuildContext context) {
+    return Scaffold(
+     appBar: CustomAppBar(title: getTranslated('account_orders', context), isBackButtonExist: widget.isBacButtonExist,
+     onBackPressed: () {
+       if(widget.fromPlaceOrder) {
+         RouterHelper.getDashboardRoute(action: RouteAction.pushReplacement, page: 'home');
+       } else {
+         Navigator.of(context).pop();
+       }
+      },
+     ),
+      body: isGuestMode ? NotLoggedInWidget(message: getTranslated('to_view_the_order_history', context), fromPage: widget.fromDashboard ? '${RouterHelper.dashboardScreen}?page=orders' : RouterHelper.orderScreen, ) :
+      Consumer<OrderController>(
+        builder: (context, orderController, child) {
+          return Column(children: [
+
+
+            Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge, vertical: Dimensions.paddingSizeSmall),
+              child: Row(children: [
+                OrderTypeButton(text: getTranslated('orders_active', context)!, index: 0),
+                const SizedBox(width: Dimensions.paddingSizeSmall),
+                OrderTypeButton(text: getTranslated('orders_past', context)!, index: 1),
+                const SizedBox(width: Dimensions.paddingSizeSmall),
+                OrderTypeButton(text: getTranslated('orders_track', context)!, index: 2)])),
+
+
+
+              _buildNoOrderExpanded(orderController)
+
+            ],
+          );
+        }
+      ),
+    );
+  }
+
+  Expanded _buildNoOrderExpanded(OrderController orderController) {
+    return Expanded(child: orderController.orderTypeIndex == 2
+      ? const GuestOrderTrackingForm()
+      : orderController.orderModel != null ? (orderController.orderModel!.orders != null &&
+        orderController.orderModel!.orders!.isNotEmpty)?
+      SingleChildScrollView(
+        controller: scrollController,
+        child: PaginatedListView(scrollController: scrollController,
+          onPaginate: (int? offset) async{
+            await orderController.getOrderList(offset!, orderController.selectedType);
           },
-         ),
-          body: isGuestMode ? NotLoggedInWidget(message: getTranslated('to_view_the_order_history', context), fromPage: widget.fromDashboard ? '${RouterHelper.dashboardScreen}?page=orders' : RouterHelper.orderScreen, ) :
-          Consumer<OrderController>(
-            builder: (context, orderController, child) {
-              return Column(children: [
-
-
-                Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge, vertical: Dimensions.paddingSizeSmall),
-                  child: Row(children: [
-                    OrderTypeButton(text: getTranslated('orders_active', context)!, index: 0),
-                    const SizedBox(width: Dimensions.paddingSizeSmall),
-                    OrderTypeButton(text: getTranslated('orders_past', context)!, index: 1),
-                    const SizedBox(width: Dimensions.paddingSizeSmall),
-                    OrderTypeButton(text: getTranslated('orders_track', context)!, index: 2)])),
-
-
-
-                  Expanded(child: orderController.orderTypeIndex == 2
-                    ? const GuestOrderTrackingForm()
-                    : orderController.orderModel != null ? (orderController.orderModel!.orders != null &&
-                      orderController.orderModel!.orders!.isNotEmpty)?
-                    SingleChildScrollView(
-                      controller: scrollController,
-                      child: PaginatedListView(scrollController: scrollController,
-                        onPaginate: (int? offset) async{
-                          await orderController.getOrderList(offset!, orderController.selectedType);
-                        },
-                        totalSize: orderController.orderModel?.totalSize,
-                        offset: orderController.orderModel?.offset != null ? int.parse(orderController.orderModel!.offset!):1,
-                        itemView: ListView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: orderController.orderModel?.orders!.length,
-                          padding: const EdgeInsets.all(0),
-                          itemBuilder: (context, index) => OrderWidget(orderModel: orderController.orderModel?.orders![index]),
-                        ),
-                      ),
-                    ) : const NoInternetOrDataScreenWidget(isNoInternet: false, icon: Images.noOrder, message: 'no_order_found') :
-                      const OrderShimmerWidget()
-                  )
-
-                ],
-              );
-            }
+          totalSize: orderController.orderModel?.totalSize,
+          offset: orderController.orderModel?.offset != null ? int.parse(orderController.orderModel!.offset!):1,
+          itemView: ListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: orderController.orderModel?.orders!.length,
+            padding: const EdgeInsets.all(0),
+            itemBuilder: (context, index) => OrderWidget(orderModel: orderController.orderModel?.orders![index]),
           ),
         ),
-      ),
+      ) : const NoInternetOrDataScreenWidget(isNoInternet: false, icon: Images.noOrder, message: 'no_order_found') :
+        const OrderShimmerWidget()
     );
   }
 }

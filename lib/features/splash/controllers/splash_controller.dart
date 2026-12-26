@@ -55,9 +55,7 @@ class SplashController extends ChangeNotifier {
   ) async {
     // final ThemeController themeController = Provider.of<ThemeController>(context, listen: false);
 
-    final configLocalData = kIsWeb
-        ? null
-        : await database.getCacheResponseById(AppConstants.configUri);
+    final configLocalData = await _loadCachedConfigResponse();
 
     bool localMaintainanceMode = false;
 
@@ -66,26 +64,11 @@ class SplashController extends ChangeNotifier {
     if (configLocalData != null) {
       _configModel = ConfigModel.fromJson(jsonDecode(configLocalData.response));
 
-      localMaintainanceMode =
-          (_configModel?.maintenanceModeData?.maintenanceStatus == 1 &&
-              _configModel?.maintenanceModeData?.selectedMaintenanceSystem
-                      ?.customerApp ==
-                  1);
+      localMaintainanceMode = _isLocalMaintenanceActive();
 
       String? currencyCode = splashServiceInterface!.getCurrency();
 
-      for (CurrencyList currencyList in _configModel!.currencyList!) {
-        if (currencyList.id == _configModel!.systemDefaultCurrency) {
-          if (currencyCode == null || currencyCode.isEmpty) {
-            currencyCode = currencyList.code;
-          }
-          _defaultCurrency = currencyList;
-        }
-        if (currencyList.code == 'USD') {
-          _usdCurrency = currencyList;
-        }
-      }
-      getCurrencyData(currencyCode);
+      _assignCurrencies(currencyCode);
 
       if (onLocalDataReceived != null) {
         onLocalDataReceived(configModel);
@@ -96,18 +79,54 @@ class SplashController extends ChangeNotifier {
     ApiResponseModel apiResponse = await splashServiceInterface!.getConfig();
 
     // _configModel = ConfigModel.fromJson(apiResponse.response!.data);
-    bool isSuccess;
+    final bool isSuccess = await _processConfigResponse(
+      apiResponse,
+      hasLocalConfig: configLocalData != null,
+      localMaintainanceMode: localMaintainanceMode,
+      onApiDataReceived: onApiDataReceived,
+    );
+    notifyListeners();
+
+    return isSuccess;
+  }
+
+  Future<CacheResponseData?> _loadCachedConfigResponse() async {
+    return kIsWeb
+        ? null
+        : await database.getCacheResponseById(AppConstants.configUri);
+  }
+
+  bool _isLocalMaintenanceActive() {
+    return (_configModel?.maintenanceModeData?.maintenanceStatus == 1 &&
+        _configModel?.maintenanceModeData?.selectedMaintenanceSystem
+                ?.customerApp ==
+            1);
+  }
+
+  void _assignCurrencies(String? currencyCode) {
+    for (CurrencyList currencyList in _configModel!.currencyList!) {
+      if (currencyList.id == _configModel!.systemDefaultCurrency) {
+        if (currencyCode == null || currencyCode.isEmpty) {
+          currencyCode = currencyList.code;
+        }
+        _defaultCurrency = currencyList;
+      }
+      if (currencyList.code == 'USD') {
+        _usdCurrency = currencyList;
+      }
+    }
+    getCurrencyData(currencyCode);
+  }
+
+  Future<bool> _processConfigResponse(
+    ApiResponseModel apiResponse, {
+    required bool hasLocalConfig,
+    required bool localMaintainanceMode,
+    Function(ConfigModel? configModel)? onApiDataReceived,
+  }) async {
     if (apiResponse.response != null &&
         apiResponse.response!.statusCode == 200) {
-      isSuccess = true;
-      _configModel = ConfigModel.fromJson(apiResponse.response!.data);
-      isConfigCall = true;
-
-      _baseUrls = ConfigModel.fromJson(apiResponse.response!.data).baseUrls;
-
-      _configModel?.hasLocaldb = configLocalData != null;
-
-      _configModel?.localMaintenanceMode = localMaintainanceMode;
+      _applyRemoteConfig(apiResponse, hasLocalConfig, localMaintainanceMode);
 
       if (onApiDataReceived != null) {
         onApiDataReceived(configModel);
@@ -115,86 +134,101 @@ class SplashController extends ChangeNotifier {
 
       String? currencyCode = splashServiceInterface!.getCurrency();
 
-      try {
-        await FirebaseMessaging.instance.getToken();
-        await FirebaseMessaging.instance
-            .subscribeToTopic(AppConstants.maintenanceModeTopic);
-      } catch (e) {
-        debugPrint("====FirebaseException===>>$e");
-      }
+      await _subscribeToMaintenanceTopic();
 
       // themeController.setThemeColor(
       //   primaryColor: ColorHelper.hexCodeToColor(_configModel?.primaryColorCode),
       //   secondaryColor: ColorHelper.hexCodeToColor(_configModel?.secondaryColorCode),
       // );
 
-      for (CurrencyList currencyList in _configModel!.currencyList!) {
-        if (currencyList.id == _configModel!.systemDefaultCurrency) {
-          if (currencyCode == null || currencyCode.isEmpty) {
-            currencyCode = currencyList.code;
+      _assignCurrencies(currencyCode);
+      _scheduleMaintenanceTimerIfNeeded();
+      await _cacheRemoteConfig(apiResponse, hasLocalConfig);
+      _configModel = ConfigModel.fromJson(apiResponse.response!.data);
+
+      return true;
+    }
+    if (apiResponse.response == null) {
+      _hasConnection = false;
+    } else {
+      ApiChecker.checkApi(apiResponse);
+    }
+    return false;
+  }
+
+  void _applyRemoteConfig(
+    ApiResponseModel apiResponse,
+    bool hasLocalConfig,
+    bool localMaintainanceMode,
+  ) {
+    _configModel = ConfigModel.fromJson(apiResponse.response!.data);
+    isConfigCall = true;
+
+    _baseUrls = ConfigModel.fromJson(apiResponse.response!.data).baseUrls;
+
+    _configModel?.hasLocaldb = hasLocalConfig;
+
+    _configModel?.localMaintenanceMode = localMaintainanceMode;
+  }
+
+  Future<void> _subscribeToMaintenanceTopic() async {
+    try {
+      await FirebaseMessaging.instance.getToken();
+      await FirebaseMessaging.instance
+          .subscribeToTopic(AppConstants.maintenanceModeTopic);
+    } catch (e) {
+      debugPrint("====FirebaseException===>>$e");
+    }
+  }
+
+  void _scheduleMaintenanceTimerIfNeeded() {
+    _maintenanceTimer?.cancel();
+    if (_disposed) return;
+    if (_configModel?.maintenanceModeData?.maintenanceStatus == 0) {
+      if (_configModel
+              ?.maintenanceModeData?.selectedMaintenanceSystem?.customerApp ==
+          1) {
+        if (_configModel?.maintenanceModeData?.maintenanceTypeAndDuration
+                ?.maintenanceDuration ==
+            'customize') {
+          DateTime now = DateTime.now();
+          DateTime specifiedDateTime = DateTime.parse(_configModel!
+              .maintenanceModeData!.maintenanceTypeAndDuration!.startDate!);
+
+          Duration difference = specifiedDateTime.difference(now);
+
+          if (difference.inMinutes > 0 &&
+              (difference.inMinutes < 60 || difference.inMinutes == 60)) {
+            _startTimer(specifiedDateTime);
           }
-          _defaultCurrency = currencyList;
-        }
-        if (currencyList.code == 'USD') {
-          _usdCurrency = currencyList;
         }
       }
-      getCurrencyData(currencyCode);
+    }
+  }
 
-      if (_configModel?.maintenanceModeData?.maintenanceStatus == 0) {
-        if (_configModel
-                ?.maintenanceModeData?.selectedMaintenanceSystem?.customerApp ==
-            1) {
-          if (_configModel?.maintenanceModeData?.maintenanceTypeAndDuration
-                  ?.maintenanceDuration ==
-              'customize') {
-            DateTime now = DateTime.now();
-            DateTime specifiedDateTime = DateTime.parse(_configModel!
-                .maintenanceModeData!.maintenanceTypeAndDuration!.startDate!);
-
-            Duration difference = specifiedDateTime.difference(now);
-
-            if (difference.inMinutes > 0 &&
-                (difference.inMinutes < 60 || difference.inMinutes == 60)) {
-              _startTimer(specifiedDateTime);
-            }
-          }
-        }
-      }
-
-      if (!kIsWeb) {
-        if (configLocalData != null) {
-          await database.updateCacheResponse(
-              AppConstants.configUri,
-              CacheResponseCompanion(
-                endPoint: const Value(AppConstants.configUri),
-                header: Value(jsonEncode(apiResponse.response!.headers.map)),
-                response: Value(jsonEncode(apiResponse.response!.data)),
-              ));
-        } else {
-          await database.insertCacheResponse(
+  Future<void> _cacheRemoteConfig(
+    ApiResponseModel apiResponse,
+    bool hasLocalConfig,
+  ) async {
+    if (!kIsWeb) {
+      if (hasLocalConfig) {
+        await database.updateCacheResponse(
+            AppConstants.configUri,
             CacheResponseCompanion(
               endPoint: const Value(AppConstants.configUri),
               header: Value(jsonEncode(apiResponse.response!.headers.map)),
               response: Value(jsonEncode(apiResponse.response!.data)),
-            ),
-          );
-        }
-      }
-      _configModel = ConfigModel.fromJson(apiResponse.response!.data);
-
-      isSuccess = true;
-    } else {
-      isSuccess = false;
-      if (apiResponse.response == null) {
-        _hasConnection = false;
+            ));
       } else {
-        ApiChecker.checkApi(apiResponse);
+        await database.insertCacheResponse(
+          CacheResponseCompanion(
+            endPoint: const Value(AppConstants.configUri),
+            header: Value(jsonEncode(apiResponse.response!.headers.map)),
+            response: Value(jsonEncode(apiResponse.response!.data)),
+          ),
+        );
       }
     }
-    notifyListeners();
-
-    return isSuccess;
   }
 
   void setFirstTimeConnectionCheck(bool isChecked) {
@@ -266,8 +300,19 @@ class SplashController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Timer? _maintenanceTimer;
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _maintenanceTimer?.cancel();
+    super.dispose();
+  }
+
   void _startTimer(DateTime startTime) {
-    Timer.periodic(const Duration(seconds: 30), (Timer timer) {
+    _maintenanceTimer?.cancel();
+    _maintenanceTimer = Timer.periodic(const Duration(seconds: 30), (Timer timer) {
       DateTime now = DateTime.now();
 
       if (now.isAfter(startTime) || now.isAtSameMomentAs(startTime)) {

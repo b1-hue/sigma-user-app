@@ -143,201 +143,70 @@ class ProductDetailsModel {
         this.restockRequestedList,
         this.isRestockRequested,
         this.clearanceSale
-      }) {
-    if (id != null) {
-      _id = id;
-    }
-    if (addedBy != null) {
-      _addedBy = addedBy;
-    }
-    if (userId != null) {
-      _userId = userId;
-    }
-    if (name != null) {
-      _name = name;
-    }
-    if (slug != null) {
-      _slug = slug;
-    }
-    if (productType != null) {
-      _productType = productType;
-    }
-    if (categoryIds != null) {
-      _categoryIds = categoryIds;
-    }
-    if (brandId != null) {
-      _brandId = brandId;
-    }
-    if (unit != null) {
-      _unit = unit;
-    }
-    if (minQty != null) {
-      _minQty = minQty;
-    }
-    if (refundable != null) {
-      _refundable = refundable;
-    }
-    if (digitalProductType != null) {
-      _digitalProductType = digitalProductType;
-    }
-    if (digitalFileReady != null) {
-      _digitalFileReady = digitalFileReady;
-    }
-    if (images != null) {
-      _images = images;
-    }
-    _imagesFullUrl = imagesFullUrl;
-    if (colorImage != null) {
-      _colorImage = colorImage;
-    }
-
-    if (colorImagesFullUrl != null) {
-      _colorImagesFullUrl = colorImagesFullUrl;
-    }
-    if (thumbnail != null) {
-      _thumbnail = thumbnail;
-    }
-    _thumbnailFullUrl = thumbnailFullUrl;
-    if (featured != null) {
-      _featured = featured;
-    }
-
-    if (videoProvider != null) {
-      _videoProvider = videoProvider;
-    }
-    if (videoUrl != null) {
-      _videoUrl = videoUrl;
-    }
-    if (colors != null) {
-      _colors = colors;
-    }
-    if (variantProduct != null) {
-      _variantProduct = variantProduct;
-    }
-    if (attributes != null) {
-      _attributes = attributes;
-    }
-    if (choiceOptions != null) {
-      _choiceOptions = choiceOptions;
-    }
-    if (variation != null) {
-      _variation = variation;
-    }
-    if (published != null) {
-      _published = published;
-    }
-    if (unitPrice != null) {
-      _unitPrice = unitPrice;
-    }
-    if (purchasePrice != null) {
-      _purchasePrice = purchasePrice;
-    }
-    if (tax != null) {
-      _tax = tax;
-    }
-    if (taxModel != null) {
-      _taxModel = taxModel;
-    }
-    if (taxType != null) {
-      _taxType = taxType;
-    }
-    if (discount != null) {
-      _discount = discount;
-    }
-    if (discountType != null) {
-      _discountType = discountType;
-    }
-    if (currentStock != null) {
-      _currentStock = currentStock;
-    }
-    if (minimumOrderQty != null) {
-      _minimumOrderQty = minimumOrderQty;
-    }
-    if (details != null) {
-      _details = details;
-    }
-    if (freeShipping != null) {
-      _freeShipping = freeShipping;
-    }
-
-    if (createdAt != null) {
-      _createdAt = createdAt;
-    }
-    if (updatedAt != null) {
-      _updatedAt = updatedAt;
-    }
-    if (status != null) {
-      _status = status;
-    }
-    if (featuredStatus != null) {
-      _featuredStatus = featuredStatus;
-    }
-    if (metaTitle != null) {
-      _metaTitle = metaTitle;
-    }
-    if (metaDescription != null) {
-      _metaDescription = metaDescription;
-    }
-    if (metaImage != null) {
-      _metaImage = metaImage;
-    }
-    if (requestStatus != null) {
-      _requestStatus = requestStatus;
-    }
-    if (deniedNote != null) {
-      _deniedNote = deniedNote;
-    }
-    if (shippingCost != null) {
-      _shippingCost = shippingCost;
-    }
-    if (multiplyQty != null) {
-      _multiplyQty = multiplyQty;
-    }
-    if (code != null) {
-      _code = code;
-    }
-    if (reviewsCount != null) {
-      _reviewsCount = reviewsCount;
-    }
-    if (averageReview != null) {
-      _averageReview = averageReview;
-    }
-    if (reviews != null) {
-      _reviews = reviews;
-    }
-    if (seller != null) {
-      _seller = seller;
-    }
-    if (digitalProductFileTypes != null) {
-      _digitalProductFileTypes = digitalProductFileTypes;
-    }
-
-    if (digitalProductExtensions != null) {
-      _digitalProductExtensions = digitalProductExtensions;
-    }
-
-    if (digitalVariation != null) {
-      _digitalVariation = digitalVariation;
-    }
-
-    if (productImagesNull != null) {
-      _productImagesNull = productImagesNull;
-    }
-
-    if(previewFileFullUrl != null){
-      _previewFileFullUrl = previewFileFullUrl;
-    }
-
-    if(authors != null){
-      _authors = authors;
-    }
-
-    if(publishingHouse != null){
-      _publishingHouse = publishingHouse;
-    }
-
-    this.wishList;
-    clearanceSale;
+      }) :
+        _id = id,
+        _addedBy = addedBy,
+        _userId = userId,
+        _name = name,
+        _slug = slug,
+        _productType = productType,
+        _categoryIds = categoryIds,
+        _brandId = brandId,
+        _unit = unit,
+        _minQty = minQty,
+        _refundable = refundable,
+        _digitalProductType = digitalProductType,
+        _digitalFileReady = digitalFileReady,
+        _images = images,
+        _imagesFullUrl = imagesFullUrl,
+        _colorImage = colorImage,
+        _colorImagesFullUrl = colorImagesFullUrl,
+        _thumbnail = thumbnail,
+        _thumbnailFullUrl = thumbnailFullUrl,
+        _featured = featured,
+        _videoProvider = videoProvider,
+        _videoUrl = videoUrl,
+        _colors = colors,
+        _variantProduct = variantProduct,
+        _attributes = attributes,
+        _choiceOptions = choiceOptions,
+        _variation = variation,
+        _published = published,
+        _unitPrice = unitPrice,
+        _purchasePrice = purchasePrice,
+        _tax = tax,
+        _taxModel = taxModel,
+        _taxType = taxType,
+        _discount = discount,
+        _discountType = discountType,
+        _currentStock = currentStock,
+        _minimumOrderQty = minimumOrderQty,
+        _details = details,
+        _freeShipping = freeShipping,
+        _createdAt = createdAt,
+        _updatedAt = updatedAt,
+        _status = status,
+        _featuredStatus = featuredStatus,
+        _metaTitle = metaTitle,
+        _metaDescription = metaDescription,
+        _metaImage = metaImage,
+        _requestStatus = requestStatus,
+        _deniedNote = deniedNote,
+        _shippingCost = shippingCost,
+        _multiplyQty = multiplyQty,
+        _code = code,
+        _reviewsCount = reviewsCount,
+        _averageReview = averageReview,
+        _reviews = reviews,
+        _seller = seller,
+        _digitalProductFileTypes = digitalProductFileTypes,
+        _digitalProductExtensions = digitalProductExtensions,
+        _digitalVariation = digitalVariation,
+        _productImagesNull = productImagesNull,
+        _previewFileFullUrl = previewFileFullUrl,
+        _authors = authors,
+        _publishingHouse = publishingHouse {
+    if (wishList != null) this.wishList = wishList;
   }
 
   int? get id => _id;
@@ -407,6 +276,16 @@ class ProductDetailsModel {
   List<String?>? get publishingHouse => _publishingHouse;
 
   ProductDetailsModel.fromJson(Map<String, dynamic> json) {
+    _readIdentity(json);
+    _readGallery(json);
+    _readOptions(json);
+    _readPricingAndStock(json);
+    _readListingDetails(json);
+    _readSellerAndMedia(json);
+    _readRestockAndSale(json);
+  }
+
+  void _readIdentity(Map<String, dynamic> json) {
     _id = json['id'];
     _administrativeReference = json['administrative_reference']?.toString();
     _addedBy = json['added_by'];
@@ -428,6 +307,9 @@ class ProductDetailsModel {
     _digitalFileReady = json['digital_file_ready'];
     // _images = json['images'].cast<String>();
     // gallery_full_url starts with the main image like the website; older servers only send images_full_url.
+  }
+
+  void _readGallery(Map<String, dynamic> json) {
     final gallery = json['gallery_full_url'] ?? json['images_full_url'];
     if (gallery != null) {
       _imagesFullUrl = <ImageFullUrl>[];
@@ -453,6 +335,9 @@ class ProductDetailsModel {
     _featured = json['featured'];
     _videoProvider = json['video_provider'];
     _videoUrl = json['video_url'];
+  }
+
+  void _readOptions(Map<String, dynamic> json) {
     if (json['colors_formatted'] != null) {
       _colors = <ColorModel>[];
       json['colors_formatted'].forEach((v) {
@@ -485,6 +370,9 @@ class ProductDetailsModel {
             (key, value) => MapEntry(key, List<String>.from(value)),
       );
     }
+  }
+
+  void _readPricingAndStock(Map<String, dynamic> json) {
     if (json['digital_variation'] != null) {
       _digitalVariation = <DigitalVariation>[];
       json['digital_variation'].forEach((v) {
@@ -509,7 +397,9 @@ class ProductDetailsModel {
     }else{
       _minimumOrderQty = 1;
     }
+  }
 
+  void _readListingDetails(Map<String, dynamic> json) {
     _details = json['details'];
     _productionDate = json['production_date']?.toString();
     _expiryDate = json['expiry_date']?.toString();
@@ -539,6 +429,9 @@ class ProductDetailsModel {
         _reviews!.add(Reviews.fromJson(v));
       });
     }
+  }
+
+  void _readSellerAndMedia(Map<String, dynamic> json) {
     _seller = json['seller'] != null ? Seller.fromJson(json['seller']) : null;
     if(json['wish_list_count'] != null){
       try{
@@ -565,7 +458,9 @@ class ProductDetailsModel {
     if(json['digital_product_authors_names'] != null && json['digital_product_authors_names'] is !String && json['digital_product_authors_names'] is List){
       _authors = json['digital_product_authors_names'] != null ? json['digital_product_authors_names'].cast<String>() : [];
     }
+  }
 
+  void _readRestockAndSale(Map<String, dynamic> json) {
     if(json['digital_product_publishing_house_names'] != null && json['digital_product_publishing_house_names'] is !String && json['digital_product_publishing_house_names'] is List){
       _publishingHouse = json['digital_product_publishing_house_names'] != null ? json['digital_product_publishing_house_names'].cast<String>() : [];
     }
@@ -583,7 +478,6 @@ class ProductDetailsModel {
     clearanceSale = json['clearance_sale'] != null
       ? ClearanceSale.fromJson(json['clearance_sale'])
       : null;
-
   }
 }
 
@@ -829,14 +723,7 @@ class ColorImage {
   String? color;
   String? imageName;
 
-  ColorImage({String? color, String? imageName}) {
-    if (color != null) {
-      color = color;
-    }
-    if (imageName != null) {
-      imageName = imageName;
-    }
-  }
+  ColorImage({this.color, this.imageName});
 
   ColorImage.fromJson(Map<String, dynamic> json) {
     color = json['color'];

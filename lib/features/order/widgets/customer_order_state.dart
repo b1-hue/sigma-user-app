@@ -86,12 +86,7 @@ class CustomerOrderState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (order.orderStatus == 'delivered') {
-      return Container(
-        margin: const EdgeInsets.all(16),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(12)),
-        child: Row(children: [Icon(Icons.check_circle, color: Colors.green.shade700), const SizedBox(width: 10), Text(getTranslated('delivered', context)!, style: TextStyle(color: Colors.green.shade700, fontWeight: FontWeight.bold))]),
-      );
+      return _buildDeliveredContainer(context);
     }
     final refund = order.purchaseEligibility?['package_refund'];
     if (refund is Map) {
@@ -100,12 +95,7 @@ class CustomerOrderState extends StatelessWidget {
           ? 'تم تسجيل رد المبلغ.'
           : getTranslated('order_refund_pending', context)!));
     }
-    final shipments = order.shipmentCount > 1
-        ? Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Text('يُجهَّز طلبك من أكثر من تاجر ويصلك على ${order.shipmentCount} شحنات.',
-                style: Theme.of(context).textTheme.bodySmall))
-        : const SizedBox.shrink();
+    final shipments = _buildShipmentsNotice(context);
     if (order.customerFulfillmentStatus == null ||
         !['pending', 'confirmed', 'processing'].contains(order.orderStatus)) {
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [shipments, _cancelSection(context)]);
@@ -115,6 +105,25 @@ class CustomerOrderState extends StatelessWidget {
         .toList();
     final preparing =
         reasons.isEmpty || order.customerFulfillmentStatus == 'preparing';
+    final message = _buildPendingMessage(reasons, preparing);
+    final colors = Theme.of(context).colorScheme;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      shipments,
+      _buildColorsContainer(colors, preparing, message, reasons, context),
+      _cancelSection(context),
+    ]);
+  }
+
+  Widget _buildShipmentsNotice(BuildContext context) {
+    return order.shipmentCount > 1
+        ? Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text('يُجهَّز طلبك من أكثر من تاجر ويصلك على ${order.shipmentCount} شحنات.',
+                style: Theme.of(context).textTheme.bodySmall))
+        : const SizedBox.shrink();
+  }
+
+  String _buildPendingMessage(List<String> reasons, bool preparing) {
     const labels = {
       'order_payment_rejected': 'إعادة تقديم إثبات الدفع بعد رفضه',
       'order_payment_review': 'الدفع قيد المراجعة',
@@ -124,57 +133,68 @@ class CustomerOrderState extends StatelessWidget {
     // Payment under review is said once, in short words.
     final underReview = order.purchaseEligibility?['stage'] == 'payment_under_review' ||
         (reasons.length == 1 && reasons.first == 'order_payment_review');
-    final message = underReview
+    return underReview
         ? 'الدفع قيد المراجعة'
         : (order.purchaseEligibility?['message'] as String?) ??
             (preparing ? 'قيد التجهيز' : 'الطلب بانتظار ${reasons.map((e) => labels[e] ?? e).join(' و')}');
-    final colors = Theme.of(context).colorScheme;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      shipments,
-      Container(
-        margin: const EdgeInsets.all(16),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-            color: colors.secondaryContainer,
-            borderRadius: BorderRadius.circular(12)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Icon(preparing ? Icons.inventory_2_outlined : Icons.schedule_rounded,
-                color: colors.onSecondaryContainer),
-            const SizedBox(width: 10),
-            Expanded(
-                child: Text(message,
-                    style: TextStyle(
-                        color: colors.onSecondaryContainer,
-                        fontWeight: FontWeight.w600)))
-          ]),
-          if (reasons.contains('order_payment_rejected') && order.id != null)
-            TextButton.icon(
-                onPressed: () async {
-                  final submitted = await Navigator.of(context).push<bool>(
-                      MaterialPageRoute(
-                          builder: (_) => OrderPaymentRetryScreen(
-                              orderId: order.id!,
-                              amount: order.orderAmount ?? 0)));
-                  if (submitted == true && context.mounted) {
-                    await _refresh(context);
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                        content: Text('الدفع قيد المراجعة. حدّث تفاصيل الطلب لمتابعة الحالة.')));
-                  }
-                },
-                icon: const Icon(Icons.upload_file_outlined),
-                label: const Text('إعادة تقديم إثبات الدفع')),
-          if (order.purchaseEligibility?['next_action'] == 'choose_package')
-            TextButton.icon(
-                onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                        builder: (_) => const MonthlySubscriptionScreen())),
-                icon: const Icon(Icons.calendar_month_outlined),
-                label: const Text('الباقات')),
-        ]),
-      ),
-      _cancelSection(context),
+  }
+
+  Container _buildDeliveredContainer(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(12)),
+      child: Row(children: [Icon(Icons.check_circle, color: Colors.green.shade700), const SizedBox(width: 10), Text(getTranslated('delivered', context)!, style: TextStyle(color: Colors.green.shade700, fontWeight: FontWeight.bold))]),
+    );
+  }
+
+  Container _buildColorsContainer(ColorScheme colors, bool preparing, String message, List<String> reasons, BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+          color: colors.secondaryContainer,
+          borderRadius: BorderRadius.circular(12)),
+      child: _buildIdColumn(preparing, colors, message, reasons, context),
+    );
+  }
+
+  Column _buildIdColumn(bool preparing, ColorScheme colors, String message, List<String> reasons, BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Icon(preparing ? Icons.inventory_2_outlined : Icons.schedule_rounded,
+            color: colors.onSecondaryContainer),
+        const SizedBox(width: 10),
+        Expanded(
+            child: Text(message,
+                style: TextStyle(
+                    color: colors.onSecondaryContainer,
+                    fontWeight: FontWeight.w600)))
+      ]),
+      if (reasons.contains('order_payment_rejected') && order.id != null)
+        TextButton.icon(
+            onPressed: () async {
+              final submitted = await Navigator.of(context).push<bool>(
+                  MaterialPageRoute(
+                      builder: (_) => OrderPaymentRetryScreen(
+                          orderId: order.id!,
+                          amount: order.orderAmount ?? 0)));
+              if (submitted == true && context.mounted) {
+                await _refresh(context);
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                    content: Text('الدفع قيد المراجعة. حدّث تفاصيل الطلب لمتابعة الحالة.')));
+              }
+            },
+            icon: const Icon(Icons.upload_file_outlined),
+            label: const Text('إعادة تقديم إثبات الدفع')),
+      if (order.purchaseEligibility?['next_action'] == 'choose_package')
+        TextButton.icon(
+            onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                    builder: (_) => const MonthlySubscriptionScreen())),
+            icon: const Icon(Icons.calendar_month_outlined),
+            label: const Text('الباقات')),
     ]);
   }
 }

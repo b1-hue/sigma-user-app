@@ -92,45 +92,49 @@ class SigmaMenuTile extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(
               horizontal: SigmaCare.space12, vertical: SigmaCare.space8),
-          child: Row(children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: tint.withValues(alpha: .09),
-                borderRadius: BorderRadius.circular(SigmaCare.radiusField),
-              ),
-              alignment: Alignment.center,
-              child: Icon(icon, size: 19, color: tint),
-            ),
-            const SizedBox(width: SigmaCare.space12),
-            Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(title,
-                        style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: danger ? SigmaCare.danger : SigmaCare.ink)),
-                    if (subtitle != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Text(subtitle!,
-                            style: const TextStyle(
-                                fontSize: 12, color: SigmaCare.muted)),
-                      ),
-                  ]),
-            ),
-            trailing ??
-                (onTap == null || danger
-                    ? const SizedBox.shrink()
-                    : Icon(Icons.chevron_right,
-                        size: 20, color: SigmaCare.muted)),
-          ]),
+          child: _buildChevronRightRow(tint),
         ),
       ),
     );
+  }
+
+  Row _buildChevronRightRow(Color tint) {
+    return Row(children: [
+      Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: tint.withValues(alpha: .09),
+          borderRadius: BorderRadius.circular(SigmaCare.radiusField),
+        ),
+        alignment: Alignment.center,
+        child: Icon(icon, size: 19, color: tint),
+      ),
+      const SizedBox(width: SigmaCare.space12),
+      Expanded(
+        child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(title,
+                  style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: danger ? SigmaCare.danger : SigmaCare.ink)),
+              if (subtitle != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(subtitle!,
+                      style: const TextStyle(
+                          fontSize: 12, color: SigmaCare.muted)),
+                ),
+            ]),
+      ),
+      trailing ??
+          (onTap == null || danger
+              ? const SizedBox.shrink()
+              : Icon(Icons.chevron_right,
+                  size: 20, color: SigmaCare.muted)),
+    ]);
   }
 }

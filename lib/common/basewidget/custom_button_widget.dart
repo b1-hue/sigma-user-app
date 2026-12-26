@@ -52,63 +52,71 @@ class CustomButton extends StatelessWidget {
     return TextButton(
       onPressed: isLoading ? null : onTap as void Function()?,
       style: TextButton.styleFrom(padding: const EdgeInsets.all(0)),
-      child: Container(
-        height: buttonHeight,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-            border: isBorder
-                ? Border.all(
-                    color: borderColor ?? Theme.of(context).primaryColor,
-                    width: borderWidth ?? 1)
-                : null,
-            color: surface,
-            borderRadius: BorderRadius.circular(radius != null
-                ? radius!
-                : isBorder
-                    ? Dimensions.paddingSizeExtraSmall
-                    : Dimensions.paddingSizeSmall)),
-        child: isLoading
-            ? Center(
-                child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  SizedBox(
-                    height: 15,
-                    width: 15,
-                    child: CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(progressColor),
-                      strokeWidth: 2,
-                    ),
+      child: _buildLoadingContainer(context, surface, progressColor, foreground),
+    );
+  }
+
+  Container _buildLoadingContainer(BuildContext context, Color surface, Color progressColor, Color foreground) {
+    return Container(
+      height: buttonHeight,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+          border: isBorder
+              ? Border.all(
+                  color: borderColor ?? Theme.of(context).primaryColor,
+                  width: borderWidth ?? 1)
+              : null,
+          color: surface,
+          borderRadius: BorderRadius.circular(radius != null
+              ? radius!
+              : isBorder
+                  ? Dimensions.paddingSizeExtraSmall
+                  : Dimensions.paddingSizeSmall)),
+      child: isLoading
+          ? Center(
+              child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox(
+                  height: 15,
+                  width: 15,
+                  child: CircularProgressIndicator(
+                    valueColor: AlwaysStoppedAnimation<Color>(progressColor),
+                    strokeWidth: 2,
                   ),
-                  const SizedBox(width: Dimensions.paddingSizeSmall),
-                  Text(getTranslated('loading', context)!,
-                      style: textBold.copyWith(color: progressColor)),
-                ],
-              ))
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (leftIcon != null)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 5),
-                      child: SizedBox(
-                          width: 30,
-                          child: Padding(
-                            padding: const EdgeInsets.all(
-                                Dimensions.paddingSizeExtraSmall),
-                            child: Image.asset(leftIcon!, color: foreground),
-                          )),
-                    ),
-                  Flexible(
-                    child: Text(buttonText ?? "",
-                        style: titilliumSemiBold.copyWith(
-                          fontSize: fontSize ?? 16,
-                          color: foreground,
-                        )),
-                  ),
-                ],
-              ),
-      ),
+                ),
+                const SizedBox(width: Dimensions.paddingSizeSmall),
+                Text(getTranslated('loading', context)!,
+                    style: textBold.copyWith(color: progressColor)),
+              ],
+            ))
+          : _buildForegroundRow(foreground),
+    );
+  }
+
+  Row _buildForegroundRow(Color foreground) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (leftIcon != null)
+          Padding(
+            padding: const EdgeInsets.only(right: 5),
+            child: SizedBox(
+                width: 30,
+                child: Padding(
+                  padding: const EdgeInsets.all(
+                      Dimensions.paddingSizeExtraSmall),
+                  child: Image.asset(leftIcon!, color: foreground),
+                )),
+          ),
+        Flexible(
+          child: Text(buttonText ?? "",
+              style: titilliumSemiBold.copyWith(
+                fontSize: fontSize ?? 16,
+                color: foreground,
+              )),
+        ),
+      ],
     );
   }
 }

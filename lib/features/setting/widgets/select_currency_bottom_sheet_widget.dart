@@ -31,73 +31,81 @@ class _SelectCurrencyBottomSheetWidgetState extends State<SelectCurrencyBottomSh
 
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(Dimensions.paddingSizeDefault))
             ),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Container(width: 40,height: 5,decoration: BoxDecoration(
-                  color: Theme.of(context).hintColor.withValues(alpha:.5),
-                  borderRadius: BorderRadius.circular(20)
-              ),),
-              const SizedBox(height: 20,),
-
-              Text(getTranslated('select_currency', context)!, style: textBold.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge?.color),),
-
-              Padding(padding: const EdgeInsets.only(top: Dimensions.paddingSizeSmall, bottom: Dimensions.paddingSizeSmall),
-                child: Text('${getTranslated('choose_your_currency_to_proceed', context)}',textAlign: TextAlign.center, style: textRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)),),
-
-              if(currencyProvider.configModel != null && currencyProvider.configModel!.currencyList != null && currencyProvider.configModel!.currencyList!.isNotEmpty)
-              RepaintBoundary(
-                child: ListView.builder(
-                  padding: EdgeInsets.zero,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: currencyProvider.configModel?.currencyList?.length,
-                    shrinkWrap: true,
-                    itemBuilder: (context, index){
-                      return currencyProvider.configModel?.currencyList![index].status == false ? const SizedBox() : InkWell(
-                        onTap: (){
-                          setState(() {
-                            selectedIndex = index;
-                          });
-                        },
-                        child: Padding(padding: const EdgeInsets.fromLTRB(Dimensions.paddingSizeDefault, 0,Dimensions.paddingSizeDefault, 0),
-                          child: Container(decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-                              color: selectedIndex == index? Theme.of(context).primaryColor.withValues(alpha:.1): Theme.of(context).cardColor),
-                            child: Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeEight),
-                              child: Row(children: [
-                                Container(width : 40,height: 40,
-                                    padding: const EdgeInsets.all(Dimensions.paddingSizeEight),
-                                    decoration:BoxDecoration(shape: BoxShape.circle,
-                                        color: selectedIndex == index? Theme.of(context).primaryColor: Theme.of(context).primaryColor.withValues(alpha:.5)) ,
-                                    child: Center(
-                                      child: Text(
-                                          currencyProvider.configModel!.currencyList![index].symbol ?? '',
-                                          style: textRegular.copyWith(color : Colors.white),
-                                      ),
-                                    ),
-                                ),
-
-                                Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                                  child: Padding(padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                                    child: Text(currencyProvider.configModel!.currencyList![index].name!, style: textRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color) )))
-
-                              ],),
-                            ),),
-                        ),
-                      );
-
-                    }),
-              ),
-
-              Padding(padding: const EdgeInsets.fromLTRB( Dimensions.paddingSizeSmall, Dimensions.paddingSizeSmall, Dimensions.paddingSizeSmall,0),
-                child: CustomButton(buttonText: '${getTranslated('select', context)}', onTap: (){
-                  Provider.of<SplashController>(context, listen: false).setCurrency(selectedIndex);
-                  Navigator.pop(context);
-                },),
-              )
-
-            ],),
+            child: _buildSelectCurrencyColumn(context, currencyProvider),
           ),
         );
       }
+    );
+  }
+
+  Column _buildSelectCurrencyColumn(BuildContext context, SplashController currencyProvider) {
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Container(width: 40,height: 5,decoration: BoxDecoration(
+          color: Theme.of(context).hintColor.withValues(alpha:.5),
+          borderRadius: BorderRadius.circular(20)
+      ),),
+      const SizedBox(height: 20,),
+
+      Text(getTranslated('select_currency', context)!, style: textBold.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge?.color),),
+
+      Padding(padding: const EdgeInsets.only(top: Dimensions.paddingSizeSmall, bottom: Dimensions.paddingSizeSmall),
+        child: Text('${getTranslated('choose_your_currency_to_proceed', context)}',textAlign: TextAlign.center, style: textRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)),),
+
+      if(currencyProvider.configModel != null && currencyProvider.configModel!.currencyList != null && currencyProvider.configModel!.currencyList!.isNotEmpty)
+      RepaintBoundary(
+        child: ListView.builder(
+          padding: EdgeInsets.zero,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: currencyProvider.configModel?.currencyList?.length,
+            shrinkWrap: true,
+            itemBuilder: (context, index){
+              return currencyProvider.configModel?.currencyList![index].status == false ? const SizedBox() : _buildCurrencyProviderInkWell(index, context, currencyProvider);
+
+            }),
+      ),
+
+      Padding(padding: const EdgeInsets.fromLTRB( Dimensions.paddingSizeSmall, Dimensions.paddingSizeSmall, Dimensions.paddingSizeSmall,0),
+        child: CustomButton(buttonText: '${getTranslated('select', context)}', onTap: (){
+          Provider.of<SplashController>(context, listen: false).setCurrency(selectedIndex);
+          Navigator.pop(context);
+        },),
+      )
+
+    ],);
+  }
+
+  InkWell _buildCurrencyProviderInkWell(int index, BuildContext context, SplashController currencyProvider) {
+    return InkWell(
+      onTap: (){
+        setState(() {
+          selectedIndex = index;
+        });
+      },
+      child: Padding(padding: const EdgeInsets.fromLTRB(Dimensions.paddingSizeDefault, 0,Dimensions.paddingSizeDefault, 0),
+        child: Container(decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
+            color: selectedIndex == index? Theme.of(context).primaryColor.withValues(alpha:.1): Theme.of(context).cardColor),
+          child: Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeEight),
+            child: Row(children: [
+              Container(width : 40,height: 40,
+                  padding: const EdgeInsets.all(Dimensions.paddingSizeEight),
+                  decoration:BoxDecoration(shape: BoxShape.circle,
+                      color: selectedIndex == index? Theme.of(context).primaryColor: Theme.of(context).primaryColor.withValues(alpha:.5)) ,
+                  child: Center(
+                    child: Text(
+                        currencyProvider.configModel!.currencyList![index].symbol ?? '',
+                        style: textRegular.copyWith(color : Colors.white),
+                    ),
+                  ),
+              ),
+
+              Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
+                child: Padding(padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+                  child: Text(currencyProvider.configModel!.currencyList![index].name!, style: textRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color) )))
+
+            ],),
+          ),),
+      ),
     );
   }
 }

@@ -15,41 +15,45 @@ class InboxShimmerWidget extends StatelessWidget {
       itemCount: 15,
       padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
       itemBuilder: (context, index) {
-        return Padding(padding: const EdgeInsets.only(bottom: 10.0),
-          child: Container(padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(5),
-                color: Provider.of<ThemeController>(context).darkTheme ?
-                Theme.of(context).primaryColor.withValues(alpha:.05) :
-                Theme.of(context).cardColor,
-                boxShadow: [BoxShadow(color: Colors.grey.withValues(alpha:0.3), spreadRadius: 1, blurRadius: 5)]),
-            child: Shimmer.fromColors(baseColor: Theme.of(context).cardColor,
-              highlightColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-              enabled: true,
-              child: Padding(padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
-                child: Row(children: [
-                  const CircleAvatar(radius: 40, child: Icon(Icons.person)),
-                  Expanded(child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                      child: Column(children: [
-                        Container(height: 15, color: Provider.of<ThemeController>(context).darkTheme ?
-                        Theme.of(context).primaryColor.withValues(alpha:.05) :
-                        Theme.of(context).cardColor),
-                        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                        Container(height: 15, color: Provider.of<ThemeController>(context).darkTheme ?
-                        Theme.of(context).primaryColor.withValues(alpha:.05) :
-                        Theme.of(context).cardColor,)]))),
-                  Column(mainAxisAlignment: MainAxisAlignment.center,crossAxisAlignment: CrossAxisAlignment.end,  children: [
-                    Container(height: 10, width: 120, color:  Theme.of(context).colorScheme.secondaryContainer),
-                    const SizedBox(height: Dimensions.paddingSizeSmall),
-                    Container(height: 10, width: 50,
-                      decoration: BoxDecoration(color: Theme.of(context).cardColor)),
-                  ])
-                ]),
-              ),
-            ),
-          ),
-        );
+        return _buildPersonPadding(context);
       },
+    );
+  }
+
+  Padding _buildPersonPadding(BuildContext context) {
+    return Padding(padding: const EdgeInsets.only(bottom: 10.0),
+      child: Container(padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(5),
+            color: Provider.of<ThemeController>(context).darkTheme ?
+            Theme.of(context).primaryColor.withValues(alpha:.05) :
+            Theme.of(context).cardColor,
+            boxShadow: [BoxShadow(color: Colors.grey.withValues(alpha:0.3), spreadRadius: 1, blurRadius: 5)]),
+        child: Shimmer.fromColors(baseColor: Theme.of(context).cardColor,
+          highlightColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+          enabled: true,
+          child: Padding(padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
+            child: Row(children: [
+              const CircleAvatar(radius: 40, child: Icon(Icons.person)),
+              Expanded(child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
+                  child: Column(children: [
+                    Container(height: 15, color: Provider.of<ThemeController>(context).darkTheme ?
+                    Theme.of(context).primaryColor.withValues(alpha:.05) :
+                    Theme.of(context).cardColor),
+                    const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+                    Container(height: 15, color: Provider.of<ThemeController>(context).darkTheme ?
+                    Theme.of(context).primaryColor.withValues(alpha:.05) :
+                    Theme.of(context).cardColor,)]))),
+              Column(mainAxisAlignment: MainAxisAlignment.center,crossAxisAlignment: CrossAxisAlignment.end,  children: [
+                Container(height: 10, width: 120, color:  Theme.of(context).colorScheme.secondaryContainer),
+                const SizedBox(height: Dimensions.paddingSizeSmall),
+                Container(height: 10, width: 50,
+                  decoration: BoxDecoration(color: Theme.of(context).cardColor)),
+              ])
+            ]),
+          ),
+        ),
+      ),
     );
   }
 }

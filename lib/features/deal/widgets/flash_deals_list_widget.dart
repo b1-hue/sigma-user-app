@@ -29,30 +29,7 @@ class FlashDealsListWidget extends StatelessWidget {
     final cardHeight = cardWidth / cardAspectRatio;
 
 
-    return isHomeScreen ? Consumer<FlashDealController>(
-        builder: (context, flashDealController, child) {
-          return flashDealController.flashDeal != null ? flashDealController.flashDealList.isNotEmpty ?
-          SizedBox(
-            height: cardHeight,
-            child: CarouselSlider.builder(
-              options: CarouselOptions(
-                viewportFraction: viewportFraction,
-                autoPlay: true,
-                pauseAutoPlayOnTouch: true,
-                pauseAutoPlayOnManualNavigate: true,
-                enlargeFactor: 0.2,
-                enlargeCenterPage: true,
-                pauseAutoPlayInFiniteScroll: true,
-                disableCenter: true,
-                onPageChanged: (index, reason) => flashDealController.setCurrentIndex(index),
-              ),
-              itemCount: flashDealController.flashDealList.isEmpty ? 1 : flashDealController.flashDealList.length,
-              itemBuilder: (context, index, next) {
-                return SliderProductWidget(product: flashDealController.flashDealList[index], isCurrentIndex: index == flashDealController.currentIndex);
-              },
-            ),
-          ) : const SizedBox() : const FlashDealShimmer();
-        }) : Consumer<FlashDealController>(
+    return isHomeScreen ? _buildSliderProductWidgetConsumer(cardHeight, viewportFraction) : Consumer<FlashDealController>(
       builder: (context, flashDealController, child) {
         return flashDealController.flashDealList.isNotEmpty ?
         RepaintBoundary(
@@ -66,6 +43,33 @@ class FlashDealsListWidget extends StatelessWidget {
         ) : const Center(child: CircularProgressIndicator());
       },
     );
+  }
+
+  Consumer<FlashDealController> _buildSliderProductWidgetConsumer(double cardHeight, double viewportFraction) {
+    return Consumer<FlashDealController>(
+    builder: (context, flashDealController, child) {
+      return flashDealController.flashDeal != null ? flashDealController.flashDealList.isNotEmpty ?
+      SizedBox(
+        height: cardHeight,
+        child: CarouselSlider.builder(
+          options: CarouselOptions(
+            viewportFraction: viewportFraction,
+            autoPlay: true,
+            pauseAutoPlayOnTouch: true,
+            pauseAutoPlayOnManualNavigate: true,
+            enlargeFactor: 0.2,
+            enlargeCenterPage: true,
+            pauseAutoPlayInFiniteScroll: true,
+            disableCenter: true,
+            onPageChanged: (index, reason) => flashDealController.setCurrentIndex(index),
+          ),
+          itemCount: flashDealController.flashDealList.isEmpty ? 1 : flashDealController.flashDealList.length,
+          itemBuilder: (context, index, next) {
+            return SliderProductWidget(product: flashDealController.flashDealList[index], isCurrentIndex: index == flashDealController.currentIndex);
+          },
+        ),
+      ) : const SizedBox() : const FlashDealShimmer();
+    });
   }
 }
 

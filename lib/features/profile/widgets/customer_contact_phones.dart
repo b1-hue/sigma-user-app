@@ -101,26 +101,7 @@ class _CustomerContactPhonesState extends State<CustomerContactPhones> {
               style: TextStyle(color: Theme.of(context).colorScheme.error)),
         if (message != null) Text(message!),
         for (final phone in phones)
-          Row(children: [
-            Expanded(
-                child: TextField(
-                    controller: phone,
-                    enabled: !busy,
-                    keyboardType: TextInputType.phone, inputFormatters: EgyptPhoneHelper.inputFormatters,
-                    textDirection: TextDirection.ltr,
-                    maxLength: 11,
-                    decoration: const InputDecoration(
-                        labelText: 'رقم تواصل إضافي', counterText: ''))),
-            IconButton(
-                tooltip: 'إزالة الرقم',
-                onPressed: busy
-                    ? null
-                    : () => setState(() {
-                          phones.remove(phone);
-                          phone.dispose();
-                        }),
-                icon: const Icon(Icons.remove_circle_outline))
-          ]),
+          _buildRemoveCircleOutlineRow(phone),
         if (!loading)
           Wrap(spacing: 8, children: [
             TextButton.icon(
@@ -138,4 +119,27 @@ class _CustomerContactPhonesState extends State<CustomerContactPhones> {
               onPressed: busy ? null : load,
               child: const Text('إعادة تحميل الأرقام')),
       ]));
+
+  Row _buildRemoveCircleOutlineRow(TextEditingController phone) {
+    return Row(children: [
+      Expanded(
+          child: TextField(
+              controller: phone,
+              enabled: !busy,
+              keyboardType: TextInputType.phone, inputFormatters: EgyptPhoneHelper.inputFormatters,
+              textDirection: TextDirection.ltr,
+              maxLength: 11,
+              decoration: const InputDecoration(
+                  labelText: 'رقم تواصل إضافي', counterText: ''))),
+      IconButton(
+          tooltip: 'إزالة الرقم',
+          onPressed: busy
+              ? null
+              : () => setState(() {
+                    phones.remove(phone);
+                    phone.dispose();
+                  }),
+          icon: const Icon(Icons.remove_circle_outline))
+    ]);
+  }
 }

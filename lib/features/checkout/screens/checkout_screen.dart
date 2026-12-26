@@ -3,6 +3,7 @@ import 'package:flutter_sixvalley_ecommerce/features/subscription/screens/monthl
 import 'package:flutter/material.dart';
 import 'package:flutter_sixvalley_ecommerce/common/basewidget/sigma_responsive_content.dart';
 import 'package:flutter_sixvalley_ecommerce/features/address/controllers/address_controller.dart';
+import 'package:flutter_sixvalley_ecommerce/features/address/domain/models/address_model.dart';
 import 'package:flutter_sixvalley_ecommerce/features/cart/domain/models/cart_model.dart';
 import 'package:flutter_sixvalley_ecommerce/features/checkout/controllers/checkout_controller.dart';
 import 'package:flutter_sixvalley_ecommerce/features/checkout/widgets/payment_method_bottom_sheet_widget.dart';
@@ -109,10 +110,44 @@ class CheckoutScreenState extends State<CheckoutScreen> {
     final shippingController = context.watch<ShippingController>();
     final checkout = context.watch<CheckoutController>();
     final addresses = context.watch<AddressController>().addressList;
-    final resolvedAddressIndex = checkout.selectedAddressId != null &&
-            addresses != null
-        ? addresses.indexWhere((item) => item.id == checkout.selectedAddressId)
+    final resolvedAddressIndex = _resolveAddressIndex(checkout, addresses);
+    _syncResolvedAddress(checkout, addresses, resolvedAddressIndex);
+    final selectedAddressId = _selectedAddressId(addresses, resolvedAddressIndex);
+    final selectedShippingFee =
+        shippingController.hasSelectedQuoteForAddress(selectedAddressId)
+            ? shippingController.selectedQuoteCost
+            : 0.0;
+    final taxIncluded =
+        splashController.configModel?.systemTaxIncludeStatus == 1;
+    final cart = context.watch<CartController>();
+    final tax = taxIncluded ? 0.0 : CartHelper().calculateVatTax(cart.cartList);
+    final payableAmount = widget.totalOrderAmount + selectedShippingFee + tax;
+    final deliveryIsConfirmed = !widget.hasPhysical ||
+        shippingController.hasSelectedQuoteForAddress(selectedAddressId);
+    final busy = cart.cartLoading || shippingController.isLoading;
+    return Scaffold(
+      resizeToAvoidBottomInset: true,
+      key: _scaffoldKey,
+      bottomNavigationBar: _canCheckout != true
+          ? null
+          : _buildCheckoutBottomBar(context, payableAmount, selectedAddressId,
+              deliveryIsConfirmed, busy),
+      appBar: CustomAppBar(title: getTranslated('checkout', context)),
+      body: _buildCheckoutBody(context, deliveryIsConfirmed, selectedShippingFee,
+          taxIncluded, tax, payableAmount),
+    );
+  }
+
+  int? _resolveAddressIndex(
+      CheckoutController checkout, List<AddressModel>? addresses) {
+    return checkout.selectedAddressId != null && addresses != null
+        ? addresses
+            .indexWhere((item) => item.id == checkout.selectedAddressId)
         : checkout.addressIndex;
+  }
+
+  void _syncResolvedAddress(CheckoutController checkout,
+      List<AddressModel>? addresses, int? resolvedAddressIndex) {
     if (resolvedAddressIndex != null &&
         resolvedAddressIndex >= 0 &&
         resolvedAddressIndex != checkout.addressIndex) {
@@ -120,408 +155,501 @@ class CheckoutScreenState extends State<CheckoutScreen> {
           checkout.setAddressIndex(resolvedAddressIndex,
               addressId: addresses?[resolvedAddressIndex].id));
     }
-    final selectedAddressId = resolvedAddressIndex != null &&
+  }
+
+  int? _selectedAddressId(
+      List<AddressModel>? addresses, int? resolvedAddressIndex) {
+    return resolvedAddressIndex != null &&
             addresses != null &&
             resolvedAddressIndex >= 0 &&
             resolvedAddressIndex < addresses.length
         ? addresses[resolvedAddressIndex].id
         : null;
-    final selectedShippingFee =
-        shippingController.hasSelectedQuoteForAddress(selectedAddressId)
-            ? shippingController.selectedQuoteCost
-            : 0.0;
-    final taxIncluded = splashController.configModel?.systemTaxIncludeStatus == 1;
-    final cart = context.watch<CartController>();
-    final tax = taxIncluded ? 0.0 : CartHelper().calculateVatTax(cart.cartList);
-    final payableAmount = widget.totalOrderAmount + selectedShippingFee + tax;
-    final deliveryIsConfirmed = !widget.hasPhysical ||
-        shippingController.hasSelectedQuoteForAddress(selectedAddressId);
-    return Scaffold(
-      resizeToAvoidBottomInset: true,
-      key: _scaffoldKey,
-      bottomNavigationBar: _canCheckout != true
-          ? null
-          : Consumer<AddressController>(
-              builder: (context, locationProvider, _) {
-              return Consumer<CheckoutController>(
-                  builder: (context, orderProvider, child) {
-                return Builder(builder: (context) {
-                  return Consumer<CartController>(
-                      builder: (context, cartProvider, _) {
-                    return Consumer<ProfileController>(
-                        builder: (context, profileProvider, _) {
+  }
+
+  Widget _buildCheckoutBody(
+      BuildContext context,
+      bool deliveryIsConfirmed,
+      double selectedShippingFee,
+      bool taxIncluded,
+      double tax,
+      double payableAmount) {
+    if (_canCheckout == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_canCheckout == false) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: _buildLockOutlineRoundedColumn(context),
+        ),
+      );
+    }
+    return Consumer<AuthController>(builder: (context, authProvider, _) {
+      return _buildListViewConsumer(deliveryIsConfirmed, selectedShippingFee,
+          taxIncluded, tax, payableAmount);
+    });
+  }
+
+  Widget _buildCheckoutBottomBar(
+      BuildContext context,
+      double payableAmount,
+      int? selectedAddressId,
+      bool deliveryIsConfirmed,
+      bool busy) {
+    return Consumer<AddressController>(
+      builder: (context, locationProvider, _) {
+        return Consumer<CheckoutController>(
+          builder: (context, orderProvider, child) {
+            return Builder(builder: (context) {
+              return Consumer<CartController>(
+                builder: (context, cartProvider, _) {
+                  return Consumer<ProfileController>(
+                    builder: (context, profileProvider, _) {
                       return orderProvider.isLoading
-                          ? const Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                  SizedBox(
-                                      width: 30,
-                                      height: 30,
-                                      child: CircularProgressIndicator())
-                                ])
-                          : Container(
-                              padding: const EdgeInsets.all(
-                                  Dimensions.paddingSizeDefault),
-                              decoration: BoxDecoration(
-                                color: Theme.of(context).cardColor,
-                                borderRadius: const BorderRadius.vertical(
-                                    top: Radius.circular(24)),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: .06),
-                                    blurRadius: 18,
-                                    offset: const Offset(0, -5),
-                                  )
-                                ],
-                              ),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal:
-                                            Dimensions.paddingSizeDefault,
-                                        vertical: Dimensions.paddingSizeSmall),
-                                    decoration: BoxDecoration(
-                                      color: Theme.of(context)
-                                          .primaryColor
-                                          .withValues(alpha: .08),
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
-                                    child: Row(children: [
-                                      Text(
-                                        getTranslated(
-                                                'total_payable', context) ??
-                                            '',
-                                        style: textMedium.copyWith(
-                                            color: Theme.of(context).hintColor),
-                                      ),
-                                      const Spacer(),
-                                      Text(
-                                        PriceConverter.convertPrice(
-                                          context,
-                                          payableAmount,
-                                        ),
-                                        style: textBold.copyWith(
-                                          color: Theme.of(context).primaryColor,
-                                          fontSize: Dimensions.fontSizeLarge,
-                                        ),
-                                      ),
-                                    ]),
-                                  ),
-                                  const SizedBox(
-                                      height: Dimensions.paddingSizeSmall),
-                                  CustomButton(
-                                    onTap: orderProvider.isLoading || cart.cartLoading || shippingController.isLoading
-                                        ? null
-                                        : () async {
-                                            if (!deliveryIsConfirmed) {
-                                              RouterHelper
-                                                  .getAddNewAddressRoute(
-                                                      fromCheckout: true,
-                                                      isBilling: false);
-                                              showCustomSnackBarWidget(
-                                                  getTranslated(
-                                                      'select_a_shipping_address',
-                                                      context),
-                                                  Get.context!,
-                                                  snackBarType:
-                                                      SnackBarType.warning);
-                                              return;
-                                            }
-                                            if (orderProvider
-                                                    .isCheckCreateAccount &&
-                                                !(passwordFormKey.currentState
-                                                        ?.validate() ??
-                                                    false)) {
-                                              return;
-                                            }
-                                            final picked =
-                                                await showModalBottomSheet<
-                                                    bool>(
-                                              context: context,
-                                              isScrollControlled: true,
-                                              backgroundColor:
-                                                  Colors.transparent,
-                                              builder: (_) =>
-                                                  PaymentMethodBottomSheetWidget(
-                                                      onlyDigital:
-                                                          widget.onlyDigital),
-                                            );
-                                            if (picked != true ||
-                                                !context.mounted) {
-                                              return;
-                                            }
-                                            const orderNote = '';
-                                            final addressId = selectedAddressId?.toString() ?? '';
-                                            if (orderProvider.isWalletChecked) {
-                                              final availableBalance =
-                                                  profileProvider.userInfoModel
-                                                          ?.walletBalance ??
-                                                      0;
-                                              if (availableBalance <
-                                                  payableAmount) {
-                                                await _showPurchaseBalanceShortfall(
-                                                  payableAmount: payableAmount,
-                                                  availableBalance:
-                                                      availableBalance
-                                                          .toDouble(),
-                                                );
-                                                return;
-                                              }
-                                              await orderProvider
-                                                  .payWithPurchaseWallet(
-                                                      addressId,
-                                                      orderNote,
-                                                      _callback);
-                                            } else if (orderProvider
-                                                    .paymentMethodIndex !=
-                                                -1) {
-                                              await orderProvider.digitalPaymentPlaceOrder(
-                                                  orderNote: orderNote,
-                                                  customerId: context
-                                                          .read<
-                                                              AuthController>()
-                                                          .isLoggedIn()
-                                                      ? profileProvider
-                                                          .userInfoModel?.id
-                                                          .toString()
-                                                      : context
-                                                          .read<
-                                                              AuthController>()
-                                                          .getGuestToken(),
-                                                  addressId: addressId,
-                                                  billingAddressId: '',
-                                                  paymentMethod: orderProvider
-                                                      .selectedDigitalPaymentMethodName);
-                                            } else if (orderProvider
-                                                .isOfflineChecked) {
-                                              if (!orderProvider
-                                                  .hasValidSelectedTransferMethod) {
-                                                showCustomSnackBarWidget(
-                                                  getTranslated(
-                                                      'wallet_payment_method_unavailable',
-                                                      context),
-                                                  context,
-                                                  snackBarType:
-                                                      SnackBarType.error,
-                                                );
-                                                return;
-                                              }
-                                              RouterHelper.getOfflinePaymentScreen(
-                                                  payableAmount: payableAmount,
-                                                  callback: _callback);
-                                            } else {
-                                              showModalBottomSheet(
-                                                  context: context,
-                                                  isScrollControlled: true,
-                                                  backgroundColor:
-                                                      Colors.transparent,
-                                                  builder: (_) =>
-                                                      PaymentMethodBottomSheetWidget(
-                                                          onlyDigital: widget
-                                                              .onlyDigital));
-                                            }
-                                          },
-                                    buttonText: Directionality.of(context) ==
-                                            TextDirection.rtl
-                                        ? 'إكمال الطلب'
-                                        : 'Complete order',
-                                  )
-                                ],
-                              ),
-                            );
-                    });
-                  });
-                });
-              });
-            }),
-      appBar: CustomAppBar(title: getTranslated('checkout', context)),
-      body: _canCheckout == null
-          ? const Center(child: CircularProgressIndicator())
-          : _canCheckout == false
-              ? Center(
-                  child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(Icons.lock_outline_rounded, size: 40),
-                        const SizedBox(height: 16),
-                        const Text(
-                            'أكمل تفعيل الحساب والاشتراك الشهري للمتابعة إلى الشراء.',
-                            textAlign: TextAlign.center),
-                        const SizedBox(height: 20),
-                        FilledButton(
-                            onPressed: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                    builder: (_) =>
-                                        const MonthlySubscriptionScreen())),
-                            child: const Text('الباقات')),
-                        TextButton(
-                            onPressed: () => Navigator.of(context).pop(),
-                            child: const Text('العودة إلى السلة')),
-                        TextButton(
-                            onPressed: () async {
-                              setState(() => _canCheckout = null);
-                              final eligible = await context
-                                  .read<CheckoutController>()
-                                  .validatePurchaseEligibility();
-                              if (mounted) {
-                                setState(() => _canCheckout = eligible);
-                              }
-                            },
-                            child: const Text('إعادة التحقق')),
-                      ])))
-              : Consumer<AuthController>(builder: (context, authProvider, _) {
-                  return Consumer<CheckoutController>(
-                      builder: (context, orderProvider, _) {
-                    return SigmaResponsiveContent(
-                        child: Column(
-                      children: [
-                        Expanded(
-                          child: ListView(
-                            physics: const BouncingScrollPhysics(),
-                            padding: const EdgeInsets.all(0),
-                            children: [
-                              CustomerCheckoutSteps(current: deliveryIsConfirmed ? 2 : 1),
-                              Padding(
-                                padding: const EdgeInsets.only(
-                                    bottom: Dimensions.paddingSizeDefault),
-                                child: ShippingDetailsWidget(
-                                  hasPhysical: widget.hasPhysical,
-                                  billingAddress: _billingAddress,
-                                  passwordFormKey: passwordFormKey,
-                                ),
-                              ),
-                              if (!deliveryIsConfirmed)
-                                Container(
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.all(
-                                      Dimensions.paddingSizeDefault),
-                                  decoration: BoxDecoration(
-                                    color: Theme.of(context).cardColor,
-                                    borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(
-                                        color: Theme.of(context)
-                                            .dividerColor
-                                            .withValues(alpha: .35)),
-                                  ),
-                                  margin: const EdgeInsets.symmetric(
-                                      horizontal:
-                                          Dimensions.paddingSizeDefault),
-                                  child: Text(
-                                    getTranslated('checkout_shipping_hint',
-                                            context) ??
-                                        '',
-                                    style: textRegular.copyWith(
-                                        color: Theme.of(context).hintColor),
-                                  ),
-                                ),
-                              SizedBox(height: Dimensions.paddingSizeSmall),
-                              Container(
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context).cardColor,
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(
-                                      color: Theme.of(context)
-                                          .dividerColor
-                                          .withValues(alpha: .35)),
-                                ),
-                                margin: const EdgeInsets.symmetric(
-                                    horizontal: Dimensions.paddingSizeDefault),
-                                padding: const EdgeInsets.fromLTRB(
-                                  Dimensions.paddingSizeDefault,
-                                  Dimensions.paddingSizeSmall,
-                                  Dimensions.paddingSizeDefault,
-                                  0,
-                                ),
-                                child: Text(
-                                  getTranslated('order_summary', context) ?? '',
-                                  style: textMedium.copyWith(
-                                    fontSize: Dimensions.fontSizeLarge,
-                                    color: Theme.of(context)
-                                        .textTheme
-                                        .bodyLarge
-                                        ?.color,
-                                  ),
-                                ),
-                              ),
-                              Container(
-                                margin: const EdgeInsets.symmetric(
-                                    horizontal: Dimensions.paddingSizeDefault),
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context).cardColor,
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                padding: const EdgeInsets.fromLTRB(
-                                    Dimensions.paddingSizeDefault,
-                                    0,
-                                    Dimensions.paddingSizeDefault,
-                                    Dimensions.paddingSizeSmall),
-                                child: Consumer<CheckoutController>(
-                                  builder:
-                                      (context, checkoutController, child) {
-                                    return Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        widget.quantity > 1
-                                            ? AmountWidget(
-                                                title:
-                                                    '${getTranslated('sub_total', context)} ${' (${widget.quantity} ${getTranslated('items', context)}) '}',
-                                                amount:
-                                                    PriceConverter.convertPrice(
-                                                        context,
-                                                        _order -
-                                                            widget.discount),
-                                              )
-                                            : AmountWidget(
-                                                title:
-                                                    '${getTranslated('sub_total', context)} ${'(${widget.quantity} ${getTranslated('item', context)})'}',
-                                                amount:
-                                                    PriceConverter.convertPrice(
-                                                        context, _order),
-                                              ),
-                                        AmountWidget(
-                                          title: getTranslated(
-                                              'shipping_fee', context),
-                                          amount: PriceConverter.convertPrice(
-                                              context, selectedShippingFee),
-                                        ),
-                                        if (!taxIncluded && tax > 0)
-                                          AmountWidget(
-                                            title: getTranslated('product_tax', context),
-                                            amount: PriceConverter.convertPrice(context, tax),
-                                          ),
-                                        Divider(
-                                            height: 5,
-                                            color: Theme.of(context).hintColor),
-                                        AmountWidget(
-                                          fontSize: Dimensions.fontSizeLarge,
-                                          isTitleBlack: true,
-                                          title:
-                                              '${getTranslated('total_payable', context)} ${taxIncluded ? getTranslated('inc_vat_tax', context) : ''}',
-                                          amount: PriceConverter.convertPrice(
-                                            context,
-                                            payableAmount,
-                                          ),
-                                        ),
-                                        SizedBox(
-                                            height:
-                                                Dimensions.paddingSizeSmall),
-                                      ],
-                                    );
-                                  },
-                                ),
-                              ),
-                              SizedBox(height: Dimensions.paddingSizeSmall),
-                              SizedBox(height: Dimensions.paddingSizeDefault),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ));
-                  });
-                }),
+                          ? _buildCircularProgressIndicatorRow()
+                          : _buildOrderActionContainer(
+                              context,
+                              orderProvider,
+                              profileProvider,
+                              payableAmount,
+                              selectedAddressId,
+                              deliveryIsConfirmed,
+                              busy);
+                    },
+                  );
+                },
+              );
+            });
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildOrderActionContainer(
+      BuildContext context,
+      CheckoutController orderProvider,
+      ProfileController profileProvider,
+      double payableAmount,
+      int? selectedAddressId,
+      bool deliveryIsConfirmed,
+      bool busy) {
+    return Container(
+      padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: .06),
+            blurRadius: 18,
+            offset: const Offset(0, -5),
+          )
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildTotalPayableContainer(context, payableAmount),
+          const SizedBox(height: Dimensions.paddingSizeSmall),
+          _buildCompleteOrderButton(context, orderProvider, profileProvider,
+              payableAmount, selectedAddressId, deliveryIsConfirmed, busy),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCompleteOrderButton(
+      BuildContext context,
+      CheckoutController orderProvider,
+      ProfileController profileProvider,
+      double payableAmount,
+      int? selectedAddressId,
+      bool deliveryIsConfirmed,
+      bool busy) {
+    return CustomButton(
+      onTap: orderProvider.isLoading || busy
+          ? null
+          : () async {
+              await _handleCompleteOrderTap(
+                context,
+                orderProvider: orderProvider,
+                profileProvider: profileProvider,
+                payableAmount: payableAmount,
+                selectedAddressId: selectedAddressId,
+                deliveryIsConfirmed: deliveryIsConfirmed,
+              );
+            },
+      buttonText: Directionality.of(context) == TextDirection.rtl
+          ? 'إكمال الطلب'
+          : 'Complete order',
+    );
+  }
+
+  Future<void> _handleCompleteOrderTap(
+    BuildContext context, {
+    required CheckoutController orderProvider,
+    required ProfileController profileProvider,
+    required double payableAmount,
+    required int? selectedAddressId,
+    required bool deliveryIsConfirmed,
+  }) async {
+    if (!deliveryIsConfirmed) {
+      RouterHelper.getAddNewAddressRoute(fromCheckout: true, isBilling: false);
+      showCustomSnackBarWidget(
+          getTranslated('select_a_shipping_address', context), Get.context!,
+          snackBarType: SnackBarType.warning);
+      return;
+    }
+    if (orderProvider.isCheckCreateAccount &&
+        !(passwordFormKey.currentState?.validate() ?? false)) {
+      return;
+    }
+    final picked = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) =>
+          PaymentMethodBottomSheetWidget(onlyDigital: widget.onlyDigital),
+    );
+    if (picked != true || !context.mounted) return;
+    await _submitOrderPayment(context, orderProvider, profileProvider,
+        payableAmount, selectedAddressId);
+  }
+
+  Future<void> _submitOrderPayment(
+      BuildContext context,
+      CheckoutController orderProvider,
+      ProfileController profileProvider,
+      double payableAmount,
+      int? selectedAddressId) async {
+    const orderNote = '';
+    final addressId = selectedAddressId?.toString() ?? '';
+    if (orderProvider.isWalletChecked) {
+      await _submitWalletPayment(context, orderProvider, profileProvider,
+          payableAmount, addressId, orderNote);
+    } else if (orderProvider.paymentMethodIndex != -1) {
+      await _submitDigitalPayment(
+          context, orderProvider, profileProvider, addressId, orderNote);
+    } else if (orderProvider.isOfflineChecked) {
+      _submitOfflinePayment(context, orderProvider, payableAmount);
+    } else {
+      _openPaymentMethodSheet(context);
+    }
+  }
+
+  Future<void> _submitWalletPayment(
+      BuildContext context,
+      CheckoutController orderProvider,
+      ProfileController profileProvider,
+      double payableAmount,
+      String addressId,
+      String orderNote) async {
+    final availableBalance =
+        profileProvider.userInfoModel?.walletBalance ?? 0;
+    if (availableBalance < payableAmount) {
+      await _showPurchaseBalanceShortfall(
+        payableAmount: payableAmount,
+        availableBalance: availableBalance.toDouble(),
+      );
+      return;
+    }
+    await orderProvider.payWithPurchaseWallet(addressId, orderNote, _callback);
+  }
+
+  Future<void> _submitDigitalPayment(
+      BuildContext context,
+      CheckoutController orderProvider,
+      ProfileController profileProvider,
+      String addressId,
+      String orderNote) async {
+    final auth = context.read<AuthController>();
+    await orderProvider.digitalPaymentPlaceOrder(
+      orderNote: orderNote,
+      customerId: auth.isLoggedIn()
+          ? profileProvider.userInfoModel?.id.toString()
+          : auth.getGuestToken(),
+      addressId: addressId,
+      billingAddressId: '',
+      paymentMethod: orderProvider.selectedDigitalPaymentMethodName,
+    );
+  }
+
+  void _submitOfflinePayment(BuildContext context,
+      CheckoutController orderProvider, double payableAmount) {
+    if (!orderProvider.hasValidSelectedTransferMethod) {
+      showCustomSnackBarWidget(
+        getTranslated('wallet_payment_method_unavailable', context),
+        context,
+        snackBarType: SnackBarType.error,
+      );
+      return;
+    }
+    RouterHelper.getOfflinePaymentScreen(
+        payableAmount: payableAmount, callback: _callback);
+  }
+
+  void _openPaymentMethodSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) =>
+          PaymentMethodBottomSheetWidget(onlyDigital: widget.onlyDigital),
+    );
+  }
+
+  Row _buildCircularProgressIndicatorRow() {
+    return const Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+        SizedBox(
+            width: 30,
+            height: 30,
+            child: CircularProgressIndicator())
+      ]);
+  }
+
+  Container _buildTotalPayableContainer(BuildContext context, double payableAmount) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+          horizontal:
+              Dimensions.paddingSizeDefault,
+          vertical: Dimensions.paddingSizeSmall),
+      decoration: BoxDecoration(
+        color: Theme.of(context)
+            .primaryColor
+            .withValues(alpha: .08),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(children: [
+        Text(
+          getTranslated(
+                  'total_payable', context) ??
+              '',
+          style: textMedium.copyWith(
+              color: Theme.of(context).hintColor),
+        ),
+        const Spacer(),
+        Text(
+          PriceConverter.convertPrice(
+            context,
+            payableAmount,
+          ),
+          style: textBold.copyWith(
+            color: Theme.of(context).primaryColor,
+            fontSize: Dimensions.fontSizeLarge,
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Column _buildLockOutlineRoundedColumn(BuildContext context) {
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      const Icon(Icons.lock_outline_rounded, size: 40),
+      const SizedBox(height: 16),
+      const Text(
+          'أكمل تفعيل الحساب والاشتراك الشهري للمتابعة إلى الشراء.',
+          textAlign: TextAlign.center),
+      const SizedBox(height: 20),
+      FilledButton(
+          onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                  builder: (_) =>
+                      const MonthlySubscriptionScreen())),
+          child: const Text('الباقات')),
+      TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('العودة إلى السلة')),
+      TextButton(
+          onPressed: () async {
+            setState(() => _canCheckout = null);
+            final eligible = await context
+                .read<CheckoutController>()
+                .validatePurchaseEligibility();
+            if (mounted) {
+              setState(() => _canCheckout = eligible);
+            }
+          },
+          child: const Text('إعادة التحقق')),
+    ]);
+  }
+
+  Consumer<CheckoutController> _buildListViewConsumer(bool deliveryIsConfirmed, double selectedShippingFee, bool taxIncluded, double tax, double payableAmount) {
+    return Consumer<CheckoutController>(
+        builder: (context, orderProvider, _) {
+      return SigmaResponsiveContent(
+          child: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.all(0),
+              children: [
+                CustomerCheckoutSteps(current: deliveryIsConfirmed ? 2 : 1),
+                _buildHasPhysicalPadding(),
+                if (!deliveryIsConfirmed)
+                  _buildCheckoutShippingHintContainer(context),
+                SizedBox(height: Dimensions.paddingSizeSmall),
+                _buildOrderSummaryContainer(context),
+                Container(
+                  margin: const EdgeInsets.symmetric(
+                      horizontal: Dimensions.paddingSizeDefault),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).cardColor,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  padding: const EdgeInsets.fromLTRB(
+                      Dimensions.paddingSizeDefault,
+                      0,
+                      Dimensions.paddingSizeDefault,
+                      Dimensions.paddingSizeSmall),
+                  child: _buildSubTotalConsumer(selectedShippingFee, taxIncluded, tax, payableAmount),
+                ),
+                SizedBox(height: Dimensions.paddingSizeSmall),
+                SizedBox(height: Dimensions.paddingSizeDefault),
+              ],
+            ),
+          ),
+        ],
+      ));
+    });
+  }
+
+  Padding _buildHasPhysicalPadding() {
+    return Padding(
+      padding: const EdgeInsets.only(
+          bottom: Dimensions.paddingSizeDefault),
+      child: ShippingDetailsWidget(
+        hasPhysical: widget.hasPhysical,
+        billingAddress: _billingAddress,
+        passwordFormKey: passwordFormKey,
+      ),
+    );
+  }
+
+  Container _buildCheckoutShippingHintContainer(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(
+          Dimensions.paddingSizeDefault),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+            color: Theme.of(context)
+                .dividerColor
+                .withValues(alpha: .35)),
+      ),
+      margin: const EdgeInsets.symmetric(
+          horizontal:
+              Dimensions.paddingSizeDefault),
+      child: Text(
+        getTranslated('checkout_shipping_hint',
+                context) ??
+            '',
+        style: textRegular.copyWith(
+            color: Theme.of(context).hintColor),
+      ),
+    );
+  }
+
+  Container _buildOrderSummaryContainer(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+            color: Theme.of(context)
+                .dividerColor
+                .withValues(alpha: .35)),
+      ),
+      margin: const EdgeInsets.symmetric(
+          horizontal: Dimensions.paddingSizeDefault),
+      padding: const EdgeInsets.fromLTRB(
+        Dimensions.paddingSizeDefault,
+        Dimensions.paddingSizeSmall,
+        Dimensions.paddingSizeDefault,
+        0,
+      ),
+      child: Text(
+        getTranslated('order_summary', context) ?? '',
+        style: textMedium.copyWith(
+          fontSize: Dimensions.fontSizeLarge,
+          color: Theme.of(context)
+              .textTheme
+              .bodyLarge
+              ?.color,
+        ),
+      ),
+    );
+  }
+
+  Consumer<CheckoutController> _buildSubTotalConsumer(double selectedShippingFee, bool taxIncluded, double tax, double payableAmount) {
+    return Consumer<CheckoutController>(
+      builder:
+          (context, checkoutController, child) {
+        return Column(
+          crossAxisAlignment:
+              CrossAxisAlignment.start,
+          children: [
+            widget.quantity > 1
+                ? _buildSubTotalAmountWidget(context)
+                : AmountWidget(
+                    title:
+                        '${getTranslated('sub_total', context)} ${'(${widget.quantity} ${getTranslated('item', context)})'}',
+                    amount:
+                        PriceConverter.convertPrice(
+                            context, _order),
+                  ),
+            AmountWidget(
+              title: getTranslated(
+                  'shipping_fee', context),
+              amount: PriceConverter.convertPrice(
+                  context, selectedShippingFee),
+            ),
+            if (!taxIncluded && tax > 0)
+              AmountWidget(
+                title: getTranslated('product_tax', context),
+                amount: PriceConverter.convertPrice(context, tax),
+              ),
+            Divider(
+                height: 5,
+                color: Theme.of(context).hintColor),
+            _buildTotalPayableAmountWidget(context, taxIncluded, payableAmount),
+            SizedBox(
+                height:
+                    Dimensions.paddingSizeSmall),
+          ],
+        );
+      },
+    );
+  }
+
+  AmountWidget _buildSubTotalAmountWidget(BuildContext context) {
+    return AmountWidget(
+      title:
+          '${getTranslated('sub_total', context)} ${' (${widget.quantity} ${getTranslated('items', context)}) '}',
+      amount:
+          PriceConverter.convertPrice(
+              context,
+              _order -
+                  widget.discount),
+    );
+  }
+
+  AmountWidget _buildTotalPayableAmountWidget(BuildContext context, bool taxIncluded, double payableAmount) {
+    return AmountWidget(
+      fontSize: Dimensions.fontSizeLarge,
+      isTitleBlack: true,
+      title:
+          '${getTranslated('total_payable', context)} ${taxIncluded ? getTranslated('inc_vat_tax', context) : ''}',
+      amount: PriceConverter.convertPrice(
+        context,
+        payableAmount,
+      ),
     );
   }
 
@@ -551,123 +679,157 @@ class CheckoutScreenState extends State<CheckoutScreen> {
     required double payableAmount,
     required double availableBalance,
   }) async {
-    String tr(String key, BuildContext context) =>
-        getTranslated(key, context) ?? key;
-    String money(double amount, BuildContext context) =>
-        '${PriceConverter.convertPriceWithoutSymbol(context, amount)} ${tr('egp_short', context)}';
-
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) {
-        final theme = Theme.of(dialogContext);
-        Widget amountRow(String label, double amount,
-                {bool highlighted = false}) =>
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 9),
-              child: Row(children: [
-                Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
-                const SizedBox(width: 12),
-                Text(
-                  money(amount, dialogContext),
-                  textDirection: TextDirection.ltr,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: highlighted ? theme.primaryColor : null,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ]),
-            );
+      builder: (_) => _PurchaseBalanceShortfallDialog(
+        payableAmount: payableAmount,
+        availableBalance: availableBalance,
+      ),
+    );
+  }
+}
 
-        return Dialog(
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-          insetPadding:
-              const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(22),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(children: [
-                    Container(
-                      width: 46,
-                      height: 46,
-                      decoration: BoxDecoration(
-                        color: theme.primaryColor.withValues(alpha: .10),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Icon(Icons.account_balance_wallet_outlined,
-                          color: theme.primaryColor),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        tr('purchase_balance_shortfall_title', dialogContext),
-                        style: theme.textTheme.titleLarge
-                            ?.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ]),
-                  const SizedBox(height: 18),
-                  Container(
-                    width: double.infinity,
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: theme.primaryColor.withValues(alpha: .06),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Column(children: [
-                      amountRow(tr('amount_due', dialogContext), payableAmount),
-                      amountRow(tr('purchase_balance_available', dialogContext),
-                          availableBalance),
-                      Divider(color: theme.dividerColor),
-                      amountRow(
-                        tr('purchase_balance_shortfall_amount', dialogContext),
-                        payableAmount > availableBalance
-                            ? payableAmount - availableBalance
-                            : 0.0,
-                        highlighted: true,
-                      ),
-                    ]),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    tr('purchase_balance_shortfall_message', dialogContext),
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: 22),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: () {
-                        Navigator.pop(dialogContext);
-                        RouterHelper.getWalletRoute(
-                            action: RouteAction.push, isBackButtonExist: true);
-                      },
-                      icon: const Icon(Icons.add_card_rounded),
-                      label: Text(
-                          tr('purchase_balance_deposit_now', dialogContext)),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.pop(dialogContext),
-                      child: Text(
-                          tr('choose_another_payment_method', dialogContext)),
-                    ),
-                  ),
-                ],
+String _shortfallText(String key, BuildContext context) =>
+    getTranslated(key, context) ?? key;
+
+String _shortfallMoney(double amount, BuildContext context) =>
+    '${PriceConverter.convertPriceWithoutSymbol(context, amount)} '
+    '${_shortfallText('egp_short', context)}';
+
+class _PurchaseBalanceShortfallDialog extends StatelessWidget {
+  const _PurchaseBalanceShortfallDialog({
+    required this.payableAmount,
+    required this.availableBalance,
+  });
+
+  final double payableAmount;
+  final double availableBalance;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildHeader(context, theme),
+              const SizedBox(height: 18),
+              _buildAmountsCard(context, theme),
+              const SizedBox(height: 16),
+              Text(
+                _shortfallText('purchase_balance_shortfall_message', context),
+                style: theme.textTheme.bodyMedium,
               ),
-            ),
+              const SizedBox(height: 22),
+              _buildDepositButton(context),
+              const SizedBox(height: 8),
+              _buildAnotherMethodButton(context),
+            ],
           ),
-        );
-      },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context, ThemeData theme) {
+    return Row(children: [
+      _buildWalletIcon(theme),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Text(
+          _shortfallText('purchase_balance_shortfall_title', context),
+          style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+        ),
+      ),
+    ]);
+  }
+
+  Container _buildWalletIcon(ThemeData theme) {
+    return Container(
+      width: 46,
+      height: 46,
+      decoration: BoxDecoration(
+        color: theme.primaryColor.withValues(alpha: .10),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child:
+          Icon(Icons.account_balance_wallet_outlined, color: theme.primaryColor),
+    );
+  }
+
+  Widget _buildAmountsCard(BuildContext context, ThemeData theme) {
+    final shortfall =
+        payableAmount > availableBalance ? payableAmount - availableBalance : 0.0;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: theme.primaryColor.withValues(alpha: .06),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(children: [
+        _buildAmountRow(context, theme,
+            _shortfallText('amount_due', context), payableAmount),
+        _buildAmountRow(context, theme,
+            _shortfallText('purchase_balance_available', context),
+            availableBalance),
+        Divider(color: theme.dividerColor),
+        _buildAmountRow(context, theme,
+            _shortfallText('purchase_balance_shortfall_amount', context),
+            shortfall,
+            highlighted: true),
+      ]),
+    );
+  }
+
+  Widget _buildAmountRow(BuildContext context, ThemeData theme, String label,
+      double amount, {bool highlighted = false}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 9),
+      child: Row(children: [
+        Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
+        const SizedBox(width: 12),
+        Text(
+          _shortfallMoney(amount, context),
+          textDirection: TextDirection.ltr,
+          style: theme.textTheme.titleSmall?.copyWith(
+            color: highlighted ? theme.primaryColor : null,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Widget _buildDepositButton(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: FilledButton.icon(
+        onPressed: () {
+          Navigator.pop(context);
+          RouterHelper.getWalletRoute(
+              action: RouteAction.push, isBackButtonExist: true);
+        },
+        icon: const Icon(Icons.add_card_rounded),
+        label: Text(_shortfallText('purchase_balance_deposit_now', context)),
+      ),
+    );
+  }
+
+  Widget _buildAnotherMethodButton(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(_shortfallText('choose_another_payment_method', context)),
+      ),
     );
   }
 }

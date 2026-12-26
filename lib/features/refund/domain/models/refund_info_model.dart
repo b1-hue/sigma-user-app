@@ -44,15 +44,30 @@ class Refund {
         this.referralDiscount,
       });
 
+  static double? _asDouble(dynamic value) {
+    if (value == null) return null;
+    if (value is num) return value.isFinite ? value.toDouble() : null;
+    return double.tryParse(value.toString());
+  }
+
+  static int? _asInt(dynamic value) {
+    if (value == null) return null;
+    if (value is int) return value;
+    if (value is num && value.isFinite && value == value.truncateToDouble()) {
+      return value.toInt();
+    }
+    return int.tryParse(value.toString());
+  }
+
   Refund.fromJson(Map<String, dynamic> json) {
-    productPrice = json['product_price'].toDouble();
-    quntity = json['quntity'];
-    productTotalDiscount = json['product_total_discount'].toDouble();
-    productTotalTax = json['product_total_tax'].toDouble();
-    subtotal = json['subtotal'].toDouble();
-    couponDiscount = json['coupon_discount'].toDouble();
-    refundAmount = json['refund_amount'].toDouble();
-    referralDiscount = double.tryParse(json['referral_discount'].toString()) ?? 0.0;
+    productPrice = _asDouble(json['product_price']);
+    quntity = _asInt(json['quntity']);
+    productTotalDiscount = _asDouble(json['product_total_discount']);
+    productTotalTax = _asDouble(json['product_total_tax']);
+    subtotal = _asDouble(json['subtotal']);
+    couponDiscount = _asDouble(json['coupon_discount']);
+    refundAmount = _asDouble(json['refund_amount']);
+    referralDiscount = _asDouble(json['referral_discount']) ?? 0.0;
   }
 
   Map<String, dynamic> toJson() {

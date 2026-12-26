@@ -14,6 +14,11 @@ class CreateAccountWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return _buildCreateAccountWithConsumer();
+
+  }
+
+  Consumer<CheckoutController> _buildCreateAccountWithConsumer() {
     return Consumer<CheckoutController>(
       builder: (context, checkoutController, _) {
         return Container(padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
@@ -47,43 +52,46 @@ class CreateAccountWidget extends StatelessWidget {
 
 
               checkoutController.isCheckCreateAccount ?
-              Form(key: formKey, child: Column(
-                children: [
-                  const SizedBox(height: Dimensions.paddingSizeSmall),
-                  CustomTextFieldWidget(
-                    prefixIcon: Images.lockSvg,
-                    prefixColor: Theme.of(context).primaryColor,
-                    suffixColor: Theme.of(context).primaryColor,
-                    hintText: getTranslated('minimum_password_length', context),
-                    labelText: getTranslated('password', context),
-                    controller: checkoutController.passwordController,
-                    isPassword: true,
-                    required: true,
-                    //nextFocus: _confirmPasswordFocus,
-                    inputAction: TextInputAction.next,
-                    validator: (value)=> ValidateCheck.validatePassword(value, "password_must_be_required"),
-                  ),
-                  const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                  CustomTextFieldWidget(
-                    prefixIcon: Images.lockSvg,
-                    prefixColor: Theme.of(context).primaryColor,
-                    suffixColor: Theme.of(context).primaryColor,
-                    isPassword: true,
-                    required: true,
-                    hintText: getTranslated('re_enter_password', context),
-                    labelText: getTranslated('re_enter_password', context),
-                    controller:  checkoutController.confirmPasswordController,
-                    // focusNode: _confirmPasswordFocus,
-                    inputAction: TextInputAction.done,
-                    validator: (value)=> ValidateCheck.validateConfirmPassword(value, checkoutController.passwordController.text.trim()),
-                  ),
-                ],
-              )) : const SizedBox(),
+              _buildMinimumPasswordLengthForm(context, checkoutController) : const SizedBox(),
             ])
         );
       }
     );
+  }
 
+  Form _buildMinimumPasswordLengthForm(BuildContext context, CheckoutController checkoutController) {
+    return Form(key: formKey, child: Column(
+      children: [
+        const SizedBox(height: Dimensions.paddingSizeSmall),
+        CustomTextFieldWidget(
+          prefixIcon: Images.lockSvg,
+          prefixColor: Theme.of(context).primaryColor,
+          suffixColor: Theme.of(context).primaryColor,
+          hintText: getTranslated('minimum_password_length', context),
+          labelText: getTranslated('password', context),
+          controller: checkoutController.passwordController,
+          isPassword: true,
+          required: true,
+          //nextFocus: _confirmPasswordFocus,
+          inputAction: TextInputAction.next,
+          validator: (value)=> ValidateCheck.validatePassword(value, "password_must_be_required"),
+        ),
+        const SizedBox(height: Dimensions.paddingSizeSmall),
+
+        CustomTextFieldWidget(
+          prefixIcon: Images.lockSvg,
+          prefixColor: Theme.of(context).primaryColor,
+          suffixColor: Theme.of(context).primaryColor,
+          isPassword: true,
+          required: true,
+          hintText: getTranslated('re_enter_password', context),
+          labelText: getTranslated('re_enter_password', context),
+          controller:  checkoutController.confirmPasswordController,
+          // focusNode: _confirmPasswordFocus,
+          inputAction: TextInputAction.done,
+          validator: (value)=> ValidateCheck.validateConfirmPassword(value, checkoutController.passwordController.text.trim()),
+        ),
+      ],
+    ));
   }
 }

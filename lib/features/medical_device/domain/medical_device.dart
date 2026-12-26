@@ -2,6 +2,21 @@ import 'package:dio/dio.dart';
 import 'package:flutter_sixvalley_ecommerce/data/datasource/remote/dio/dio_client.dart';
 import 'package:flutter_sixvalley_ecommerce/di_container.dart' as di;
 
+int? _parsePositiveInt(dynamic raw) {
+  if (raw is int) return raw > 0 ? raw : null;
+  if (raw is double) {
+    if (!raw.isFinite || raw != raw.truncateToDouble()) return null;
+    final parsed = raw.toInt();
+    return parsed > 0 ? parsed : null;
+  }
+  if (raw is String) {
+    final trimmed = raw.trim();
+    if (!RegExp(r'^[1-9]\d*$').hasMatch(trimmed)) return null;
+    return int.tryParse(trimmed);
+  }
+  return null;
+}
+
 /// A company medical device as `/api/v1/medical-devices` sends it.
 class MedicalDevice {
   final int id;
@@ -30,23 +45,29 @@ class MedicalDevice {
 
   bool get isNew => condition == 'new';
 
-  factory MedicalDevice.fromJson(Map<String, dynamic> json) => MedicalDevice(
-        id: (json['id'] as num).toInt(),
-        name: json['name']?.toString() ?? '',
-        description: json['description']?.toString(),
-        specifications: [
-          for (final line in (json['specifications'] as List? ?? const []))
-            line.toString()
-        ],
-        price: (json['price'] as num?)?.toDouble(),
-        reportPrice: (json['report_price'] as num?)?.toDouble() ?? 0,
-        condition: json['condition']?.toString(),
-        origin: json['origin']?.toString(),
-        imageUrl: json['image_url']?.toString() ?? '',
-        images: [
-          for (final url in (json['images'] as List? ?? const [])) url.toString()
-        ],
-      );
+  factory MedicalDevice.fromJson(Map<String, dynamic> json) {
+    final parsedId = _parsePositiveInt(json['id']);
+    if (parsedId == null) {
+      throw const FormatException('Invalid medical device id');
+    }
+    return MedicalDevice(
+      id: parsedId,
+      name: json['name']?.toString() ?? '',
+      description: json['description']?.toString(),
+      specifications: [
+        for (final line in (json['specifications'] as List? ?? const []))
+          line.toString()
+      ],
+      price: (json['price'] as num?)?.toDouble(),
+      reportPrice: (json['report_price'] as num?)?.toDouble() ?? 0,
+      condition: json['condition']?.toString(),
+      origin: json['origin']?.toString(),
+      imageUrl: json['image_url']?.toString() ?? '',
+      images: [
+        for (final url in (json['images'] as List? ?? const [])) url.toString()
+      ],
+    );
+  }
 }
 
 /// The customer's inspection request: the website's four steps and where it stands.
@@ -111,10 +132,14 @@ class MedicalDeviceApi {
       int page) async {
     final response =
         await _dio.get('/api/v1/medical-devices', queryParameters: {'page': page});
+    if (response.data is! Map) {
+      throw const FormatException('Invalid medical device list payload');
+    }
     final data = Map<String, dynamic>.from(response.data);
     final devices = [
       for (final item in (data['data'] as List? ?? const []))
-        MedicalDevice.fromJson(Map<String, dynamic>.from(item))
+        if (item is Map)
+          MedicalDevice.fromJson(Map<String, dynamic>.from(item))
     ];
     final current = (data['current_page'] as num?)?.toInt() ?? page;
     final last = (data['last_page'] as num?)?.toInt() ?? page;
@@ -123,6 +148,9 @@ class MedicalDeviceApi {
 
   static Future<MedicalDevicePage> show(int id) async {
     final response = await _dio.get('/api/v1/medical-devices/$id');
+    if (response.data is! Map || response.data['device'] is! Map) {
+      throw const FormatException('Invalid medical device detail payload');
+    }
     return MedicalDevicePage.fromJson(Map<String, dynamic>.from(response.data));
   }
 

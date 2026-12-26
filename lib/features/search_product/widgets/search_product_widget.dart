@@ -28,79 +28,87 @@ class _SearchProductWidgetState extends State<SearchProductWidget> {
   Widget build(BuildContext context) {
 
     return Padding(padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-      child: Consumer<SearchProductController>(
-        builder: (context, searchProductController,_) {
-          return Column(children: [
-            Padding(padding: const EdgeInsets.symmetric(horizontal: 5.0),
-              child: Row(children: [
-                Expanded(child: Text('${getTranslated('product_list', context)}',style: robotoBold,)),
-
-
-                InkWell(onTap: () => showModalBottomSheet(context: context,
-                  isScrollControlled: true, backgroundColor: Colors.transparent,
-                  builder: (c) => const SearchFilterBottomSheet()),
-                  child: Stack(children: [
-                    Container(padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(14),
-                        color: Theme.of(context).primaryColor.withValues(alpha: .08),
-                        border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:.18))),
-                      child: SizedBox(width: 25,height: 24,child: Image.asset(Images.sort,
-                        color: Provider.of<ThemeController>(context, listen: false).darkTheme?
-                        Colors.white:Theme.of(context).primaryColor)),),
-                    if(searchProductController.isSortingApplied)
-                    CircleAvatar(radius: 5, backgroundColor: Theme.of(context).primaryColor,)
-                    ],
-                  )),
-                const SizedBox(width: Dimensions.paddingSizeDefault,),
-
-
-                InkWell(onTap: () => showModalBottomSheet(context: context,
-                  isScrollControlled: true, backgroundColor: Colors.transparent,
-                  builder: (c) =>  const ProductFilterDialog()),
-
-                  child: Stack(children: [
-                      Container(padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14),
-                            color: Theme.of(context).primaryColor.withValues(alpha: .08),
-                            border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:.18))),
-                        child: SizedBox(width: 25,height: 24, child: Image.asset(Images.dropdown,
-                            color: Provider.of<ThemeController>(context, listen: false).darkTheme?
-                            Colors.white:Theme.of(context).primaryColor))),
-                    if(searchProductController.isFilterApplied)
-                      CircleAvatar(radius: 5, backgroundColor: Theme.of(context).primaryColor,)
-                    ],
-                  ))])),
-
-              const SizedBox(height: Dimensions.paddingSizeSmall),
-
-
-            searchProductController.searchedProduct!.products!.isNotEmpty ?
-              SingleChildScrollView(
-                controller: scrollController,
-                child: PaginatedListView(scrollController: scrollController,
-                    onPaginate: (offset) async{
-                  await searchProductController.searchProduct(query: searchProductController.searchController.text, offset: offset!);
-                    },
-                    totalSize: searchProductController.searchedProduct?.totalSize,
-                    offset: searchProductController.searchedProduct?.offset,
-                    itemView: RepaintBoundary(
-                      child: MasonryGridView.count(
-                        physics: const NeverScrollableScrollPhysics(),
-                        padding: const EdgeInsets.all(0),
-                        crossAxisCount: ResponsiveHelper.isTab(context)? 3: 2,
-                        shrinkWrap: true,
-                        itemCount: searchProductController.searchedProduct!.products!.length,
-                        itemBuilder: (BuildContext context, int index) {
-                          return ProductWidget(productModel: searchProductController.searchedProduct!.products![index]);},
-                      ),
-                    )),
-              ) : const NoInternetOrDataScreenWidget(isNoInternet: false),
-
-
-            ],
-          );
-        }
-      ),
+      child: _buildSingleChildScrollViewConsumer(),
     );
+  }
+
+  Consumer<SearchProductController> _buildSingleChildScrollViewConsumer() {
+    return Consumer<SearchProductController>(
+      builder: (context, searchProductController,_) {
+        return Column(children: [
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 5.0),
+            child: _buildProductListRow(context, searchProductController)),
+
+            const SizedBox(height: Dimensions.paddingSizeSmall),
+
+
+          searchProductController.searchedProduct!.products!.isNotEmpty ?
+            SingleChildScrollView(
+              controller: scrollController,
+              child: PaginatedListView(scrollController: scrollController,
+                  onPaginate: (offset) async{
+                await searchProductController.searchProduct(query: searchProductController.searchController.text, offset: offset!);
+                  },
+                  totalSize: searchProductController.searchedProduct?.totalSize,
+                  offset: searchProductController.searchedProduct?.offset,
+                  itemView: RepaintBoundary(
+                    child: MasonryGridView.count(
+                      physics: const NeverScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(0),
+                      crossAxisCount: ResponsiveHelper.isTab(context)? 3: 2,
+                      shrinkWrap: true,
+                      itemCount: searchProductController.searchedProduct!.products!.length,
+                      itemBuilder: (BuildContext context, int index) {
+                        return ProductWidget(productModel: searchProductController.searchedProduct!.products![index]);},
+                    ),
+                  )),
+            ) : const NoInternetOrDataScreenWidget(isNoInternet: false),
+
+
+          ],
+        );
+      }
+    );
+  }
+
+  Row _buildProductListRow(BuildContext context, SearchProductController searchProductController) {
+    return Row(children: [
+    Expanded(child: Text('${getTranslated('product_list', context)}',style: robotoBold,)),
+
+
+    InkWell(onTap: () => showModalBottomSheet(context: context,
+      isScrollControlled: true, backgroundColor: Colors.transparent,
+      builder: (c) => const SearchFilterBottomSheet()),
+      child: Stack(children: [
+        Container(padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(14),
+            color: Theme.of(context).primaryColor.withValues(alpha: .08),
+            border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:.18))),
+          child: SizedBox(width: 25,height: 24,child: Image.asset(Images.sort,
+            color: Provider.of<ThemeController>(context, listen: false).darkTheme?
+            Colors.white:Theme.of(context).primaryColor)),),
+        if(searchProductController.isSortingApplied)
+        CircleAvatar(radius: 5, backgroundColor: Theme.of(context).primaryColor,)
+        ],
+      )),
+    const SizedBox(width: Dimensions.paddingSizeDefault,),
+
+
+    InkWell(onTap: () => showModalBottomSheet(context: context,
+      isScrollControlled: true, backgroundColor: Colors.transparent,
+      builder: (c) =>  const ProductFilterDialog()),
+
+      child: Stack(children: [
+          Container(padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(14),
+                color: Theme.of(context).primaryColor.withValues(alpha: .08),
+                border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:.18))),
+            child: SizedBox(width: 25,height: 24, child: Image.asset(Images.dropdown,
+                color: Provider.of<ThemeController>(context, listen: false).darkTheme?
+                Colors.white:Theme.of(context).primaryColor))),
+        if(searchProductController.isFilterApplied)
+          CircleAvatar(radius: 5, backgroundColor: Theme.of(context).primaryColor,)
+        ],
+      ))]);
   }
 }

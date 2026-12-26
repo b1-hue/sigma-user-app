@@ -33,86 +33,118 @@ class WalletBonusListShimmer extends StatelessWidget {
                   Theme.of(context).primaryColor.withValues(alpha:.05) :
                   Theme.of(context).cardColor,
                   boxShadow: [BoxShadow(color: Colors.grey.withValues(alpha:0.3), spreadRadius: 1, blurRadius: 5)]),
-              child: Shimmer.fromColors(baseColor: Theme.of(context).cardColor,
-                highlightColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-                enabled: true,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-
-                  Padding(padding: const EdgeInsets.only(left: 8.0, right: 50, bottom: 8, top: 10),
-                    child: Container(height: 8,
-                        padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-                        decoration:  BoxDecoration(color: Provider.of<ThemeController>(context).darkTheme ?
-                        Theme.of(context).primaryColor.withValues(alpha:.05) :
-                        Theme.of(context).cardColor)),),
-
-                  Padding(padding: const EdgeInsets.only(left: 8.0, right: 150),
-                      child: Container(height: 7,width: 50,
-                          padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-                          decoration:  BoxDecoration(color: Provider.of<ThemeController>(context).darkTheme ?
-                          Theme.of(context).primaryColor.withValues(alpha:.05) :
-                          Theme.of(context).cardColor))),
-
-
-                  Padding(padding: const EdgeInsets.only(left: 8.0, right: 220, top: 20),
-                      child: Container(height: 5,width: 50,
-                          padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-                          decoration:  BoxDecoration(color: Provider.of<ThemeController>(context).darkTheme ?
-                          Theme.of(context).primaryColor.withValues(alpha:.05) :
-                          Theme.of(context).cardColor))),
-
-
-                  Padding(padding: const EdgeInsets.only(left: 8.0, right: 50, bottom: 8, top: 10),
-                    child: Container(height: 8,
-                        padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-                        decoration:  BoxDecoration(
-                            color: Provider.of<ThemeController>(context).darkTheme ?
-                            Theme.of(context).primaryColor.withValues(alpha:.05) :
-                            Theme.of(context).cardColor)),),
-
-                  Padding(padding: const EdgeInsets.only(left: 8.0, right: 150),
-                      child: Container(height: 7,width: 50,
-                          padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-                          decoration:  BoxDecoration(color: Provider.of<ThemeController>(context).darkTheme ?
-                          Theme.of(context).primaryColor.withValues(alpha:.05) :
-                          Theme.of(context).cardColor))),
-
-
-                  Padding(padding: const EdgeInsets.only(left: 8.0, right: 220, top: 20),
-                      child: Container(height: 5,width: 50,
-                          padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-                          decoration:  BoxDecoration(color: Provider.of<ThemeController>(context).darkTheme ?
-                          Theme.of(context).primaryColor.withValues(alpha:.05) :
-                          Theme.of(context).cardColor))),
-                  Padding(padding: const EdgeInsets.only(left: 8.0, right: 50, bottom: 8, top: 10),
-                    child: Container(height: 8,
-                        padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-                        decoration:  BoxDecoration(
-                          color: Provider.of<ThemeController>(context).darkTheme ?
-                          Theme.of(context).primaryColor.withValues(alpha:.05) :
-                          Theme.of(context).cardColor)),),
-
-                  Padding(padding: const EdgeInsets.only(left: 8.0, right: 150),
-                      child: Container(height: 7,width: 50,
-                          padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-                          decoration:  BoxDecoration(color: Provider.of<ThemeController>(context).darkTheme ?
-                          Theme.of(context).primaryColor.withValues(alpha:.05) :
-                          Theme.of(context).cardColor))),
-
-
-                  Padding(padding: const EdgeInsets.only(left: 8.0, right: 220, top: 20),
-                      child: Container(height: 5,width: 50,
-                          padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-                          decoration:  BoxDecoration(color: Provider.of<ThemeController>(context).darkTheme ?
-                          Theme.of(context).primaryColor.withValues(alpha:.05) :
-                          Theme.of(context).cardColor))),
-
-                ]),
-              ),
+              child: _buildSurfaceContainerHighestShimmer(context),
             ),
           );
         },
       ),
     );
+  }
+
+  Shimmer _buildSurfaceContainerHighestShimmer(BuildContext context) {
+    return Shimmer.fromColors(baseColor: Theme.of(context).cardColor,
+      highlightColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+      enabled: true,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+
+        _buildPadding3(context),
+
+        _buildPadding4(context),
+
+
+        _buildPadding5(context),
+
+
+        _buildPadding(context),
+
+        _buildPadding6(context),
+
+
+        _buildPadding7(context),
+        _buildPadding2(context),
+
+        Padding(padding: const EdgeInsets.only(left: 8.0, right: 150),
+            child: Container(height: 7,width: 50,
+                padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
+                decoration:  BoxDecoration(color: Provider.of<ThemeController>(context).darkTheme ?
+                Theme.of(context).primaryColor.withValues(alpha:.05) :
+                Theme.of(context).cardColor))),
+
+
+        Padding(padding: const EdgeInsets.only(left: 8.0, right: 220, top: 20),
+            child: Container(height: 5,width: 50,
+                padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
+                decoration:  BoxDecoration(color: Provider.of<ThemeController>(context).darkTheme ?
+                Theme.of(context).primaryColor.withValues(alpha:.05) :
+                Theme.of(context).cardColor))),
+
+      ]),
+    );
+  }
+
+  Padding _buildPadding3(BuildContext context) {
+    return Padding(padding: const EdgeInsets.only(left: 8.0, right: 50, bottom: 8, top: 10),
+    child: Container(height: 8,
+        padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
+        decoration:  BoxDecoration(color: Provider.of<ThemeController>(context).darkTheme ?
+        Theme.of(context).primaryColor.withValues(alpha:.05) :
+        Theme.of(context).cardColor)),);
+  }
+
+  Padding _buildPadding4(BuildContext context) {
+    return Padding(padding: const EdgeInsets.only(left: 8.0, right: 150),
+    child: Container(height: 7,width: 50,
+        padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
+        decoration:  BoxDecoration(color: Provider.of<ThemeController>(context).darkTheme ?
+        Theme.of(context).primaryColor.withValues(alpha:.05) :
+        Theme.of(context).cardColor)));
+  }
+
+  Padding _buildPadding5(BuildContext context) {
+    return Padding(padding: const EdgeInsets.only(left: 8.0, right: 220, top: 20),
+    child: Container(height: 5,width: 50,
+        padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
+        decoration:  BoxDecoration(color: Provider.of<ThemeController>(context).darkTheme ?
+        Theme.of(context).primaryColor.withValues(alpha:.05) :
+        Theme.of(context).cardColor)));
+  }
+
+  Padding _buildPadding(BuildContext context) {
+    return Padding(padding: const EdgeInsets.only(left: 8.0, right: 50, bottom: 8, top: 10),
+    child: Container(height: 8,
+        padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
+        decoration:  BoxDecoration(
+            color: Provider.of<ThemeController>(context).darkTheme ?
+            Theme.of(context).primaryColor.withValues(alpha:.05) :
+            Theme.of(context).cardColor)),);
+  }
+
+  Padding _buildPadding6(BuildContext context) {
+    return Padding(padding: const EdgeInsets.only(left: 8.0, right: 150),
+    child: Container(height: 7,width: 50,
+        padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
+        decoration:  BoxDecoration(color: Provider.of<ThemeController>(context).darkTheme ?
+        Theme.of(context).primaryColor.withValues(alpha:.05) :
+        Theme.of(context).cardColor)));
+  }
+
+  Padding _buildPadding7(BuildContext context) {
+    return Padding(padding: const EdgeInsets.only(left: 8.0, right: 220, top: 20),
+    child: Container(height: 5,width: 50,
+        padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
+        decoration:  BoxDecoration(color: Provider.of<ThemeController>(context).darkTheme ?
+        Theme.of(context).primaryColor.withValues(alpha:.05) :
+        Theme.of(context).cardColor)));
+  }
+
+  Padding _buildPadding2(BuildContext context) {
+    return Padding(padding: const EdgeInsets.only(left: 8.0, right: 50, bottom: 8, top: 10),
+    child: Container(height: 8,
+        padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
+        decoration:  BoxDecoration(
+          color: Provider.of<ThemeController>(context).darkTheme ?
+          Theme.of(context).primaryColor.withValues(alpha:.05) :
+          Theme.of(context).cardColor)),);
   }
 }
 

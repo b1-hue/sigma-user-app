@@ -1,5 +1,3 @@
-import 'dart:developer';
-
 import 'package:flutter_sixvalley_ecommerce/data/model/api_response.dart';
 import 'package:flutter_sixvalley_ecommerce/data/model/error_response.dart';
 import 'package:flutter_sixvalley_ecommerce/localization/language_constrants.dart';
@@ -10,44 +8,38 @@ import 'package:provider/provider.dart';
 
 class ApiChecker {
   static void checkApi(ApiResponseModel apiResponse, {bool firebaseResponse = false}) {
-
-    final String errorStr = apiResponse.error?.toString() ?? '';
-    if (errorStr.isEmpty) return;
-
-    dynamic errorResponse = apiResponse.error is String ? apiResponse.error :  ErrorResponse.fromJson(apiResponse.error);
-    if(apiResponse.error == "Failed to load data - status code: 401") {
-      Provider.of<AuthController>(Get.context!,listen: false).clearSharedData();
-    } else if(apiResponse.response?.statusCode == 500) {
-        showCustomSnackBarWidget(getTranslated('internal_server_error', Get.context!),  Get.context!,  snackBarType: SnackBarType.error);
-    } else if(apiResponse.response?.statusCode == 503) {
-        showCustomSnackBarWidget(apiResponse.response?.data['message'],  Get.context!,  snackBarType: SnackBarType.error);
-    } else {
-      log("API_RESPONSE.ERROR${apiResponse.error}");
-      String? errorMessage = apiResponse.error.toString();
-      if (apiResponse.error is String) {
-        errorMessage = apiResponse.error.toString();
-      } else {
-        log(errorResponse.toString());
-        //errorMessage = errorResponse.errors?[0].message;
-      }
-      showCustomSnackBarWidget(firebaseResponse ? errorResponse?.replaceAll('_', ' ') : errorMessage,  Get.context!,  snackBarType: SnackBarType.error);
+    final context = Get.context;
+    if (context == null || !context.mounted) return;
+    if (apiResponse.error == null || apiResponse.error == '') return;
+    if (apiResponse.error == 'Failed to load data - status code: 401') {
+      context.read<AuthController>().clearSharedData();
+      return;
     }
+    final status = apiResponse.response?.statusCode;
+    final message = status == 500
+        ? getTranslated('internal_server_error', context)
+        : getError(apiResponse).errors!.first.message;
+    showCustomSnackBarWidget(
+        firebaseResponse ? message?.replaceAll('_', ' ') : message,
+        context,
+        snackBarType: SnackBarType.error);
   }
 
-
-  static ErrorResponse getError(ApiResponseModel apiResponse){
-    ErrorResponse error;
-
-    try{
-      error = ErrorResponse.fromJson(apiResponse.response?.data);
-    }catch(e){
-      if(apiResponse.error is String){
-        error = ErrorResponse(errors: [Errors(code: '', message: apiResponse.error.toString())]);
-
-      }else{
-        error = ErrorResponse.fromJson(apiResponse.error);
+  static ErrorResponse getError(ApiResponseModel apiResponse) {
+    final body = apiResponse.response?.data;
+    final error = apiResponse.error;
+    for (final source in [body, error]) {
+      if (source is ErrorResponse && source.errors?.isNotEmpty == true) {
+        return source;
+      }
+      if (source is Map<String, dynamic>) {
+        final parsed = ErrorResponse.fromJson(source);
+        if (parsed.errors!.isNotEmpty) return parsed;
       }
     }
-    return error;
+    final message = error is String && error.trim().isNotEmpty
+        ? error
+        : 'Unexpected server response';
+    return ErrorResponse(errors: [Errors(code: '', message: message)]);
   }
 }

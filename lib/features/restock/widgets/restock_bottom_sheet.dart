@@ -33,75 +33,91 @@ class RestockSheetWidgetState extends State<RestockSheetWidget> {
       Container(padding: const EdgeInsets.only(top : Dimensions.paddingSizeSmall),
         decoration: BoxDecoration(color: Theme.of(context).highlightColor,
             borderRadius: const BorderRadius.only(topRight: Radius.circular(20), topLeft: Radius.circular(20))),
-        child: Consumer<ProductDetailsController>(
-          builder: (ctx, details, child) {
-            return Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
-
-
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                    child: Container(
-                      height: 3, width: 40,
-                      decoration: BoxDecoration(
-                        borderRadius: const BorderRadius.all(Radius.circular(20)),
-                        color: Theme.of(context).hintColor,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-
-
-              Align(
-                alignment: Alignment.centerRight, child: InkWell(onTap: () => Navigator.pop(context),
-                  child: const Padding(padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                    child: Icon(Icons.close, size: 30)
-                  )
-                )
-              ),
-
-              CustomImageWidget(image: widget.notificationBody?.image ?? '', height: 100, width: 100),
-              const SizedBox(height: Dimensions.paddingSizeSmall),
-
-              Text(widget.notificationBody?.title ?? '', maxLines: 2,
-                overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
-                style: textBold.copyWith(fontSize: Dimensions.fontSizeLarge)
-              ),
-              const SizedBox(height: Dimensions.paddingSizeLarge),
-
-              Text(widget.notificationBody?.status == 'product_restocked' ?
-                 getTranslated('this_product_has_been_restock', context)!
-                 : getTranslated('this_product_has_been_updated', context)!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
-                style: textRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor)
-              ),
-              const SizedBox(height: Dimensions.paddingSizeLarge),
-
-              SizedBox(
-                height: 40, width: 230,
-                child: CustomButton(
-                  textColor: Colors.white,
-                  buttonText: getTranslated('view_product', context),
-                  onTap: () {
-                    Navigator.of(context).pop();
-                    RouterHelper.getProductDetailsRoute(
-                      action: RouteAction.push,
-                      productId: int.tryParse(widget.notificationBody?.productId ?? ''),
-                      slug: widget.notificationBody?.slug,
-                      isNotification: true,
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: Dimensions.paddingSizeLarge),
-
-            ]);
-          },
-        ),
+        child: _buildNotificationBodyConsumer(context),
       ),
     ],
    );
+  }
+
+  Consumer<ProductDetailsController> _buildNotificationBodyConsumer(BuildContext context) {
+    return Consumer<ProductDetailsController>(
+      builder: (ctx, details, child) {
+        return Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
+
+
+          _buildRow(context),
+
+
+          Align(
+            alignment: Alignment.centerRight, child: InkWell(onTap: () => Navigator.pop(context),
+              child: const Padding(padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
+                child: Icon(Icons.close, size: 30)
+              )
+            )
+          ),
+
+          CustomImageWidget(image: widget.notificationBody?.image ?? '', height: 100, width: 100),
+          const SizedBox(height: Dimensions.paddingSizeSmall),
+
+          Text(widget.notificationBody?.title ?? '', maxLines: 2,
+            overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+            style: textBold.copyWith(fontSize: Dimensions.fontSizeLarge)
+          ),
+          const SizedBox(height: Dimensions.paddingSizeLarge),
+
+          _buildThisProductHasBeenRestockText(context),
+          const SizedBox(height: Dimensions.paddingSizeLarge),
+
+          SizedBox(
+            height: 40, width: 230,
+            child: _buildViewProductCustomButton(context),
+          ),
+          const SizedBox(height: Dimensions.paddingSizeLarge),
+
+        ]);
+      },
+    );
+  }
+
+  Text _buildThisProductHasBeenRestockText(BuildContext context) {
+    return Text(widget.notificationBody?.status == 'product_restocked' ?
+       getTranslated('this_product_has_been_restock', context)!
+       : getTranslated('this_product_has_been_updated', context)!,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+      style: textRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor)
+    );
+  }
+
+  Row _buildRow(BuildContext context) {
+    return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
+          child: Container(
+            height: 3, width: 40,
+            decoration: BoxDecoration(
+              borderRadius: const BorderRadius.all(Radius.circular(20)),
+              color: Theme.of(context).hintColor,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  CustomButton _buildViewProductCustomButton(BuildContext context) {
+    return CustomButton(
+      textColor: Colors.white,
+      buttonText: getTranslated('view_product', context),
+      onTap: () {
+        Navigator.of(context).pop();
+        RouterHelper.getProductDetailsRoute(
+          action: RouteAction.push,
+          productId: int.tryParse(widget.notificationBody?.productId ?? ''),
+          slug: widget.notificationBody?.slug,
+          isNotification: true,
+        );
+      },
+    );
   }
 }

@@ -1,3 +1,4 @@
+import 'package:flutter_sixvalley_ecommerce/features/splash/domain/models/business_pages_model.dart' show BusinessPageModel;
 import 'package:flutter/material.dart';
 import 'package:flutter_sixvalley_ecommerce/features/auth/controllers/auth_controller.dart';
 import 'package:flutter_sixvalley_ecommerce/features/splash/controllers/splash_controller.dart';
@@ -32,33 +33,37 @@ class ConditionCheckBox extends StatelessWidget {
                       )),
                   const SizedBox(width: 8),
                   Expanded(
-                      child: Wrap(
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                        Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                            child: Text(
-                              getTranslated('i_agree_with_the', context) ?? '',
-                              style: textMedium.copyWith(
-                                  fontSize: Dimensions.fontSizeSmall),
-                            )),
-                        TextButton(
-                          onPressed: page == null
-                              ? null
-                              : () => RouterHelper.getHtmlViewRoute(page: page),
-                          child: Text(
-                              page?.title ??
-                                  (getTranslated('terms_condition', context) ??
-                                      ''),
-                              style: textMedium.copyWith(
-                                  fontSize: Dimensions.fontSizeSmall,
-                                  color: Theme.of(context).primaryColor,
-                                  decoration: TextDecoration.underline)),
-                        ),
-                      ])),
+                      child: _buildIAgreeWithTheWrap(context, page)),
                 ],
               )),
     );
+  }
+
+  Wrap _buildIAgreeWithTheWrap(BuildContext context, BusinessPageModel? page) {
+    return Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+      Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Text(
+            getTranslated('i_agree_with_the', context) ?? '',
+            style: textMedium.copyWith(
+                fontSize: Dimensions.fontSizeSmall),
+          )),
+      TextButton(
+        onPressed: page == null
+            ? null
+            : () => RouterHelper.getHtmlViewRoute(page: page),
+        child: Text(
+            page?.title ??
+                (getTranslated('terms_condition', context) ??
+                    ''),
+            style: textMedium.copyWith(
+                fontSize: Dimensions.fontSizeSmall,
+                color: Theme.of(context).primaryColor,
+                decoration: TextDecoration.underline)),
+      ),
+    ]);
   }
 }
 

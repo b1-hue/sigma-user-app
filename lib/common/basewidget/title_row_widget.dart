@@ -8,6 +8,20 @@ import 'package:flutter_sixvalley_ecommerce/utill/images.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 
+typedef _CountdownParts = ({int? days, int? hours, int? minutes, int? seconds});
+
+BoxDecoration _buildFlashDecoration(BuildContext context) {
+  return BoxDecoration(
+    borderRadius: const BorderRadius.all(Radius.circular(Dimensions.paddingSizeSmall)),
+    color: Theme.of(context).primaryColor,
+    gradient: LinearGradient(colors: [
+      Theme.of(context).primaryColor,
+      ColorHelper.blendColors(Colors.white, Theme.of(context).primaryColor, 0.8),
+      ColorHelper.blendColors(Colors.white, Theme.of(context).primaryColor, 0.9),
+    ]),
+  );
+}
+
 class TitleRowWidget extends StatelessWidget {
   final String? title;
   final Function? icon;
@@ -21,142 +35,168 @@ class TitleRowWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    int? days, hours, minutes, seconds;
-    if (eventDuration != null) {
-      days = eventDuration!.inDays;
-      hours = eventDuration!.inHours - days * 24;
-      minutes = eventDuration!.inMinutes - (24 * days * 60) - (hours * 60);
-      seconds = eventDuration!.inSeconds - (24 * days * 60 * 60) - (hours * 60 * 60) - (minutes * 60);
-    }
-
+    final parts = _resolveCountdownParts();
     return Container(
       width: MediaQuery.of(context).size.width,
-      decoration: isFlash ? BoxDecoration(
-        borderRadius: const BorderRadius.all(Radius.circular(Dimensions.paddingSizeSmall)),
-        color: Theme.of(context).primaryColor,
-        gradient: LinearGradient(colors: [
-          Theme.of(context).primaryColor,
-          ColorHelper.blendColors(Colors.white, Theme.of(context).primaryColor, 0.8),
-          ColorHelper.blendColors(Colors.white, Theme.of(context).primaryColor, 0.9),
-        ]),
-      ) : null,
-
+      decoration: isFlash ? _buildFlashDecoration(context) : null,
       child: Stack(children: [
-
-
-
-        if(eventDuration != null && !Provider.of<ThemeController>(context, listen: false).darkTheme)
-          Positioned(bottom: -20, left: -6, child: SizedBox(
-            width: 60,
-            child: Image.asset(Images.currentShape, opacity: const AlwaysStoppedAnimation(.05)),
-          )),
-
-        if(eventDuration != null && !Provider.of<ThemeController>(context, listen: false).darkTheme)
-        Positioned(
-          top: 5, left: MediaQuery.of(context).size.width / 3,
-          child: SizedBox(width: 35, child: Image.asset(
-            Images.currentShape, opacity: const AlwaysStoppedAnimation(.15),
-          )),
-        ),
-
-        if(eventDuration != null && !Provider.of<ThemeController>(context, listen: false).darkTheme)
-        Positioned(right: -2, top: -5, child: SizedBox(
-          width: 25,
-          child: Image.asset(Images.currentShape, opacity: const AlwaysStoppedAnimation(.17)),
-        )),
-
-
+        ..._buildBackgroundShapes(context),
         Positioned(child: Align(alignment: Alignment.center, child: Padding(
           padding: EdgeInsets.symmetric(horizontal: isBackExist ? Dimensions.paddingSizeExtraSmall : Dimensions.paddingSizeDefault),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.start,
-            children: [
-
-            if(isBackExist) IconButton(
-              icon: const Icon(
-                Icons.arrow_back_ios_new_rounded, size: 18,
-                color: Colors.white,
-              ), onPressed: ()=> Navigator.maybePop(context),
-            ),
-
-            Expanded(
-              child: Text(title!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: robotoBold.copyWith(
-                fontSize: isFlash ? Dimensions.fontSizeSmall : Dimensions.fontSizeLarge,
-                color: titleColor ?? (isFlash? Colors.white : Theme.of(context).textTheme.bodyLarge?.color),
-              )),
-            ),
-            const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-
-            isFlash? Image.asset(Images.flashDeal, scale: 4):const SizedBox(),
-
-            Flexible(
-              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                eventDuration == null ? const Expanded(child: SizedBox.shrink()) :
-
-                Padding(padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const SizedBox(width: 5),
-                    TimerBox(time: days, day: getTranslated('day', context), isDetailsPage: isDetailsPage),
-
-                    Padding(
-                      padding: const EdgeInsets.only(top: Dimensions.paddingSizeSmall),
-                      child: Text(isFlash ? '' :':', style: TextStyle(color: Theme.of(context).primaryColor)),
-                    ),
-
-                    TimerBox(time: hours, day: getTranslated('hour', context), isDetailsPage: isDetailsPage),
-
-                    Padding(
-                      padding: const EdgeInsets.only(top: Dimensions.paddingSizeSmall),
-                      child: Text(isFlash ? '' :':', style: TextStyle(color: Theme.of(context).primaryColor)),
-                    ),
-
-                    TimerBox(time: minutes, day: getTranslated('min', context), isDetailsPage: isDetailsPage),
-
-                    Padding(
-                      padding: const EdgeInsets.only(top: Dimensions.paddingSizeSmall),
-                      child: Text(isFlash ? '' :':', style: TextStyle(color: Theme.of(context).primaryColor)),
-                    ),
-
-                    TimerBox(time: seconds,day: getTranslated('sec', context), isDetailsPage: isDetailsPage),
-                    const SizedBox(width: 5),
-                  ]),
-                ),
-              ]),
-            ),
-
-            icon != null ? InkWell(
-                onTap: icon as void Function()?,
-                child: Padding(padding: const EdgeInsets.symmetric(horizontal: 15),
-                    child:  SvgPicture.asset(Images.filterImage,
-                        height: Dimensions.iconSizeDefault,
-                        width: Dimensions.iconSizeDefault,
-                        colorFilter: ColorFilter.mode(Theme.of(context).textTheme.bodyMedium!.color!, BlendMode.srcIn))))
-                : const SizedBox.shrink(),
-
-            onTap != null && isFlash?
-            InkWell(
-              onTap: onTap as void Function()?,
-              child: const SizedBox(height: 20, width: 20, child: Align(
-                alignment: Alignment.centerRight,
-                child: Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Colors.white),
-              )),
-            ) : onTap != null && !isFlash ?
-            Padding(padding: const EdgeInsets.symmetric(horizontal: 0),
-              child: InkWell(onTap: onTap as void Function()?,
-                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  isDetailsPage == null ? Text(getTranslated('VIEW_ALL', context)!,
-                      style: titilliumRegular.copyWith(color: Theme.of(context).primaryColor,
-                        fontSize: Dimensions.fontSizeDefault,)) : const SizedBox.shrink(),
-                ]),
-              ),
-            ):  const SizedBox.shrink(),
-
-          ]),
+            children: _buildRowChildren(context, parts),
+          ),
         ))),
       ]),
+    );
+  }
+
+  _CountdownParts _resolveCountdownParts() {
+    final duration = eventDuration;
+    if (duration == null) {
+      return (days: null, hours: null, minutes: null, seconds: null);
+    }
+    final days = duration.inDays;
+    final hours = duration.inHours - days * 24;
+    final minutes = duration.inMinutes - (24 * days * 60) - (hours * 60);
+    final seconds = duration.inSeconds -
+        (24 * days * 60 * 60) -
+        (hours * 60 * 60) -
+        (minutes * 60);
+    return (days: days, hours: hours, minutes: minutes, seconds: seconds);
+  }
+
+  List<Widget> _buildBackgroundShapes(BuildContext context) {
+    if (eventDuration == null ||
+        Provider.of<ThemeController>(context, listen: false).darkTheme) {
+      return const [];
+    }
+    return [
+      Positioned(bottom: -20, left: -6, child: SizedBox(
+        width: 60,
+        child: Image.asset(Images.currentShape, opacity: const AlwaysStoppedAnimation(.05)),
+      )),
+      _buildCurrentShapePositioned(context),
+      Positioned(right: -2, top: -5, child: SizedBox(
+        width: 25,
+        child: Image.asset(Images.currentShape, opacity: const AlwaysStoppedAnimation(.17)),
+      )),
+    ];
+  }
+
+  List<Widget> _buildRowChildren(BuildContext context, _CountdownParts parts) {
+    return [
+      if (isBackExist) _buildArrowBackIosNewRoundedIconButton2(context),
+      _buildBodyLargeExpanded(context),
+      const SizedBox(width: Dimensions.paddingSizeExtraSmall),
+      isFlash ? Image.asset(Images.flashDeal, scale: 4) : const SizedBox(),
+      _buildTimerFlexible(context, parts),
+      icon != null ? _buildFilterImageInkWell(context) : const SizedBox.shrink(),
+      onTap != null && isFlash
+          ? _buildArrowForwardIosRoundedInkWell2()
+          : onTap != null && !isFlash
+              ? _buildVIEWALLPadding(context)
+              : const SizedBox.shrink(),
+    ];
+  }
+
+  Widget _buildTimerFlexible(BuildContext context, _CountdownParts parts) {
+    return Flexible(
+      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        eventDuration == null
+            ? const Expanded(child: SizedBox.shrink())
+            : Padding(
+                padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: _buildTimerRowChildren(context, parts),
+                ),
+              ),
+      ]),
+    );
+  }
+
+  List<Widget> _buildTimerRowChildren(BuildContext context, _CountdownParts parts) {
+    return [
+      const SizedBox(width: 5),
+      TimerBox(time: parts.days, day: getTranslated('day', context), isDetailsPage: isDetailsPage),
+      _buildColon(context),
+      TimerBox(time: parts.hours, day: getTranslated('hour', context), isDetailsPage: isDetailsPage),
+      _buildColon(context),
+      TimerBox(time: parts.minutes, day: getTranslated('min', context), isDetailsPage: isDetailsPage),
+      _buildColon(context),
+      TimerBox(time: parts.seconds, day: getTranslated('sec', context), isDetailsPage: isDetailsPage),
+      const SizedBox(width: 5),
+    ];
+  }
+
+  Padding _buildColon(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: Dimensions.paddingSizeSmall),
+      child: Text(isFlash ? '' : ':', style: TextStyle(color: Theme.of(context).primaryColor)),
+    );
+  }
+
+  Positioned _buildCurrentShapePositioned(BuildContext context) {
+    return Positioned(
+      top: 5, left: MediaQuery.of(context).size.width / 3,
+      child: SizedBox(width: 35, child: Image.asset(
+        Images.currentShape, opacity: const AlwaysStoppedAnimation(.15),
+      )),
+    );
+  }
+
+  IconButton _buildArrowBackIosNewRoundedIconButton2(BuildContext context) {
+    return IconButton(
+      icon: const Icon(
+        Icons.arrow_back_ios_new_rounded, size: 18,
+        color: Colors.white,
+      ), onPressed: ()=> Navigator.maybePop(context),
+    );
+  }
+
+  InkWell _buildFilterImageInkWell(BuildContext context) {
+    return InkWell(
+    onTap: icon as void Function()?,
+    child: Padding(padding: const EdgeInsets.symmetric(horizontal: 15),
+        child:  SvgPicture.asset(Images.filterImage,
+            height: Dimensions.iconSizeDefault,
+            width: Dimensions.iconSizeDefault,
+            colorFilter: ColorFilter.mode(Theme.of(context).textTheme.bodyMedium!.color!, BlendMode.srcIn))));
+  }
+
+  InkWell _buildArrowForwardIosRoundedInkWell2() {
+    return InkWell(
+      onTap: onTap as void Function()?,
+      child: const SizedBox(height: 20, width: 20, child: Align(
+        alignment: Alignment.centerRight,
+        child: Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Colors.white),
+      )),
+    );
+  }
+
+  Expanded _buildBodyLargeExpanded(BuildContext context) {
+    return Expanded(
+      child: Text(title!,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: robotoBold.copyWith(
+        fontSize: isFlash ? Dimensions.fontSizeSmall : Dimensions.fontSizeLarge,
+        color: titleColor ?? (isFlash? Colors.white : Theme.of(context).textTheme.bodyLarge?.color),
+      )),
+    );
+  }
+
+  Padding _buildVIEWALLPadding(BuildContext context) {
+    return Padding(padding: const EdgeInsets.symmetric(horizontal: 0),
+      child: InkWell(onTap: onTap as void Function()?,
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          isDetailsPage == null ? Text(getTranslated('VIEW_ALL', context)!,
+              style: titilliumRegular.copyWith(color: Theme.of(context).primaryColor,
+                fontSize: Dimensions.fontSizeDefault,)) : const SizedBox.shrink(),
+        ]),
+      ),
     );
   }
 }
@@ -232,39 +272,14 @@ class FlashDealBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    int? days, hours, minutes, seconds;
-    if (eventDuration != null) {
-      days = eventDuration!.inDays;
-      hours = eventDuration!.inHours % 24;
-      minutes = eventDuration!.inMinutes % 60;
-      seconds = eventDuration!.inSeconds % 60;
-    }
-
+    final parts = _resolveCountdownParts();
     return Container(
       width: MediaQuery.of(context).size.width,
-      decoration: BoxDecoration(
-        borderRadius: const BorderRadius.all(Radius.circular(Dimensions.paddingSizeSmall)),
-        color: Theme.of(context).primaryColor,
-        gradient: LinearGradient(colors: [
-          Theme.of(context).primaryColor,
-          ColorHelper.blendColors(Colors.white, Theme.of(context).primaryColor, 0.8),
-          ColorHelper.blendColors(Colors.white, Theme.of(context).primaryColor, 0.9),
-        ]),
-      ),
+      decoration: _buildFlashDecoration(context),
       child: Stack(
         children: [
           // Background Decorative Shapes
-          if (eventDuration != null && !Provider.of<ThemeController>(context, listen: false).darkTheme) ...[
-            Positioned(bottom: -20, left: -6, child: SizedBox(
-              width: 60, child: Image.asset(Images.currentShape, opacity: const AlwaysStoppedAnimation(.05)),
-            )),
-            Positioned(top: 5, left: MediaQuery.of(context).size.width / 3, child: SizedBox(
-              width: 35, child: Image.asset(Images.currentShape, opacity: const AlwaysStoppedAnimation(.15),),
-            )),
-            Positioned(right: -2, top: -5, child: SizedBox(
-              width: 25, child: Image.asset(Images.currentShape, opacity: const AlwaysStoppedAnimation(.17)),
-            )),
-          ],
+          if (eventDuration != null && !Provider.of<ThemeController>(context, listen: false).darkTheme) ..._buildCurrentShapeChildren(context),
 
           Padding(
             padding: EdgeInsets.symmetric(
@@ -272,67 +287,100 @@ class FlashDealBar extends StatelessWidget {
               vertical: Dimensions.paddingSizeExtraSmall,
             ),
             child: Row(
-              children: [
-
-                if(isBackExist)
-                  IconButton(
-                    icon: const Icon(
-                      Icons.arrow_back_ios_new_rounded,
-                      size: 18,
-                      color: Colors.white,
-                    ),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-
-
-                Expanded(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: robotoBold.copyWith(
-                      fontSize: Dimensions.fontSizeSmall,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-
-                const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                Image.asset(Images.flashDeal, scale: 4),
-
-                //Spacer(),
-
-                if (eventDuration != null)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const SizedBox(width: 5),
-                      TimerBox(time: days, day: getTranslated('day', context), isDetailsPage: isDetailsPage),
-                      const SizedBox(width: 2),
-                      TimerBox(time: hours, day: getTranslated('hour', context), isDetailsPage: isDetailsPage),
-                      const SizedBox(width: 2),
-                      TimerBox(time: minutes, day: getTranslated('min', context), isDetailsPage: isDetailsPage),
-                      const SizedBox(width: 2),
-                      TimerBox(time: seconds, day: getTranslated('sec', context), isDetailsPage: isDetailsPage),
-                      const SizedBox(width: 5),
-                    ],
-                  ),
-
-
-                if (onTap != null)
-                  InkWell(
-                    onTap: onTap,
-                    child: const Padding(
-                      padding: EdgeInsets.only(left: Dimensions.paddingSizeExtraSmall),
-                      child: Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Colors.white),
-                    ),
-                  ),
-
-
-              ],
+              children: _buildRowChildren(context, parts),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  _CountdownParts _resolveCountdownParts() {
+    final duration = eventDuration;
+    if (duration == null) {
+      return (days: null, hours: null, minutes: null, seconds: null);
+    }
+    return (
+      days: duration.inDays,
+      hours: duration.inHours % 24,
+      minutes: duration.inMinutes % 60,
+      seconds: duration.inSeconds % 60,
+    );
+  }
+
+  List<Widget> _buildRowChildren(BuildContext context, _CountdownParts parts) {
+    return [
+      if (isBackExist) _buildArrowBackIosNewRoundedIconButton(context),
+      Expanded(
+        child: _buildText(),
+      ),
+      const SizedBox(width: Dimensions.paddingSizeExtraSmall),
+      Image.asset(Images.flashDeal, scale: 4),
+      if (eventDuration != null) _buildTimerRow(context, parts),
+      if (onTap != null) _buildArrowForwardIosRoundedInkWell(),
+    ];
+  }
+
+  Widget _buildTimerRow(BuildContext context, _CountdownParts parts) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        const SizedBox(width: 5),
+        TimerBox(time: parts.days, day: getTranslated('day', context), isDetailsPage: isDetailsPage),
+        const SizedBox(width: 2),
+        TimerBox(time: parts.hours, day: getTranslated('hour', context), isDetailsPage: isDetailsPage),
+        const SizedBox(width: 2),
+        TimerBox(time: parts.minutes, day: getTranslated('min', context), isDetailsPage: isDetailsPage),
+        const SizedBox(width: 2),
+        TimerBox(time: parts.seconds, day: getTranslated('sec', context), isDetailsPage: isDetailsPage),
+        const SizedBox(width: 5),
+      ],
+    );
+  }
+
+  List<Widget> _buildCurrentShapeChildren(BuildContext context) {
+    return [
+      Positioned(bottom: -20, left: -6, child: SizedBox(
+        width: 60, child: Image.asset(Images.currentShape, opacity: const AlwaysStoppedAnimation(.05)),
+      )),
+      Positioned(top: 5, left: MediaQuery.of(context).size.width / 3, child: SizedBox(
+        width: 35, child: Image.asset(Images.currentShape, opacity: const AlwaysStoppedAnimation(.15),),
+      )),
+      Positioned(right: -2, top: -5, child: SizedBox(
+        width: 25, child: Image.asset(Images.currentShape, opacity: const AlwaysStoppedAnimation(.17)),
+      )),
+    ];
+  }
+
+  IconButton _buildArrowBackIosNewRoundedIconButton(BuildContext context) {
+    return IconButton(
+      icon: const Icon(
+        Icons.arrow_back_ios_new_rounded,
+        size: 18,
+        color: Colors.white,
+      ),
+      onPressed: () => Navigator.of(context).pop(),
+    );
+  }
+
+  InkWell _buildArrowForwardIosRoundedInkWell() {
+    return InkWell(
+      onTap: onTap,
+      child: const Padding(
+        padding: EdgeInsets.only(left: Dimensions.paddingSizeExtraSmall),
+        child: Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Colors.white),
+      ),
+    );
+  }
+
+  Text _buildText() {
+    return Text(
+      title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: robotoBold.copyWith(
+        fontSize: Dimensions.fontSizeSmall,
+        color: Colors.white,
       ),
     );
   }

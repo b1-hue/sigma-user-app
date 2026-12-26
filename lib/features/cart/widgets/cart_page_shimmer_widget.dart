@@ -23,89 +23,105 @@ class CartPageShimmerWidget extends StatelessWidget {
               border: Border.all(color: Theme.of(context).cardColor),
               color: Theme.of(context).canvasColor,
               boxShadow: [BoxShadow(color: Colors.grey.withValues(alpha:0.3), spreadRadius: 1, blurRadius: 5)]),
-            child: Shimmer.fromColors(
-              baseColor: Theme.of(context).cardColor,
-              highlightColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-              enabled: true,
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-
-                    Padding(padding: const EdgeInsets.only(bottom: 10.0),
-                      child: Container(height: 15,width: MediaQuery.of(context).size.width/2, color: Provider.of<ThemeController>(context).darkTheme ?
-                      Theme.of(context).primaryColor.withValues(alpha:.05) :
-                      Theme.of(context).cardColor),),
-
-
-                    Row(children: [
-                       Container(decoration: BoxDecoration(
-                         borderRadius: BorderRadius.circular(5),
-                           color: Theme.of(context).cardColor),
-                           width: 80,height: 80,),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
-                            Container(height: 15, color: Provider.of<ThemeController>(context).darkTheme ?
-                            Theme.of(context).primaryColor.withValues(alpha:.05) :
-                            Theme.of(context).cardColor),
-                            const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                            Container(height: 15, color: Provider.of<ThemeController>(context).darkTheme ?
-                            Theme.of(context).primaryColor.withValues(alpha:.05) :
-                            Theme.of(context).cardColor),
-                            const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                            Row(
-                              children: [
-                                Container(height: 15,width: 120, color: Provider.of<ThemeController>(context).darkTheme ?
-                                Theme.of(context).primaryColor.withValues(alpha:.05) :
-                                Theme.of(context).cardColor),
-                              ],
-                            ),
-                            const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                            Row(
-                              children: [
-                                Container(height: 15,width: 120, color: Provider.of<ThemeController>(context).darkTheme ?
-                                Theme.of(context).primaryColor.withValues(alpha:.05) :
-                                Theme.of(context).cardColor),
-                              ],
-                            ),
-                            const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                            Row(
-                              children: [
-                                Container(height: 15,width: 120, color: Provider.of<ThemeController>(context).darkTheme ?
-                                Theme.of(context).primaryColor.withValues(alpha:.05) :
-                                Theme.of(context).cardColor),
-                              ],
-                            ),
-                            const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                            Row(
-                              children: [
-                                Container(height: 15,width: 120, color: Provider.of<ThemeController>(context).darkTheme ?
-                                Theme.of(context).primaryColor.withValues(alpha:.05) :
-                                Theme.of(context).cardColor),
-                              ],
-                            ),
-                          ]),
-                        ),
-                      ),
-                      Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Container(height: 10, width: 30, color:  Theme.of(context).colorScheme.secondaryContainer),
-                        const SizedBox(height: Dimensions.paddingSizeSmall),
-                        Container(
-                          height: 15,
-                          width: 15,
-                          decoration: BoxDecoration(shape: BoxShape.circle, color: Theme.of(context).primaryColor),
-                        ),
-                      ])
-                    ]),
-                  ],
-                ),
-              ),
-            ),
+            child: _buildSurfaceContainerHighestShimmer(context),
           ),
         );
       },
     );
+  }
+
+  Shimmer _buildSurfaceContainerHighestShimmer(BuildContext context) {
+    return Shimmer.fromColors(
+      baseColor: Theme.of(context).cardColor,
+      highlightColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+      enabled: true,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+
+            Padding(padding: const EdgeInsets.only(bottom: 10.0),
+              child: Container(height: 15,width: MediaQuery.of(context).size.width/2, color: Provider.of<ThemeController>(context).darkTheme ?
+              Theme.of(context).primaryColor.withValues(alpha:.05) :
+              Theme.of(context).cardColor),),
+
+
+            Row(children: [
+               Container(decoration: BoxDecoration(
+                 borderRadius: BorderRadius.circular(5),
+                   color: Theme.of(context).cardColor),
+                   width: 80,height: 80,),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
+                  child: _buildColumn(context),
+                ),
+              ),
+              _buildSecondaryContainerColumn(context)
+            ]),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Column _buildColumn(BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
+      Container(height: 15, color: Provider.of<ThemeController>(context).darkTheme ?
+      Theme.of(context).primaryColor.withValues(alpha:.05) :
+      Theme.of(context).cardColor),
+      const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+      Container(height: 15, color: Provider.of<ThemeController>(context).darkTheme ?
+      Theme.of(context).primaryColor.withValues(alpha:.05) :
+      Theme.of(context).cardColor),
+      const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+      _buildRow(context),
+      const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+      Row(
+        children: [
+          Container(height: 15,width: 120, color: Provider.of<ThemeController>(context).darkTheme ?
+          Theme.of(context).primaryColor.withValues(alpha:.05) :
+          Theme.of(context).cardColor),
+        ],
+      ),
+      const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+      Row(
+        children: [
+          Container(height: 15,width: 120, color: Provider.of<ThemeController>(context).darkTheme ?
+          Theme.of(context).primaryColor.withValues(alpha:.05) :
+          Theme.of(context).cardColor),
+        ],
+      ),
+      const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+      Row(
+        children: [
+          Container(height: 15,width: 120, color: Provider.of<ThemeController>(context).darkTheme ?
+          Theme.of(context).primaryColor.withValues(alpha:.05) :
+          Theme.of(context).cardColor),
+        ],
+      ),
+    ]);
+  }
+
+  Row _buildRow(BuildContext context) {
+    return Row(
+      children: [
+        Container(height: 15,width: 120, color: Provider.of<ThemeController>(context).darkTheme ?
+        Theme.of(context).primaryColor.withValues(alpha:.05) :
+        Theme.of(context).cardColor),
+      ],
+    );
+  }
+
+  Column _buildSecondaryContainerColumn(BuildContext context) {
+    return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+      Container(height: 10, width: 30, color:  Theme.of(context).colorScheme.secondaryContainer),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+      Container(
+        height: 15,
+        width: 15,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: Theme.of(context).primaryColor),
+      ),
+    ]);
   }
 }

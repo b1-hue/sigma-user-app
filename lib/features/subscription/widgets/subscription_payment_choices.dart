@@ -16,53 +16,61 @@ class SubscriptionPaymentChoices extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Directionality(
         textDirection: TextDirection.rtl,
-        child: ConstrainedBox(
-          constraints:
-              BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .8),
-          child: ListView(
-              shrinkWrap: true,
-              padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
-              children: [
-                Row(children: [
-                  Expanded(
-                      child: Text('اختر طريقة الدفع',
-                          style: Theme.of(context).textTheme.titleLarge)),
-                  IconButton(
-                      tooltip: 'إغلاق',
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.close)),
-                ]),
-                Padding(
-                    padding: const EdgeInsets.only(bottom: 20),
-                    child: Text('المبلغ المطلوب: $amount')),
-                if (walletEnabled)
-                  _choice(
-                      context,
-                      'wallet',
-                      'المحفظة',
-                      'الدفع من رصيدك المتاح',
-                      Icons.account_balance_wallet_outlined,
-                      Theme.of(context).colorScheme.primary),
-                for (final method in methods)
-                  _choice(
-                      context,
-                      '${method['id']}',
-                      method['payment_channel'] == 'instapay'
-                          ? 'InstaPay'
-                          : 'محفظة إلكترونية',
-                      '${method['method_name']}',
-                      method['payment_channel'] == 'instapay'
-                          ? Icons.swap_horiz_rounded
-                          : Icons.phone_android_rounded,
-                      method['payment_channel'] == 'instapay'
-                          ? const Color(0xff8d55cf)
-                          : const Color(0xffd34b5c)),
-                if (!walletEnabled && methods.isEmpty)
-                  const Text(
-                      'لا توجد وسيلة دفع متاحة حاليًا. تواصل مع الإدارة.'),
-              ]),
-        ),
+        child: _buildAccountBalanceWalletOutlinedConstrainedBox(context),
       );
+
+  ConstrainedBox _buildAccountBalanceWalletOutlinedConstrainedBox(BuildContext context) {
+    return ConstrainedBox(
+      constraints:
+          BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .8),
+      child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+          children: [
+            _buildCloseRow(context),
+            Padding(
+                padding: const EdgeInsets.only(bottom: 20),
+                child: Text('المبلغ المطلوب: $amount')),
+            if (walletEnabled)
+              _choice(
+                  context,
+                  'wallet',
+                  'المحفظة',
+                  'الدفع من رصيدك المتاح',
+                  Icons.account_balance_wallet_outlined,
+                  Theme.of(context).colorScheme.primary),
+            for (final method in methods)
+              _choice(
+                  context,
+                  '${method['id']}',
+                  method['payment_channel'] == 'instapay'
+                      ? 'InstaPay'
+                      : 'محفظة إلكترونية',
+                  '${method['method_name']}',
+                  method['payment_channel'] == 'instapay'
+                      ? Icons.swap_horiz_rounded
+                      : Icons.phone_android_rounded,
+                  method['payment_channel'] == 'instapay'
+                      ? const Color(0xff8d55cf)
+                      : const Color(0xffd34b5c)),
+            if (!walletEnabled && methods.isEmpty)
+              const Text(
+                  'لا توجد وسيلة دفع متاحة حاليًا. تواصل مع الإدارة.'),
+          ]),
+    );
+  }
+
+  Row _buildCloseRow(BuildContext context) {
+    return Row(children: [
+      Expanded(
+          child: Text('اختر طريقة الدفع',
+              style: Theme.of(context).textTheme.titleLarge)),
+      IconButton(
+          tooltip: 'إغلاق',
+          onPressed: () => Navigator.pop(context),
+          icon: const Icon(Icons.close)),
+    ]);
+  }
 
   Widget _choice(BuildContext context, String id, String title, String subtitle,
           IconData icon, Color color) =>

@@ -82,15 +82,13 @@
 
                 <data android:scheme="https"/>
                 <data android:scheme="http"/>
-                <data android:host="YOUR_DOMAIN_HERE"/>
+                <data android:host="sigma-eg.net"/>
 
                 <data android:pathPattern="/" />
                 <data android:pathPattern="" />
 
                 <data android:pathPrefix="/track-order" />
-                <data android:pathPrefix="/referral-login" />
                 <data android:pathPrefix="/product/" />
-                <data android:pathPrefix="/vendor-shop/" />
             </intent-filter>
 
         </activity>

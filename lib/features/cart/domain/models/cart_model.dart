@@ -103,18 +103,31 @@ class CartModel {
     sellerId = int.parse(json['seller_id'].toString());
     sellerIs = json['seller_is'];
     image = json['image'];
-    price = json['price'].toDouble();
+    price = _requiredAmount(json['price'], 'price');
     discountedPrice = json['discounted_price'];
     quantity = int.parse(json['quantity'].toString());
     maxQuantity = json['max_quantity'];
     variant = json['variant'];
     color = json['color'];
     variation = json['variation'] != null ? Variation.fromJson(json['variation']) : null;
-    discount = json['discount'].toDouble();
+    discount = _requiredAmount(json['discount'], 'discount');
     discountType = json['discount_type'];
-    tax = json['tax'].toDouble();
+    tax = _requiredAmount(json['tax'], 'tax');
     taxModel = json['tax_model'];
     taxType = json['tax_type'];
+    _readShippingAndProduct(json);
+    _readSelectionAndTax(json);
+  }
+
+  static double _requiredAmount(Object? value, String field) {
+    final amount = double.tryParse(value.toString());
+    if (amount == null || !amount.isFinite) {
+      throw FormatException('Invalid cart amount for $field');
+    }
+    return amount;
+  }
+
+  void _readShippingAndProduct(Map<String, dynamic> json) {
     shippingMethodId = json['shipping_method_id'];
     cartGroupId = json['cart_group_id'];
     shopInfo = json['shop_info'];
@@ -144,11 +157,11 @@ class CartModel {
       isProductAvailable = 1;
     }
 
-    if(json['is_checked'] != null) {
-      isChecked = json['is_checked'] == 1 ? true : false;
-    } else {
-      isChecked = false;
-    }
+  }
+
+  void _readSelectionAndTax(Map<String, dynamic> json) {
+    final selected = json['is_checked'];
+    isChecked = selected == true || selected == 1 || selected == '1';
     thumbnailFullUrl = json['thumbnail_full_url'] != null
         ? ImageFullUrl.fromJson(json['thumbnail_full_url'])
         : null;
@@ -183,6 +196,11 @@ class CartModel {
     data['tax'] = tax;
     data['tax_model'] = taxModel;
     data['tax_type'] = taxType;
+    _writeShippingAndProduct(data);
+    return data;
+  }
+
+  void _writeShippingAndProduct(Map<String, dynamic> data) {
     data['shipping_method_id'] = shippingMethodId;
     data['cart_group_id'] = cartGroupId;
     data['shop_info'] = shopInfo;
@@ -211,7 +229,6 @@ class CartModel {
     data['applied_tax'] = appliedTax;
     data['applied_tax_type'] = appliedTaxType;
     data['shipping_cost_tax'] = shippingCostTax;
-    return data;
   }
 }
 

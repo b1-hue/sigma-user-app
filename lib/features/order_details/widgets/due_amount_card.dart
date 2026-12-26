@@ -33,64 +33,72 @@ class AmountDueCard extends StatelessWidget {
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          children: [
+          children: _buildErrorChildren(context),
+        ),
+      ),
+    );
+  }
 
-            Text(
-              title,
-              style: robotoBold.copyWith(
-                color: Theme.of(context).colorScheme.error,
-                fontSize: Dimensions.fontSizeLarge,
-              ),
+  List<Widget> _buildErrorChildren(BuildContext context) {
+    return [
+
+      Text(
+        title,
+        style: robotoBold.copyWith(
+          color: Theme.of(context).colorScheme.error,
+          fontSize: Dimensions.fontSizeLarge,
+        ),
+      ),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+
+
+      Text(
+        price,
+        style: robotoBold.copyWith(
+          fontSize: Dimensions.fontSizeOverLarge,
+          color: Theme.of(context).textTheme.bodyLarge?.color,
+        ),
+      ),
+      const SizedBox(height: Dimensions.paddingSizeSmall),
+
+
+      Text(
+        description,
+        textAlign: TextAlign.center,
+        style: titleRegular.copyWith(
+          color: Theme.of(context).textTheme.headlineLarge?.color,
+          fontSize: Dimensions.fontSizeDefault,
+        ),
+      ),
+      if(showButton!)
+      const SizedBox(height: Dimensions.paddingSizeExtraLarge),
+
+
+      if(showButton!)
+        _buildInkWell(context),
+
+    ];
+  }
+
+  InkWell _buildInkWell(BuildContext context) {
+    return InkWell(
+      onTap: () => onTap!(),
+      child: Container(
+        height: Dimensions.paddingSizeButton,
+        width: 150,
+        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
+        decoration: BoxDecoration(
+          color: Theme.of(context).primaryColor,
+          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+        ),
+        child: Center(
+          child: Text(
+            buttonText!,
+            style: titilliumBold.copyWith(
+              color: Colors.white,
+              fontSize: Dimensions.fontSizeLarge,
             ),
-            const SizedBox(height: Dimensions.paddingSizeSmall),
-
-
-            Text(
-              price,
-              style: robotoBold.copyWith(
-                fontSize: Dimensions.fontSizeOverLarge,
-                color: Theme.of(context).textTheme.bodyLarge?.color,
-              ),
-            ),
-            const SizedBox(height: Dimensions.paddingSizeSmall),
-
-
-            Text(
-              description,
-              textAlign: TextAlign.center,
-              style: titleRegular.copyWith(
-                color: Theme.of(context).textTheme.headlineLarge?.color,
-                fontSize: Dimensions.fontSizeDefault,
-              ),
-            ),
-            if(showButton!)
-            const SizedBox(height: Dimensions.paddingSizeExtraLarge),
-
-
-            if(showButton!)
-              InkWell(
-                onTap: () => onTap!(),
-                child: Container(
-                  height: Dimensions.paddingSizeButton,
-                  width: 150,
-                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).primaryColor,
-                    borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                  ),
-                  child: Center(
-                    child: Text(
-                      buttonText!,
-                      style: titilliumBold.copyWith(
-                        color: Colors.white,
-                        fontSize: Dimensions.fontSizeLarge,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-
-          ],
+          ),
         ),
       ),
     );

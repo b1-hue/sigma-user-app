@@ -13,7 +13,7 @@ class PhoneVerificationHelper {
       if(isValid){
         phone =  withCountryCode ? "+${phoneNumber.countryCode}${phoneNumber.nsn}" : phoneNumber.nsn.toString();
         if (kDebugMode) {
-          print("Phone Number : $phone");
+          print('Contact validation started');
         }
       }
     }catch(e) {

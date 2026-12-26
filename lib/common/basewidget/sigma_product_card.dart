@@ -104,34 +104,38 @@ class SigmaProductCard extends StatelessWidget {
               offset: const Offset(0, 3)),
         ],
       ),
-      child: Material(
-        color: SigmaCare.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(SigmaCare.radiusCard),
-          side: const BorderSide(color: SigmaCare.subtleBorder, width: .6),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: _open,
-          highlightColor: SigmaCare.primaryLight,
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: horizontal
-                ? Row(children: [
-                    SizedBox(width: 104, child: picture),
-                    const SizedBox(width: SigmaCare.space12),
-                    Expanded(child: summary),
-                  ])
-                : Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      picture,
-                      const SizedBox(height: 6),
-                      summary,
-                    ],
-                  ),
-          ),
+      child: _buildOpenMaterial(picture, summary),
+    );
+  }
+
+  Material _buildOpenMaterial(_Picture picture, _Summary summary) {
+    return Material(
+      color: SigmaCare.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(SigmaCare.radiusCard),
+        side: const BorderSide(color: SigmaCare.subtleBorder, width: .6),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: _open,
+        highlightColor: SigmaCare.primaryLight,
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: horizontal
+              ? Row(children: [
+                  SizedBox(width: 104, child: picture),
+                  const SizedBox(width: SigmaCare.space12),
+                  Expanded(child: summary),
+                ])
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    picture,
+                    const SizedBox(height: 6),
+                    summary,
+                  ],
+                ),
         ),
       ),
     );
@@ -161,103 +165,119 @@ class _Picture extends StatelessWidget {
         aspectRatio: 1,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(SigmaCare.radiusControl),
-          child: Stack(fit: StackFit.expand, children: [
-            // Soft tinted backdrop so white product photos keep an edge.
-            const ColoredBox(color: SigmaCare.productSurface),
-            Padding(
-              padding: const EdgeInsets.all(6),
-              child: CustomImageWidget(
-                  image: product.thumbnailFullUrl?.path ?? '',
-                  fit: BoxFit.contain),
-            ),
-            if (discountLabel != null)
-              PositionedDirectional(
-                top: 6,
-                start: 6,
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                      color: SigmaCare.danger,
-                      borderRadius:
-                          BorderRadius.circular(SigmaCare.radiusPill)),
-                  child: Text(discountLabel!,
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700)),
-                ),
-              ),
-            PositionedDirectional(
-              top: 6,
-              end: 6,
-              child: FavouriteButtonWidget(
-                  productId: product.id, sigmaCircle: true),
-            ),
-            if (rating > 0 && !soldOut)
-              PositionedDirectional(
-                start: 6,
-                bottom: 6,
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                      color: SigmaCare.surface,
-                      borderRadius:
-                          BorderRadius.circular(SigmaCare.radiusPill)),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(SigmaIcons.starFill,
-                        size: 10, color: SigmaCare.gold),
-                    const SizedBox(width: 3),
-                    Text(
-                        '\u2066${rating.toStringAsFixed(1)} (${product.reviewCount ?? 0})\u2069',
-                        style: const TextStyle(
-                            fontSize: 10, color: SigmaCare.muted)),
-                  ]),
-                ),
-              ),
-            if (!soldOut)
-              PositionedDirectional(
-                end: 6,
-                bottom: 6,
-                child: Semantics(
-                  button: true,
-                  label: cartLabel,
-                  child: Material(
-                    color: SigmaCare.primary,
-                    elevation: 2,
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      onTap: onAddToCart,
-                      customBorder: const CircleBorder(),
-                      child: const SizedBox(
-                          width: 34,
-                          height: 34,
-                          child: Icon(SigmaIcons.cartPlus,
-                              size: 16, color: Colors.white)),
-                    ),
-                  ),
-                ),
-              ),
-            if (soldOut)
-              PositionedDirectional(
-                start: 0,
-                end: 0,
-                bottom: 0,
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(vertical: 5, horizontal: 8),
-                  color: const Color(0xCC172942),
-                  child: Text(soldOutLabel,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      style:
-                          const TextStyle(color: Colors.white, fontSize: 10.5)),
-                ),
-              ),
-          ]),
+          child: _buildThumbnailFullUrlStack(),
         ),
       );
+
+  Stack _buildThumbnailFullUrlStack() {
+    return Stack(fit: StackFit.expand, children: [
+      // Soft tinted backdrop so white product photos keep an edge.
+      const ColoredBox(color: SigmaCare.productSurface),
+      Padding(
+        padding: const EdgeInsets.all(6),
+        child: CustomImageWidget(
+            image: product.thumbnailFullUrl?.path ?? '',
+            fit: BoxFit.contain),
+      ),
+      if (discountLabel != null)
+        _buildPositionedDirectional(),
+      PositionedDirectional(
+        top: 6,
+        end: 6,
+        child: FavouriteButtonWidget(
+            productId: product.id, sigmaCircle: true),
+      ),
+      if (rating > 0 && !soldOut)
+        _buildReviewCountPositionedDirectional(),
+      if (!soldOut)
+        _buildOnAddToCartPositionedDirectional(),
+      if (soldOut)
+        PositionedDirectional(
+          start: 0,
+          end: 0,
+          bottom: 0,
+          child: Container(
+            padding:
+                const EdgeInsets.symmetric(vertical: 5, horizontal: 8),
+            color: const Color(0xCC172942),
+            child: Text(soldOutLabel,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                style:
+                    const TextStyle(color: Colors.white, fontSize: 10.5)),
+          ),
+        ),
+    ]);
+  }
+
+  PositionedDirectional _buildPositionedDirectional() {
+    return PositionedDirectional(
+      top: 6,
+      start: 6,
+      child: Container(
+        padding:
+            const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+            color: SigmaCare.danger,
+            borderRadius:
+                BorderRadius.circular(SigmaCare.radiusPill)),
+        child: Text(discountLabel!,
+            style: const TextStyle(
+                color: Colors.white,
+                fontSize: 10,
+                fontWeight: FontWeight.w700)),
+      ),
+    );
+  }
+
+  PositionedDirectional _buildReviewCountPositionedDirectional() {
+    return PositionedDirectional(
+      start: 6,
+      bottom: 6,
+      child: Container(
+        padding:
+            const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+            color: SigmaCare.surface,
+            borderRadius:
+                BorderRadius.circular(SigmaCare.radiusPill)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(SigmaIcons.starFill,
+              size: 10, color: SigmaCare.gold),
+          const SizedBox(width: 3),
+          Text(
+              '\u2066${rating.toStringAsFixed(1)} (${product.reviewCount ?? 0})\u2069',
+              style: const TextStyle(
+                  fontSize: 10, color: SigmaCare.muted)),
+        ]),
+      ),
+    );
+  }
+
+  PositionedDirectional _buildOnAddToCartPositionedDirectional() {
+    return PositionedDirectional(
+      end: 6,
+      bottom: 6,
+      child: Semantics(
+        button: true,
+        label: cartLabel,
+        child: Material(
+          color: SigmaCare.primary,
+          elevation: 2,
+          shape: const CircleBorder(),
+          child: InkWell(
+            onTap: onAddToCart,
+            customBorder: const CircleBorder(),
+            child: const SizedBox(
+                width: 34,
+                height: 34,
+                child: Icon(SigmaIcons.cartPlus,
+                    size: 16, color: Colors.white)),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _Summary extends StatelessWidget {
@@ -287,37 +307,41 @@ class _Summary extends StatelessWidget {
                     color: SigmaCare.ink)),
             const SizedBox(height: 2),
             // One line that scales down: the price never wraps.
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: AlignmentDirectional.centerStart,
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(
-                    PriceConverter.convertPrice(context, product.unitPrice,
-                        discount: discount > 0 ? discount : null,
-                        discountType: discount > 0 ? discountType : null),
-                    maxLines: 1,
-                    style: const TextStyle(
-                        fontSize: 15,
-                        height: 1.35,
-                        fontWeight: FontWeight.w800,
-                        color: SigmaCare.primary,
-                        fontFeatures: [FontFeature.tabularFigures()])),
-                if (discount > 0) ...[
-                  const SizedBox(width: 6),
-                  Text(
-                      PriceConverter.convertPrice(context, product.unitPrice),
-                      maxLines: 1,
-                      style: const TextStyle(
-                          fontSize: 10.5,
-                          color: SigmaCare.muted,
-                          decoration: TextDecoration.lineThrough,
-                          decorationColor: SigmaCare.muted)),
-                ],
-              ]),
-            ),
+            _buildUnitPriceFittedBox(context),
           ],
         ),
       );
+
+  FittedBox _buildUnitPriceFittedBox(BuildContext context) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Text(
+            PriceConverter.convertPrice(context, product.unitPrice,
+                discount: discount > 0 ? discount : null,
+                discountType: discount > 0 ? discountType : null),
+            maxLines: 1,
+            style: const TextStyle(
+                fontSize: 15,
+                height: 1.35,
+                fontWeight: FontWeight.w800,
+                color: SigmaCare.primary,
+                fontFeatures: [FontFeature.tabularFigures()])),
+        if (discount > 0) ...[
+          const SizedBox(width: 6),
+          Text(
+              PriceConverter.convertPrice(context, product.unitPrice),
+              maxLines: 1,
+              style: const TextStyle(
+                  fontSize: 10.5,
+                  color: SigmaCare.muted,
+                  decoration: TextDecoration.lineThrough,
+                  decorationColor: SigmaCare.muted)),
+        ],
+      ]),
+    );
+  }
 }
 
 /// Card width in horizontal rows. On phones two cards fit beside each other

@@ -91,6 +91,10 @@ class ChatController extends ChangeNotifier {
 
 
 
+  String _chatType(int? userType) => userType != null
+      ? (userType == 0 ? 'delivery-man' : 'seller')
+      : (_userTypeIndex == 0 ? 'delivery-man' : 'seller');
+
   Future<void> getChatList( int offset, {bool reload = true, int? userType}) async {
     if(reload){
       notifyListeners();
@@ -107,33 +111,45 @@ class ChatController extends ChangeNotifier {
       }
     }
 
-    ApiResponseModel apiResponse = await chatServiceInterface!.getChatList(userType!= null ? userType  == 0 ? 'delivery-man' : 'seller' : _userTypeIndex == 0 ? 'delivery-man' : 'seller', offset);
+    ApiResponseModel apiResponse = await chatServiceInterface!.getChatList(_chatType(userType), offset);
+    _applyChatListResponse(apiResponse, offset, userType);
+    // if(userType == null){
+      notifyListeners();
+    // }
+  }
+
+  void _applyChatListResponse(ApiResponseModel apiResponse, int offset, int? userType) {
     if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
       if(offset == 1){
-        if(userType == 0) {
-          deliverymanChatModel = null;
-          deliverymanChatModel = ChatModel.fromJson(apiResponse.response!.data);
-        }else {
-          chatModel = null;
-          chatModel = ChatModel.fromJson(apiResponse.response!.data);
-        }
+        _replaceChatList(apiResponse, userType);
       }else{
-        if(userType == 0) {
-          deliverymanChatModel?.chat?.addAll(ChatModel.fromJson(apiResponse.response!.data).chat!);
-          deliverymanChatModel?.offset  = (ChatModel.fromJson(apiResponse.response!.data).offset!);
-          deliverymanChatModel?.totalSize  = (ChatModel.fromJson(apiResponse.response!.data).totalSize!);
-        } else {
-          chatModel?.chat?.addAll(ChatModel.fromJson(apiResponse.response!.data).chat!);
-          chatModel?.offset  = (ChatModel.fromJson(apiResponse.response!.data).offset!);
-          chatModel?.totalSize  = (ChatModel.fromJson(apiResponse.response!.data).totalSize!);
-        }
+        _appendChatList(apiResponse, userType);
       }
     } else {
       ApiChecker.checkApi( apiResponse);
     }
-    // if(userType == null){
-      notifyListeners();
-    // }
+  }
+
+  void _replaceChatList(ApiResponseModel apiResponse, int? userType) {
+    if(userType == 0) {
+      deliverymanChatModel = null;
+      deliverymanChatModel = ChatModel.fromJson(apiResponse.response!.data);
+    }else {
+      chatModel = null;
+      chatModel = ChatModel.fromJson(apiResponse.response!.data);
+    }
+  }
+
+  void _appendChatList(ApiResponseModel apiResponse, int? userType) {
+    if(userType == 0) {
+      deliverymanChatModel?.chat?.addAll(ChatModel.fromJson(apiResponse.response!.data).chat!);
+      deliverymanChatModel?.offset  = (ChatModel.fromJson(apiResponse.response!.data).offset!);
+      deliverymanChatModel?.totalSize  = (ChatModel.fromJson(apiResponse.response!.data).totalSize!);
+    } else {
+      chatModel?.chat?.addAll(ChatModel.fromJson(apiResponse.response!.data).chat!);
+      chatModel?.offset  = (ChatModel.fromJson(apiResponse.response!.data).offset!);
+      chatModel?.totalSize  = (ChatModel.fromJson(apiResponse.response!.data).totalSize!);
+    }
   }
 
   Future<void> searchChat(BuildContext context, String search, int userIndex) async {
@@ -264,70 +280,9 @@ class ChatController extends ChangeNotifier {
         pickedMediaStored?.removeAt(index);
       }
     } else if(openCamera) {
-      final XFile? pickedImage = await ImageValidationHelper.validateAndPickImage(
-          source: ImageSource.gallery,
-          context: Get.context!,
-          imageQuality: AppConstants.imageQuality, maxWidth: 400
-      );
-
-      if(pickedImage != null) {
-        pickedMediaStored?.add(MediaFileModel(file: pickedImage, thumbnailPath: pickedImage.path, isVideo: false));
-      }
+      await _pickCameraImage();
     } else {
-      List<PlatformFile>? filePickerResult =  await FilePicker.pickFiles(
-        type: FileType.custom,
-        allowMultiple: true,
-        allowedExtensions: [
-          ...AppConstants.imageExtensions,
-          ...AppConstants.videoExtensions,
-        ],
-      );
-
-      _pickedImageFiles = filePickerResult ?? [];
-      List<PlatformFile> validatedFiles = [];
-      bool hasInvalidFile = false;
-
-      for (var file in _pickedImageFiles) {
-        if (
-        [
-          ...AppConstants.imageExtensions,
-          ...AppConstants.videoExtensions,
-        ].contains(file.extension?.toLowerCase())) {
-          validatedFiles.add(file);
-        } else {
-          hasInvalidFile = true;
-        }
-      }
-
-      if (hasInvalidFile) {
-        showCustomSnackBarWidget('${getTranslated('invalid_file_type', Get.context!)} ', Get.context!, snackBarType: SnackBarType.error);
-      }
-
-      for (PlatformFile file in validatedFiles) {
-        if (isVideoExtension(file.path ?? '')) {
-          double size =  await ImageValidationHelper.getImageSizeFromXFile(file.xFile);
-
-          final thumbnailPath = await generateThumbnail(file.path ?? '');
-          if (thumbnailPath != null && size <= (configModel?.systemGeneralFileUploadMaxSize ?? AppConstants.maxSizeOfASingleFile)) {
-            pickedMediaStored?.add(MediaFileModel(file: file.xFile, thumbnailPath: thumbnailPath, isVideo: true));
-          } else {
-            showCustomSnackBarWidget('${getTranslated('maximum_file_size', Get.context!)} ${(configModel?.systemImageFileUploadMaxSize ?? AppConstants.fileImageMaxLimit)}MB', Get.context!, snackBarType: SnackBarType.warning);
-          }
-        } else {
-          double value =  await ImageValidationHelper.getImageSizeFromXFile(file.xFile);
-
-          if(value > (configModel?.systemImageFileUploadMaxSize ?? AppConstants.fileImageMaxLimit)) {
-            showCustomSnackBarWidget('${getTranslated('maximum_image_size', Get.context!)} ${(configModel?.systemImageFileUploadMaxSize ?? AppConstants.fileImageMaxLimit)}MB', Get.context!, snackBarType: SnackBarType.warning);
-          } else {
-            pickedMediaStored?.add(MediaFileModel(
-              file: file.xFile,
-              thumbnailPath: file.path,
-              isVideo: false,
-              isSvg: file.extension == 'svg',
-            ));
-          }
-        }
-      }
+      await _pickMultipleFiles(configModel);
     }
 
     _pickedFIleCrossMaxLength = _isMediaCrossMaxLen();
@@ -336,9 +291,81 @@ class ChatController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _pickCameraImage() async {
+    final XFile? pickedImage = await ImageValidationHelper.validateAndPickImage(
+        source: ImageSource.camera,
+        context: Get.context!,
+        imageQuality: AppConstants.imageQuality, maxWidth: 400
+    );
+
+    if(pickedImage != null) {
+      pickedMediaStored?.add(MediaFileModel(file: pickedImage, thumbnailPath: pickedImage.path, isVideo: false));
+    }
+  }
+
+  Future<void> _pickMultipleFiles(ConfigModel? configModel) async {
+    final filePickerResult = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowMultiple: true,
+      allowedExtensions: [
+        ...AppConstants.imageExtensions,
+        ...AppConstants.videoExtensions,
+      ],
+    );
+
+    _pickedImageFiles = filePickerResult;
+    List<PlatformFile> validatedFiles = [];
+    bool hasInvalidFile = false;
+
+    for (var file in _pickedImageFiles) {
+      if (
+      [
+        ...AppConstants.imageExtensions,
+        ...AppConstants.videoExtensions,
+      ].contains(file.extension?.toLowerCase())) {
+        validatedFiles.add(file);
+      } else {
+        hasInvalidFile = true;
+      }
+    }
+
+    if (hasInvalidFile) {
+      showCustomSnackBarWidget('${getTranslated('invalid_file_type', Get.context!)} ', Get.context!, snackBarType: SnackBarType.error);
+    }
+
+    for (PlatformFile file in validatedFiles) {
+      await _addPickedMediaFile(file, configModel);
+    }
+  }
+
+  Future<void> _addPickedMediaFile(PlatformFile file, ConfigModel? configModel) async {
+    if (isVideoExtension(file.path ?? '')) {
+      double size =  await ImageValidationHelper.getImageSizeFromXFile(file.xFile);
+
+      final thumbnailPath = await generateThumbnail(file.path ?? '');
+      if (thumbnailPath != null && size <= (configModel?.systemGeneralFileUploadMaxSize ?? AppConstants.maxSizeOfASingleFile)) {
+        pickedMediaStored?.add(MediaFileModel(file: file.xFile, thumbnailPath: thumbnailPath, isVideo: true));
+      } else {
+        showCustomSnackBarWidget('${getTranslated('maximum_file_size', Get.context!)} ${(configModel?.systemImageFileUploadMaxSize ?? AppConstants.fileImageMaxLimit)}MB', Get.context!, snackBarType: SnackBarType.warning);
+      }
+    } else {
+      double value =  await ImageValidationHelper.getImageSizeFromXFile(file.xFile);
+
+      if(value > (configModel?.systemImageFileUploadMaxSize ?? AppConstants.fileImageMaxLimit)) {
+        showCustomSnackBarWidget('${getTranslated('maximum_image_size', Get.context!)} ${(configModel?.systemImageFileUploadMaxSize ?? AppConstants.fileImageMaxLimit)}MB', Get.context!, snackBarType: SnackBarType.warning);
+      } else {
+        pickedMediaStored?.add(MediaFileModel(
+          file: file.xFile,
+          thumbnailPath: file.path,
+          isVideo: false,
+          isSvg: file.extension == 'svg',
+        ));
+      }
+    }
+  }
+
   Future<bool> _isCrossMediaMaxLimit() async =>
-      _pickedImageFiles.length == AppConstants.maxLimitOfTotalFileSent
-          && await ImageValidationHelper.getMultipleImageSizeFromXFile(getXFileFromMediaFileModel(pickedMediaStored ?? []) ?? []) > AppConstants.maxLimitOfFileSentINConversation;
+      await ImageValidationHelper.getMultipleImageSizeFromXFile(getXFileFromMediaFileModel(pickedMediaStored ?? []) ?? []) > AppConstants.maxLimitOfFileSentINConversation;
 
   bool _isMediaCrossMaxLen() => pickedMediaStored!.length > AppConstants.maxLimitOfTotalFileSent;
 
@@ -453,67 +480,67 @@ class ChatController extends ChangeNotifier {
   }
 
   Future<void> pickOtherFile(bool isRemove, {int? index}) async {
-    _pickedFIleCrossMaxLimit = false;
-    _pickedFIleCrossMaxLength = false;
-    _singleFIleCrossMaxLimit = false;
-
-    List<String> allowedFileExtensions = [
-      'doc', 'docx', 'txt', 'csv', 'xls', 'xlsx','pdf',
-    ];
-
-    if(!AppConstants.demo) {
-      allowedFileExtensions.addAll(['rar', 'tar', 'targz', 'zip']);
-    }
-
-    if(isRemove){
-      if(pickedFiles!=null){
-        pickedFiles!.removeAt(index!);
+    final existing = pickedFiles;
+    if (isRemove) {
+      if (existing == null || index == null || index < 0 || index >= existing.length) {
+        return;
       }
-    } else{
-      List<PlatformFile>? platformFile = (await FilePicker.pickFiles(
+      existing.removeAt(index);
+    } else {
+      final allowed = <String>[
+        'doc', 'docx', 'txt', 'csv', 'xls', 'xlsx', 'pdf',
+        if (!AppConstants.demo) ...['rar', 'tar', 'targz', 'zip'],
+      ];
+      final selection = await FilePicker.pickFiles(
         type: FileType.custom,
-        allowedExtensions: allowedFileExtensions,
+        allowedExtensions: allowed,
         allowMultiple: true,
         withReadStream: true,
-      ));
-
-      List<PlatformFile> validatedFiles = [];
-      bool hasInvalidFile = false;
-
-      if(platformFile != null) {
-        for (var file in platformFile) {
-          double fileSize =  ImageValidationHelper.getFileSizeFromPlatformFileToDouble(file);
-
-          if(!hasInvalidFile && fileSize > (Provider.of<SplashController>(Get.context!, listen: false).configModel?.systemGeneralFileUploadMaxSize ?? AppConstants.maxSizeOfASingleFile)) {
-            showCustomSnackBarWidget('${getTranslated('maximum_file_size', Get.context!)} ${(Provider.of<SplashController>(Get.context!, listen: false).configModel?.systemGeneralFileUploadMaxSize ?? AppConstants.maxSizeOfASingleFile)}MB', Get.context!, snackBarType: SnackBarType.warning);
-          } else if (
-          allowedFileExtensions.contains(file.extension?.toLowerCase())) {
-            validatedFiles.add(file);
-          } else {
-            hasInvalidFile = true;
-          }
-        }
-      }
-
-      if(hasInvalidFile) {
-        showCustomSnackBarWidget('${getTranslated('invalid_file_type', Get.context!)} ', Get.context!, snackBarType: SnackBarType.error);
-      }
-
-      pickedFiles = [];
-      pickedFiles = validatedFiles;
+      );
+      if (selection.isEmpty) return;
+      final context = Get.context;
+      if (context == null || !context.mounted) return;
+      pickedFiles = _validatedDocuments(context, selection, allowed);
     }
-
-    _pickedFIleCrossMaxLimit = _isCrossedMaxFileLimit(pickedFiles);
-    _pickedFIleCrossMaxLength = _isCrossedMaxFileLen(pickedFiles);
+    final files = pickedFiles ?? <PlatformFile>[];
+    _singleFIleCrossMaxLimit = false;
+    _pickedFIleCrossMaxLength = files.length > AppConstants.maxLimitOfTotalFileSent;
+    _pickedFIleCrossMaxLimit = exceedsDocumentLimit(
+        ImageValidationHelper.getMultipleFileSizeFromPlatformFiles(files));
     notifyListeners();
   }
 
-  bool _isCrossedMaxFileLimit(List<PlatformFile>? platformFile) =>
-      pickedFiles?.length == AppConstants.maxLimitOfTotalFileSent
-          && platformFile != null
-          && ImageValidationHelper.getMultipleFileSizeFromPlatformFiles(platformFile) > AppConstants.maxLimitOfFileSentINConversation;
+  static bool exceedsDocumentLimit(double sizeInMiB) =>
+      !sizeInMiB.isFinite || sizeInMiB > AppConstants.maxLimitOfFileSentINConversation;
 
-  bool _isCrossedMaxFileLen(List<PlatformFile>? platformFile) => platformFile!.length > AppConstants.maxLimitOfTotalFileSent ;
+  List<PlatformFile> _validatedDocuments(BuildContext context,
+      List<PlatformFile> selection, List<String> allowed) {
+    final limit = context.read<SplashController>().configModel
+        ?.systemGeneralFileUploadMaxSize ?? AppConstants.maxSizeOfASingleFile;
+    final valid = <PlatformFile>[];
+    var invalidExtension = false;
+    var tooLarge = false;
+    for (final file in selection) {
+      final size = ImageValidationHelper.getFileSizeFromPlatformFileToDouble(file);
+      if (!size.isFinite || size > limit) {
+        tooLarge = true;
+      } else if (!allowed.contains(file.extension?.toLowerCase())) {
+        invalidExtension = true;
+      } else {
+        valid.add(file);
+      }
+    }
+    if (tooLarge) {
+      showCustomSnackBarWidget(
+          '${getTranslated('maximum_file_size', context)} ${limit}MB',
+          context, snackBarType: SnackBarType.warning);
+    }
+    if (invalidExtension) {
+      showCustomSnackBarWidget('${getTranslated('invalid_file_type', context)} ',
+          context, snackBarType: SnackBarType.error);
+    }
+    return valid;
+  }
 
   void downloadFile(String url, String dir, String openFileUrl, String fileName) async {
 
@@ -530,7 +557,7 @@ class ChatController extends ChangeNotifier {
     );
 
     if (kDebugMode) {
-      print('-----task-----${task != null} || $openFileUrl');
+      print('Chat attachment or message processed');
     }
 
     if(task !=null){
@@ -540,12 +567,7 @@ class ChatController extends ChangeNotifier {
 
 
   Future<void> multiDownload(List<String> urls, String zipFileName) async {
-    var snackBar = const SnackBar(
-      content: Text('Preparing download...'),
-      backgroundColor: Colors.black54,
-      duration: Duration(seconds: 1),
-    );
-    ScaffoldMessenger.of(Get.context!).showSnackBar(snackBar);
+    _showDownloadSnackBar('Preparing download...', Colors.black54, 1);
 
     try {
       // Temporary directory for storing files and zip
@@ -553,52 +575,64 @@ class ChatController extends ChangeNotifier {
       final zipFilePath = '${tempDir.path}/$zipFileName';
 
       // Download each file to temp directory
-      List<File> downloadedFiles = [];
-      for (var i = 0; i < urls.length; i++) {
-        final fileName = 'file_$i'; // Name files uniquely
-        final filePath = '${tempDir.path}/$fileName';
-        await FlutterDownloader.enqueue(
-          url: urls[i],
-          savedDir: tempDir.path,
-          fileName: fileName,
-          showNotification: false,
-          saveInPublicStorage: false,
-        );
-        downloadedFiles.add(File(filePath));
-      }
+      final downloadedFiles = await _downloadFilesToTemp(urls, tempDir.path);
 
       // Create ZIP file
-      final encoder = ZipFileEncoder();
-      encoder.create(zipFilePath);
-      for (var file in downloadedFiles) {
-        encoder.addFile(file);
-      }
-      encoder.close();
+      _createZipFile(zipFilePath, downloadedFiles);
 
       // Notify user about downloading ZIP
-      snackBar = const SnackBar(
-        content: Text('Downloading ZIP file...'),
-        backgroundColor: Colors.black54,
-        duration: Duration(seconds: 2),
-      );
-      ScaffoldMessenger.of(Get.context!).showSnackBar(snackBar);
+      _showDownloadSnackBar('Downloading ZIP file...', Colors.black54, 2);
 
       // Save ZIP file to specified location
-      final dir = await getExternalStorageDirectory(); // Adjust as needed
-      final zipSavedPath = '${dir!.path}/$zipFileName';
-      final savedZipFile = await File(zipFilePath).copy(zipSavedPath);
-
-      // Open the ZIP file
-      await OpenFile.open(savedZipFile.path);
+      await _saveAndOpenZip(zipFilePath, zipFileName);
     } catch (e) {
       debugPrint('Error: $e');
-      snackBar = const SnackBar(
-        content: Text('Failed to download files'),
-        backgroundColor: Colors.red,
-        duration: Duration(seconds: 2),
-      );
-      ScaffoldMessenger.of(Get.context!).showSnackBar(snackBar);
+      _showDownloadSnackBar('Failed to download files', Colors.red, 2);
     }
+  }
+
+  void _showDownloadSnackBar(String message, Color backgroundColor, int seconds) {
+    final snackBar = SnackBar(
+      content: Text(message),
+      backgroundColor: backgroundColor,
+      duration: Duration(seconds: seconds),
+    );
+    ScaffoldMessenger.of(Get.context!).showSnackBar(snackBar);
+  }
+
+  Future<List<File>> _downloadFilesToTemp(List<String> urls, String tempDirPath) async {
+    List<File> downloadedFiles = [];
+    for (var i = 0; i < urls.length; i++) {
+      final fileName = 'file_$i'; // Name files uniquely
+      final filePath = '$tempDirPath/$fileName';
+      await FlutterDownloader.enqueue(
+        url: urls[i],
+        savedDir: tempDirPath,
+        fileName: fileName,
+        showNotification: false,
+        saveInPublicStorage: false,
+      );
+      downloadedFiles.add(File(filePath));
+    }
+    return downloadedFiles;
+  }
+
+  void _createZipFile(String zipFilePath, List<File> downloadedFiles) {
+    final encoder = ZipFileEncoder();
+    encoder.create(zipFilePath);
+    for (var file in downloadedFiles) {
+      encoder.addFile(file);
+    }
+    encoder.close();
+  }
+
+  Future<void> _saveAndOpenZip(String zipFilePath, String zipFileName) async {
+    final dir = await getExternalStorageDirectory(); // Adjust as needed
+    final zipSavedPath = '${dir!.path}/$zipFileName';
+    final savedZipFile = await File(zipFilePath).copy(zipSavedPath);
+
+    // Open the ZIP file
+    await OpenFile.open(savedZipFile.path);
   }
 
 

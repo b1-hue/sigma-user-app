@@ -31,39 +31,7 @@ class OfflineCardWidget extends StatelessWidget {
                   borderRadius: BorderRadius.circular((Dimensions.paddingSizeExtraSmall)),
                 ),
                 padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start,children: [
-
-                  Padding(padding: const EdgeInsets.only(top: Dimensions.paddingSizeLarge, bottom: Dimensions.paddingSizeExtraSmall),
-                    child: Text(offlinePaymentModel.methodName ?? '', style: textBold.copyWith(
-                      color: Theme.of(context).primaryColor,
-                      fontSize: Dimensions.fontSizeLarge,
-                    )),
-                  ),
-
-                  Flexible(
-                    child: ListView.builder(
-                      itemCount: offlinePaymentModel.methodFields?.length,
-                      padding: EdgeInsets.zero,
-                      shrinkWrap: true,
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      itemBuilder: (context, index){
-                        return Padding(padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeExtraExtraSmall),
-                          child: Column(children: [
-                            Text(
-                              '${offlinePaymentModel.methodFields?[index].inputName??''} : '.replaceAll("_", " ").capitalize(),
-                              style: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault),
-                            ),
-
-                            Text(
-                              (offlinePaymentModel.methodFields?[index].inputData??'').replaceAll('_', " ").capitalize(),
-                              style: textMedium.copyWith(fontSize: Dimensions.fontSizeLarge),
-                            ),
-                          ]),
-                        );
-                      },
-                    ),
-                  ),
-                ]),
+                child: _buildListViewColumn(context),
               ),
             ),
 
@@ -85,5 +53,41 @@ class OfflineCardWidget extends StatelessWidget {
           ]);
         }
     );
+  }
+
+  Column _buildListViewColumn(BuildContext context) {
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start,children: [
+
+      Padding(padding: const EdgeInsets.only(top: Dimensions.paddingSizeLarge, bottom: Dimensions.paddingSizeExtraSmall),
+        child: Text(offlinePaymentModel.methodName ?? '', style: textBold.copyWith(
+          color: Theme.of(context).primaryColor,
+          fontSize: Dimensions.fontSizeLarge,
+        )),
+      ),
+
+      Flexible(
+        child: ListView.builder(
+          itemCount: offlinePaymentModel.methodFields?.length,
+          padding: EdgeInsets.zero,
+          shrinkWrap: true,
+          physics: const AlwaysScrollableScrollPhysics(),
+          itemBuilder: (context, index){
+            return Padding(padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeExtraExtraSmall),
+              child: Column(children: [
+                Text(
+                  '${offlinePaymentModel.methodFields?[index].inputName??''} : '.replaceAll("_", " ").capitalize(),
+                  style: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault),
+                ),
+
+                Text(
+                  (offlinePaymentModel.methodFields?[index].inputData??'').replaceAll('_', " ").capitalize(),
+                  style: textMedium.copyWith(fontSize: Dimensions.fontSizeLarge),
+                ),
+              ]),
+            );
+          },
+        ),
+      ),
+    ]);
   }
 }

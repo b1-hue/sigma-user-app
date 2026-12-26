@@ -70,8 +70,6 @@ import 'package:flutter_sixvalley_ecommerce/features/auth/screens/forget_passwor
 import 'package:flutter_sixvalley_ecommerce/features/auth/screens/reset_password_screen.dart';
 import 'package:flutter_sixvalley_ecommerce/features/cart/screens/cart_screen.dart';
 import 'package:flutter_sixvalley_ecommerce/features/chat/screens/inbox_screen.dart';
-import 'package:flutter_sixvalley_ecommerce/features/order_details/widgets/order_offline_payment_screen.dart'
-    as order_offline;
 import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:image_picker/image_picker.dart';
@@ -824,20 +822,7 @@ class RouterHelper {
     required int orderId,
     RouteAction? action,
   }) {
-    final params = <String, String>{
-      'payableAmount': payableAmount.toString(),
-      'orderId': orderId.toString(),
-    };
-
-    final query = params.entries.map((e) => '${e.key}=${e.value}').join('&');
-
-    return _navigateRoute(
-      '$orderOfflinePaymentScreen?$query',
-      route: action,
-      extra: {
-        'callback': callback,
-      },
-    );
+    return getOrderScreenRoute(action: action);
   }
 
   static String _navigateRoute(String path,
@@ -1200,7 +1185,9 @@ class RouterHelper {
                     jsonDecode(Uri.decodeComponent(qp['serverMedia']!)) as List;
                 serverMedia =
                     decoded.map((e) => Attachment.fromJson(e)).toList();
-              } catch (_) {}
+              } catch (error) {
+                debugPrint('Invalid serverMedia route payload (${error.runtimeType})');
+              }
             }
 
             List<XFile>? localMedia;
@@ -1209,7 +1196,9 @@ class RouterHelper {
                 final decoded =
                     jsonDecode(Uri.decodeComponent(qp['localMedia']!)) as List;
                 localMedia = decoded.map((e) => XFile(e.toString())).toList();
-              } catch (_) {}
+              } catch (error) {
+                debugPrint('Invalid localMedia route payload (${error.runtimeType})');
+              }
             }
 
             return MediaViewerScreen(
@@ -1505,15 +1494,7 @@ class RouterHelper {
             }),
         GoRoute(
             path: orderOfflinePaymentScreen,
-            builder: (context, state) {
-              final extra = state.extra as Map<String, dynamic>?;
-              final qp = state.uri.queryParameters;
-
-              return order_offline.OrderOfflinePaymentScreen(
-                payableAmount: double.parse(qp['payableAmount'].toString()),
-                callback: extra!['callback'] as Function,
-                orderId: qp['orderId']!,
-              );
-            }),
+            redirect: (context, state) => orderScreen,
+        ),
       ]);
 }

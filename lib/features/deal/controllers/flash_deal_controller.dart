@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_sixvalley_ecommerce/data/local/cache_response.dart';
 import 'package:flutter_sixvalley_ecommerce/data/model/api_response.dart';
 import 'package:flutter_sixvalley_ecommerce/features/deal/domain/models/flash_deal_model.dart';
@@ -29,113 +28,101 @@ class FlashDealController extends ChangeNotifier {
   int? get currentIndex => _currentIndex;
 
   Future<void> getFlashDealList(bool reload, bool notify) async {
+    final (localData, localData2) = await _loadCachedFlashDeal();
 
+    if (_flashDealList.isEmpty || reload) {
+      ApiResponseModel apiResponse = await flashDealServiceInterface.getFlashDeal();
+      if (apiResponse.response?.statusCode == 200 &&
+          apiResponse.response?.data is Map<String, dynamic>) {
+        _flashDeal = FlashDealModel.fromJson(apiResponse.response!.data);
+        await _upsertCacheResponse(AppConstants.flashDealUri, localData, apiResponse);
 
+        if (_flashDeal!.id != null) {
+          _startCountdownTimer(_flashDeal!.endDate!);
+          await _fetchFlashDealProducts(localData2);
+        } else {
+          notifyListeners();
+        }
+      } else {
+        ApiChecker.checkApi(apiResponse);
+      }
+    }
+  }
+
+  Future<(CacheResponseData?, CacheResponseData?)> _loadCachedFlashDeal() async {
     final localData = kIsWeb ? null : await database.getCacheResponseById(AppConstants.flashDealUri);
     CacheResponseData? localData2;
 
-    if(localData != null) {
-
+    if (localData != null) {
       _flashDeal = FlashDealModel.fromJson(jsonDecode(localData.response));
 
-      if(_flashDeal!.id != null) {
-        DateTime endTime = DateFormat("yyyy-MM-dd").parse(_flashDeal!.endDate!).add(const Duration(days: 2));
-        _duration = endTime.difference(DateTime.now());
-        _timer?.cancel();
-        _timer = null;
-        _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-          _duration = _duration! - const Duration(seconds: 1);
-          notifyListeners();
-        });
+      if (_flashDeal!.id != null) {
+        _startCountdownTimer(_flashDeal!.endDate!);
+        localData2 = await database.getCacheResponseById(AppConstants.flashDealProductUri);
 
-        localData2 =  await database.getCacheResponseById(AppConstants.flashDealProductUri);
-
-        if(localData2 != null) {
+        if (localData2 != null) {
           _flashDealList.clear();
           var products = jsonDecode(localData2.response);
-
-           products.forEach((flashDeal) => _flashDealList.add(Product.fromJson(flashDeal)));
+          products.forEach((flashDeal) => _flashDealList.add(Product.fromJson(flashDeal)));
           _currentIndex = 0;
         }
       }
       notifyListeners();
     }
+    return (localData, localData2);
+  }
 
+  Future<void> _fetchFlashDealProducts(CacheResponseData? localProducts) async {
+    ApiResponseModel megaDealResponse = await flashDealServiceInterface.get(_flashDeal!.id.toString());
 
-
-    if (_flashDealList.isEmpty || reload) {
-
-      ApiResponseModel apiResponse = await flashDealServiceInterface.getFlashDeal();
-      if (apiResponse.response?.statusCode == 200 &&
-          apiResponse.response?.data is Map<String, dynamic>) {
-        _flashDeal = FlashDealModel.fromJson(apiResponse.response!.data);
-
-
-        if (!kIsWeb && localData != null) {
-          await database.updateCacheResponse(AppConstants.flashDealUri, CacheResponseCompanion(
-            endPoint: const Value(AppConstants.flashDealUri),
-            header: Value(jsonEncode(apiResponse.response!.headers.map)),
-            response: Value(jsonEncode(apiResponse.response!.data)),
-          ));
-        } else if (!kIsWeb) {
-          await database.insertCacheResponse(
-            CacheResponseCompanion(
-              endPoint: const Value(AppConstants.flashDealUri),
-              header: Value(jsonEncode(apiResponse.response!.headers.map)),
-              response: Value(jsonEncode(apiResponse.response!.data)),
-            ),
-          );
-        }
-
-        if(_flashDeal!.id != null) {
-          DateTime endTime = DateFormat("yyyy-MM-dd").parse(_flashDeal!.endDate!).add(const Duration(days: 2));
-          _duration = endTime.difference(DateTime.now());
-          _timer?.cancel();
-          _timer = null;
-          _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-            _duration = _duration! - const Duration(seconds: 1);
-            notifyListeners();
-
-          });
-
-          ApiResponseModel megaDealResponse = await flashDealServiceInterface.get(_flashDeal!.id.toString());
-
-
-
-          if (megaDealResponse.response != null && megaDealResponse.response!.statusCode == 200) {
-            _flashDealList.clear();
-            megaDealResponse.response!.data.forEach((flashDeal) => _flashDealList.add(Product.fromJson(flashDeal)));
-            _currentIndex = 0;
-
-            if (!kIsWeb && localData2 != null) {
-              await database.updateCacheResponse(AppConstants.flashDealProductUri, CacheResponseCompanion(
-                endPoint: const Value(AppConstants.flashDealProductUri),
-                header: Value(jsonEncode(megaDealResponse.response!.headers.map)),
-                response: Value(jsonEncode(megaDealResponse.response!.data)),
-              ));
-            } else if (!kIsWeb) {
-              await database.insertCacheResponse(
-                CacheResponseCompanion(
-                  endPoint: const Value(AppConstants.flashDealProductUri),
-                  header: Value(jsonEncode(megaDealResponse.response!.headers.map)),
-                  response: Value(jsonEncode(megaDealResponse.response!.data)),
-                ),
-              );
-            }
-            notifyListeners();
-          } else {
-            ApiChecker.checkApi( megaDealResponse);
-          }
-        } else {
-          notifyListeners();
-        }
-      } else {
-        ApiChecker.checkApi( apiResponse);
-      }
+    if (megaDealResponse.response != null && megaDealResponse.response!.statusCode == 200) {
+      _flashDealList.clear();
+      megaDealResponse.response!.data.forEach((flashDeal) => _flashDealList.add(Product.fromJson(flashDeal)));
+      _currentIndex = 0;
+      await _upsertCacheResponse(AppConstants.flashDealProductUri, localProducts, megaDealResponse);
+      notifyListeners();
+    } else {
+      ApiChecker.checkApi(megaDealResponse);
     }
   }
+
+  void _startCountdownTimer(String endDate) {
+    DateTime endTime = DateFormat("yyyy-MM-dd").parse(endDate).add(const Duration(days: 2));
+    _duration = endTime.difference(DateTime.now());
+    _timer?.cancel();
+    _timer = null;
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      _duration = _duration! - const Duration(seconds: 1);
+      notifyListeners();
+    });
+  }
+
+  Future<void> _upsertCacheResponse(
+    String uri,
+    CacheResponseData? existing,
+    ApiResponseModel apiResponse,
+  ) async {
+    if (kIsWeb) return;
+    final entry = CacheResponseCompanion(
+      endPoint: Value(uri),
+      header: Value(jsonEncode(apiResponse.response!.headers.map)),
+      response: Value(jsonEncode(apiResponse.response!.data)),
+    );
+    if (existing != null) {
+      await database.updateCacheResponse(uri, entry);
+    } else {
+      await database.insertCacheResponse(entry);
+    }
+  }
+
   void setCurrentIndex(int index) {
     _currentIndex = index;
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
   }
 }

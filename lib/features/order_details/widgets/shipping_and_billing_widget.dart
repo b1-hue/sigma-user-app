@@ -32,80 +32,7 @@ class _ShippingAndBillingWidgetState extends State<ShippingAndBillingWidget> {
             color: Theme.of(context).cardColor,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               widget.orderProvider.orders!.shippingAddressData != null ?
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(getTranslated('shipping_address', context)!,
-                  style: titilliumSemiBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color)
-                ),
-                const SizedBox(height: Dimensions.marginSizeSmall),
-
-                Row(
-                  children: [
-                    Expanded(
-                      child: IconWithTextRowWidget(
-                        isBold: true,
-                        icon: Icons.person,
-                        text: '${widget.orderProvider.orders!.shippingAddressData != null ?
-                        widget.orderProvider.orders!.shippingAddressData!.contactPersonName : ''}',
-                      ),
-                    ),
-
-                    Expanded(
-                      child: IconWithTextRowWidget(
-                        icon: Icons.call,
-                        text: '${widget.orderProvider.orders!.shippingAddressData != null ?
-                        widget.orderProvider.orders!.shippingAddressData!.phone : ''}',),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: Dimensions.marginSizeSmall),
-
-                Row(children: [
-                  Expanded(child: IconWithTextRowWidget(
-                    imageIcon: Images.homeIconAddress,
-                    text: '${widget.orderProvider.orders!.shippingAddressData?.addressType != null ?
-                    widget.orderProvider.orders!.shippingAddressData!.addressType : ''}', icon: null,)),
-
-                  Expanded(child: IconWithTextRowWidget(
-                    imageIcon: Images.countryIconAddress,
-                    text: widget.orderProvider.orders!.shippingAddressData?.country ?? '', icon: null,))]
-                ),
-                if(widget.orderProvider.orders!.shippingAddressData?.country != null || widget.orderProvider.orders!.shippingAddressData?.addressType != null )
-                  const SizedBox(height: Dimensions.marginSizeSmall),
-
-
-                Row(children: [
-                  Expanded(child: IconWithTextRowWidget(
-                    imageIcon: Images.cityIconAddress,
-                    icon: Icons.location_city,
-                    text: '${widget.orderProvider.orders!.shippingAddressData?.city != null ?
-                    widget.orderProvider.orders!.shippingAddressData!.city : ''}')
-                  ),
-
-                  Expanded(child: IconWithTextRowWidget(
-                    imageIcon: Images.zipIconAddress,
-                    icon: Icons.location_city,
-                    text: widget.orderProvider.orders!.shippingAddressData?.zip ?? '')
-                  )]
-                ),
-                if(widget.orderProvider.orders!.shippingAddressData?.city != null || widget.orderProvider.orders!.shippingAddressData?.zip != null )
-                  const SizedBox(height: Dimensions.marginSizeSmall),
-
-                Row(mainAxisAlignment:MainAxisAlignment.start, crossAxisAlignment:CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.location_on, color: Provider.of<ThemeController>(context, listen: false).darkTheme?
-                    Colors.white : Theme.of(context).hintColor.withValues(alpha: 0.5), size: 25),
-                    const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                    Expanded(child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 1),
-                      child: Text('${widget.orderProvider.orders!.shippingAddressData != null ?
-                      widget.orderProvider.orders!.shippingAddressData!.address : ''}',
-                        maxLines: 3, overflow: TextOverflow.ellipsis,
-                        style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color))
-                    ))
-                  ]
-                ),
-              ],):const SizedBox(),
+              _buildShippingAddressColumn(context):const SizedBox(),
 
 
               if(widget.orderProvider.orders!.billingAddressData != null &&  widget.orderProvider.orders!.shippingAddressData != null)
@@ -114,104 +41,7 @@ class _ShippingAndBillingWidgetState extends State<ShippingAndBillingWidget> {
               widget.orderProvider.orders!.billingAddressData != null ?
               Padding(
                 padding: const EdgeInsets.only(top: Dimensions.paddingSizeSmall),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(getTranslated('billing_address', context)!,
-                    style: titilliumSemiBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color)
-                  ),
-                  const SizedBox(height: Dimensions.marginSizeSmall),
-
-                  if(widget.orderProvider.orders!.shippingAddressData?.id == widget.orderProvider.orders?.billingAddressData?.id)...[
-                    Container(
-                      padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeExtraSmall),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).hintColor.withValues(alpha: 0.10),
-                        borderRadius: BorderRadius.circular(Dimensions.radiusSmall)
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.start,
-                        children: [
-                          const SizedBox(width: Dimensions.paddingSizeSmall),
-                          Text(
-                            getTranslated('same_as_shipping_address', context)!,
-                            style: textMedium.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color)
-                          )
-                        ],
-                      ),
-                    )
-                  ],
-
-
-                  if(widget.orderProvider.orders!.shippingAddressData?.id != widget.orderProvider.orders?.billingAddressData?.id)...[
-                    Row(
-                      children: [
-                        Expanded(
-                          child: IconWithTextRowWidget(
-                              isBold: true,
-                              icon: Icons.person,
-                              text: '${widget.orderProvider.orders!.billingAddressData != null ?
-                              widget.orderProvider.orders!.billingAddressData!.contactPersonName : ''}'),
-                        ),
-
-
-                        Expanded(
-                          child: IconWithTextRowWidget(icon: Icons.call,
-                              text: '${widget.orderProvider.orders!.billingAddressData != null ?
-                              widget.orderProvider.orders!.billingAddressData!.phone : ''}'),
-                        )
-                      ],
-                    ),
-                    const SizedBox(height: Dimensions.marginSizeSmall),
-
-                    Row(children: [
-                      Expanded(child: IconWithTextRowWidget(
-                        imageIcon: Images.homeIconAddress,
-                        text: '${widget.orderProvider.orders!.billingAddressData?.addressType != null ?
-                        widget.orderProvider.orders!.billingAddressData!.addressType : ''}', icon: null,)),
-
-                      Expanded(child: IconWithTextRowWidget(
-                        imageIcon: Images.countryIconAddress,
-                        text: widget.orderProvider.orders!.billingAddressData?.country ?? '', icon: null,))]
-                    ),
-                    if(widget.orderProvider.orders!.billingAddressData?.country != null || widget.orderProvider.orders!.billingAddressData?.addressType != null )
-                      const SizedBox(height: Dimensions.marginSizeSmall),
-
-
-                    Row(children: [
-                      Expanded(child: IconWithTextRowWidget(
-                          imageIcon: Images.cityIconAddress,
-                          icon: Icons.location_city,
-                          text: '${widget.orderProvider.orders!.billingAddressData?.city != null ?
-                          widget.orderProvider.orders!.billingAddressData!.city : ''}')),
-
-                      Expanded(child: IconWithTextRowWidget(
-                        imageIcon: Images.zipIconAddress,
-                        icon: Icons.location_city,
-                        text: widget.orderProvider.orders!.billingAddressData?.zip ?? '',))]
-                    ),
-                    if(widget.orderProvider.orders!.billingAddressData?.city != null || widget.orderProvider.orders!.billingAddressData?.zip != null )
-                      const SizedBox(height: Dimensions.marginSizeSmall),
-
-                    Row(mainAxisAlignment:MainAxisAlignment.start,
-                      crossAxisAlignment:CrossAxisAlignment.start, children: [
-                        Icon(Icons.location_on, color: Provider.of<ThemeController>(context, listen: false).darkTheme?
-                        Colors.white : Theme.of(context).hintColor.withValues(alpha: 0.5)),
-                        const SizedBox(width: Dimensions.marginSizeSmall),
-
-                        Expanded(child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 1),
-                          child: Text(' ${widget.orderProvider.orders!.billingAddressData != null ?
-                          widget.orderProvider.orders!.billingAddressData!.address : ''}',
-                              maxLines: 3, overflow: TextOverflow.ellipsis,
-                              style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color)),
-                        )),
-                      ],
-                    ),
-                    const SizedBox(height: Dimensions.paddingSizeSmall),
-                  ]
-
-
-                ]
-                ),
+                child: _buildBillingAddressColumn(context),
               ):const SizedBox(),
             ],
             )
@@ -221,6 +51,216 @@ class _ShippingAndBillingWidgetState extends State<ShippingAndBillingWidget> {
 
         ],
       ),
+    );
+  }
+
+  Column _buildShippingAddressColumn(BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(getTranslated('shipping_address', context)!,
+        style: titilliumSemiBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color)
+      ),
+      const SizedBox(height: Dimensions.marginSizeSmall),
+
+      _buildOrderProviderRow(),
+      const SizedBox(height: Dimensions.marginSizeSmall),
+
+      Row(children: [
+        Expanded(child: IconWithTextRowWidget(
+          imageIcon: Images.homeIconAddress,
+          text: '${widget.orderProvider.orders!.shippingAddressData?.addressType != null ?
+          widget.orderProvider.orders!.shippingAddressData!.addressType : ''}', icon: null,)),
+
+        Expanded(child: IconWithTextRowWidget(
+          imageIcon: Images.countryIconAddress,
+          text: widget.orderProvider.orders!.shippingAddressData?.country ?? '', icon: null,))]
+      ),
+      if(widget.orderProvider.orders!.shippingAddressData?.country != null || widget.orderProvider.orders!.shippingAddressData?.addressType != null )
+        const SizedBox(height: Dimensions.marginSizeSmall),
+
+
+      _buildOrderProviderRow3(),
+      if(widget.orderProvider.orders!.shippingAddressData?.city != null || widget.orderProvider.orders!.shippingAddressData?.zip != null )
+        const SizedBox(height: Dimensions.marginSizeSmall),
+
+      _buildOrderProviderRow4(context),
+    ],);
+  }
+
+  Row _buildOrderProviderRow() {
+    return Row(
+      children: [
+        Expanded(
+          child: IconWithTextRowWidget(
+            isBold: true,
+            icon: Icons.person,
+            text: '${widget.orderProvider.orders!.shippingAddressData != null ?
+            widget.orderProvider.orders!.shippingAddressData!.contactPersonName : ''}',
+          ),
+        ),
+
+        Expanded(
+          child: IconWithTextRowWidget(
+            icon: Icons.call,
+            text: '${widget.orderProvider.orders!.shippingAddressData != null ?
+            widget.orderProvider.orders!.shippingAddressData!.phone : ''}',),
+        ),
+      ],
+    );
+  }
+
+  Row _buildOrderProviderRow3() {
+    return Row(children: [
+      Expanded(child: IconWithTextRowWidget(
+        imageIcon: Images.cityIconAddress,
+        icon: Icons.location_city,
+        text: '${widget.orderProvider.orders!.shippingAddressData?.city != null ?
+        widget.orderProvider.orders!.shippingAddressData!.city : ''}')
+      ),
+
+      Expanded(child: IconWithTextRowWidget(
+        imageIcon: Images.zipIconAddress,
+        icon: Icons.location_city,
+        text: widget.orderProvider.orders!.shippingAddressData?.zip ?? '')
+      )]
+    );
+  }
+
+  Row _buildOrderProviderRow4(BuildContext context) {
+    return Row(mainAxisAlignment:MainAxisAlignment.start, crossAxisAlignment:CrossAxisAlignment.start,
+      children: [
+        Icon(Icons.location_on, color: Provider.of<ThemeController>(context, listen: false).darkTheme?
+        Colors.white : Theme.of(context).hintColor.withValues(alpha: 0.5), size: 25),
+        const SizedBox(width: Dimensions.paddingSizeSmall),
+
+        Expanded(child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 1),
+          child: Text('${widget.orderProvider.orders!.shippingAddressData != null ?
+          widget.orderProvider.orders!.shippingAddressData!.address : ''}',
+            maxLines: 3, overflow: TextOverflow.ellipsis,
+            style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color))
+        ))
+      ]
+    );
+  }
+
+  Column _buildBillingAddressColumn(BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(getTranslated('billing_address', context)!,
+        style: titilliumSemiBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color)
+      ),
+      const SizedBox(height: Dimensions.marginSizeSmall),
+
+      if(widget.orderProvider.orders!.shippingAddressData?.id == widget.orderProvider.orders?.billingAddressData?.id)...[
+        _buildSameAsShippingAddressContainer(context)
+      ],
+
+
+      if(widget.orderProvider.orders!.shippingAddressData?.id != widget.orderProvider.orders?.billingAddressData?.id)...[
+        _buildOrderProviderRow2(),
+        const SizedBox(height: Dimensions.marginSizeSmall),
+
+        _buildOrderProviderRow7(),
+        if(widget.orderProvider.orders!.billingAddressData?.country != null || widget.orderProvider.orders!.billingAddressData?.addressType != null )
+          const SizedBox(height: Dimensions.marginSizeSmall),
+
+
+        _buildOrderProviderRow6(),
+        if(widget.orderProvider.orders!.billingAddressData?.city != null || widget.orderProvider.orders!.billingAddressData?.zip != null )
+          const SizedBox(height: Dimensions.marginSizeSmall),
+
+        _buildOrderProviderRow5(context),
+        const SizedBox(height: Dimensions.paddingSizeSmall),
+      ]
+
+
+    ]
+    );
+  }
+
+  Container _buildSameAsShippingAddressContainer(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeExtraSmall),
+      decoration: BoxDecoration(
+        color: Theme.of(context).hintColor.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(Dimensions.radiusSmall)
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.start,
+        children: [
+          const SizedBox(width: Dimensions.paddingSizeSmall),
+          Text(
+            getTranslated('same_as_shipping_address', context)!,
+            style: textMedium.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color)
+          )
+        ],
+      ),
+    );
+  }
+
+  Row _buildOrderProviderRow2() {
+    return Row(
+      children: [
+        Expanded(
+          child: IconWithTextRowWidget(
+              isBold: true,
+              icon: Icons.person,
+              text: '${widget.orderProvider.orders!.billingAddressData != null ?
+              widget.orderProvider.orders!.billingAddressData!.contactPersonName : ''}'),
+        ),
+
+
+        Expanded(
+          child: IconWithTextRowWidget(icon: Icons.call,
+              text: '${widget.orderProvider.orders!.billingAddressData != null ?
+              widget.orderProvider.orders!.billingAddressData!.phone : ''}'),
+        )
+      ],
+    );
+  }
+
+  Row _buildOrderProviderRow7() {
+    return Row(children: [
+      Expanded(child: IconWithTextRowWidget(
+        imageIcon: Images.homeIconAddress,
+        text: '${widget.orderProvider.orders!.billingAddressData?.addressType != null ?
+        widget.orderProvider.orders!.billingAddressData!.addressType : ''}', icon: null,)),
+
+      Expanded(child: IconWithTextRowWidget(
+        imageIcon: Images.countryIconAddress,
+        text: widget.orderProvider.orders!.billingAddressData?.country ?? '', icon: null,))]
+    );
+  }
+
+  Row _buildOrderProviderRow6() {
+    return Row(children: [
+      Expanded(child: IconWithTextRowWidget(
+          imageIcon: Images.cityIconAddress,
+          icon: Icons.location_city,
+          text: '${widget.orderProvider.orders!.billingAddressData?.city != null ?
+          widget.orderProvider.orders!.billingAddressData!.city : ''}')),
+
+      Expanded(child: IconWithTextRowWidget(
+        imageIcon: Images.zipIconAddress,
+        icon: Icons.location_city,
+        text: widget.orderProvider.orders!.billingAddressData?.zip ?? '',))]
+    );
+  }
+
+  Row _buildOrderProviderRow5(BuildContext context) {
+    return Row(mainAxisAlignment:MainAxisAlignment.start,
+      crossAxisAlignment:CrossAxisAlignment.start, children: [
+        Icon(Icons.location_on, color: Provider.of<ThemeController>(context, listen: false).darkTheme?
+        Colors.white : Theme.of(context).hintColor.withValues(alpha: 0.5)),
+        const SizedBox(width: Dimensions.marginSizeSmall),
+
+        Expanded(child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 1),
+          child: Text(' ${widget.orderProvider.orders!.billingAddressData != null ?
+          widget.orderProvider.orders!.billingAddressData!.address : ''}',
+              maxLines: 3, overflow: TextOverflow.ellipsis,
+              style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color)),
+        )),
+      ],
     );
   }
 }
@@ -252,35 +292,7 @@ class _CollapsibleAddressSectionState extends State<CollapsibleAddressSection>
       child: Column(
         children: [
           // Header with toggle icon
-          Container(
-            color: Theme.of(context).cardColor,
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  getTranslated('address', context) ?? 'Address',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: Theme.of(context).textTheme.bodyLarge?.color,
-                  ),
-                ),
-                InkWell(
-                  onTap: () {
-                    setState(() {
-                      isExpand = !isExpand;
-                    });
-                  },
-                  child: AnimatedRotation(
-                    turns: isExpand ? 0 : 0.5,
-                    duration: const Duration(milliseconds: 200),
-                    child: const Icon(Icons.keyboard_arrow_down),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          _buildAddressContainer(context),
 
           Divider(
             thickness: 0.2,
@@ -299,6 +311,38 @@ class _CollapsibleAddressSectionState extends State<CollapsibleAddressSection>
               padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
               child: widget.addressContent,
             ) : const SizedBox(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Container _buildAddressContainer(BuildContext context) {
+    return Container(
+      color: Theme.of(context).cardColor,
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            getTranslated('address', context) ?? 'Address',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 16,
+              color: Theme.of(context).textTheme.bodyLarge?.color,
+            ),
+          ),
+          InkWell(
+            onTap: () {
+              setState(() {
+                isExpand = !isExpand;
+              });
+            },
+            child: AnimatedRotation(
+              turns: isExpand ? 0 : 0.5,
+              duration: const Duration(milliseconds: 200),
+              child: const Icon(Icons.keyboard_arrow_down),
+            ),
           ),
         ],
       ),

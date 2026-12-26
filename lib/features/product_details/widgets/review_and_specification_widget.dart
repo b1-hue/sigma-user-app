@@ -26,39 +26,7 @@ class ReviewAndSpecificationSectionWidget extends StatelessWidget {
 
 
 
-            InkWell(
-              onTap: ()=> productDetailsController.selectReviewSection(false),
-              child: Column(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: Dimensions.paddingSizeDefault,
-                      vertical: Dimensions.paddingSizeSmall,
-                    ),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-                      color: !productDetailsController.isReviewSelected
-                          ? (Provider.of<ThemeController>(context, listen: false).darkTheme
-                              ? Theme.of(context).hintColor.withValues(alpha:.25)
-                              : Theme.of(context).primaryColor.withValues(alpha:.05))
-                          : Colors.transparent,
-                    ),
-                    child: Text(
-                      '${getTranslated('specification', context)}',
-                      style: textMedium.copyWith(
-                        color: Provider.of<ThemeController>(context, listen: false).darkTheme
-                            ? Theme.of(context).hintColor
-                            : (!productDetailsController.isReviewSelected
-                                ? Theme.of(context).primaryColor
-                                : Theme.of(context).hintColor),
-                      ),
-                    ),
-                  ),
-                  if (!productDetailsController.isReviewSelected)
-                    Container(width: 40, height: 2, color: Theme.of(context).primaryColor),
-                ],
-              ),
-            ),
+            _buildSpecificationInkWell(productDetailsController, context),
             const SizedBox(width: Dimensions.paddingSizeDefault),
 
 
@@ -66,78 +34,122 @@ class ReviewAndSpecificationSectionWidget extends StatelessWidget {
             if ((averageReview ?? 0) > 0)
               InkWell(
                 onTap: ()=> productDetailsController.selectReviewSection(true),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Column(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: Dimensions.paddingSizeDefault,
-                            vertical: Dimensions.paddingSizeSmall,
-                          ),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-                            color: productDetailsController.isReviewSelected
-                                ? (Provider.of<ThemeController>(context, listen: false).darkTheme
-                                    ? Theme.of(context).hintColor.withValues(alpha:.25)
-                                    : Theme.of(context).primaryColor.withValues(alpha:.05))
-                                : Colors.transparent,
-                          ),
-                          child: Text(
-                            '${getTranslated('reviews', context)}',
-                            style: textMedium.copyWith(
-                              color: Provider.of<ThemeController>(context, listen: false).darkTheme
-                                  ? Theme.of(context).hintColor
-                                  : (productDetailsController.isReviewSelected
-                                      ? Theme.of(context).primaryColor
-                                      : Theme.of(context).hintColor),
-                            ),
-                          ),
-                        ),
-                        if (productDetailsController.isReviewSelected)
-                          Container(width: 40, height: 2, color: Theme.of(context).primaryColor),
-                      ],
-                    ),
-                    Positioned(
-                      top: -10,
-                      right: -10,
-                      child: Align(
-                        alignment: Alignment.topRight,
-                        child: Consumer<ReviewController>(
-                          builder: (context, reviewController, _) {
-                            return Center(
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(Dimensions.paddingSizeDefault),
-                                  color: Theme.of(context).primaryColor,
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: Dimensions.paddingSizeExtraSmall,
-                                    horizontal: Dimensions.paddingSizeSmall,
-                                  ),
-                                  child: Text(
-                                    '${reviewController.totalReviews}',
-                                    style: textBold.copyWith(
-                                      fontSize: Dimensions.fontSizeSmall,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                child: _buildReviewsStack(productDetailsController, context),
               )
 
           ]),
         );
       }
+    );
+  }
+
+  InkWell _buildSpecificationInkWell(ProductDetailsController productDetailsController, BuildContext context) {
+    return InkWell(
+      onTap: ()=> productDetailsController.selectReviewSection(false),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Dimensions.paddingSizeDefault,
+              vertical: Dimensions.paddingSizeSmall,
+            ),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
+              color: !productDetailsController.isReviewSelected
+                  ? (Provider.of<ThemeController>(context, listen: false).darkTheme
+                      ? Theme.of(context).hintColor.withValues(alpha:.25)
+                      : Theme.of(context).primaryColor.withValues(alpha:.05))
+                  : Colors.transparent,
+            ),
+            child: Text(
+              '${getTranslated('specification', context)}',
+              style: textMedium.copyWith(
+                color: Provider.of<ThemeController>(context, listen: false).darkTheme
+                    ? Theme.of(context).hintColor
+                    : (!productDetailsController.isReviewSelected
+                        ? Theme.of(context).primaryColor
+                        : Theme.of(context).hintColor),
+              ),
+            ),
+          ),
+          if (!productDetailsController.isReviewSelected)
+            Container(width: 40, height: 2, color: Theme.of(context).primaryColor),
+        ],
+      ),
+    );
+  }
+
+  Stack _buildReviewsStack(ProductDetailsController productDetailsController, BuildContext context) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: Dimensions.paddingSizeDefault,
+                vertical: Dimensions.paddingSizeSmall,
+              ),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
+                color: productDetailsController.isReviewSelected
+                    ? (Provider.of<ThemeController>(context, listen: false).darkTheme
+                        ? Theme.of(context).hintColor.withValues(alpha:.25)
+                        : Theme.of(context).primaryColor.withValues(alpha:.05))
+                    : Colors.transparent,
+              ),
+              child: Text(
+                '${getTranslated('reviews', context)}',
+                style: textMedium.copyWith(
+                  color: Provider.of<ThemeController>(context, listen: false).darkTheme
+                      ? Theme.of(context).hintColor
+                      : (productDetailsController.isReviewSelected
+                          ? Theme.of(context).primaryColor
+                          : Theme.of(context).hintColor),
+                ),
+              ),
+            ),
+            if (productDetailsController.isReviewSelected)
+              Container(width: 40, height: 2, color: Theme.of(context).primaryColor),
+          ],
+        ),
+        _buildPositioned(),
+      ],
+    );
+  }
+
+  Positioned _buildPositioned() {
+    return Positioned(
+      top: -10,
+      right: -10,
+      child: Align(
+        alignment: Alignment.topRight,
+        child: Consumer<ReviewController>(
+          builder: (context, reviewController, _) {
+            return Center(
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(Dimensions.paddingSizeDefault),
+                  color: Theme.of(context).primaryColor,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: Dimensions.paddingSizeExtraSmall,
+                    horizontal: Dimensions.paddingSizeSmall,
+                  ),
+                  child: Text(
+                    '${reviewController.totalReviews}',
+                    style: textBold.copyWith(
+                      fontSize: Dimensions.fontSizeSmall,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 }

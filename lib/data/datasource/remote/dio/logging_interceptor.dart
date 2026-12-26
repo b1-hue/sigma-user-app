@@ -18,33 +18,8 @@ class LoggingInterceptor extends InterceptorsWrapper {
   Future onResponse(
       Response response, ResponseInterceptorHandler handler) async {
     if (kDebugMode) {
-      print(
-          "<-- ${response.statusCode} ${response.requestOptions.method} ${response.requestOptions.path}");
+      debugPrint('<-- ${response.statusCode} ${response.requestOptions.method} HTTP');
     }
-
-    String responseAsString = response.data.toString();
-
-    if (responseAsString.length > maxCharactersPerLine) {
-      int iterations = (responseAsString.length / maxCharactersPerLine).floor();
-      for (int i = 0; i <= iterations; i++) {
-        int endingIndex = i * maxCharactersPerLine + maxCharactersPerLine;
-        if (endingIndex > responseAsString.length) {
-          endingIndex = responseAsString.length;
-        }
-        if (kDebugMode) {
-          // print(responseAsString.substring(i * maxCharactersPerLine, endingIndex));
-        }
-      }
-    } else {
-      if (kDebugMode) {
-        //  print(response.data);
-      }
-    }
-
-    if (kDebugMode) {
-      print("<-- END HTTP");
-    }
-
     return super.onResponse(response, handler);
   }
 
@@ -58,8 +33,7 @@ class LoggingInterceptor extends InterceptorsWrapper {
       RouterHelper.goRoutes.refresh();
     }
     if (kDebugMode) {
-      print(
-          "ERROR[${err.response?.statusCode}] => PATH: ${err.requestOptions.path}");
+      debugPrint('ERROR[${err.response?.statusCode}] ${err.requestOptions.method} ${err.type.name}');
     }
     return super.onError(err, handler);
   }

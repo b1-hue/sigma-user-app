@@ -20,14 +20,8 @@ class ImageValidationHelper{
   }) async {
     try {
       // Step 1: Pick the image
-      final picker = ImagePicker();
-      final pickedImage = await picker.pickImage(
-        source: source,
-        imageQuality: imageQuality ?? AppConstants.imageQuality,
-        maxHeight: maxHeight,
-        maxWidth: maxWidth,
-      );
-
+      final pickedImage = await _pickSingleImage(
+          source, imageQuality, maxHeight, maxWidth);
       if (pickedImage == null) return null;
 
       // Step 2: Validate file extension
@@ -35,17 +29,13 @@ class ImageValidationHelper{
         file: pickedImage,
         context: Get.context!,
       );
-
       if (extensionError != null) {
         showCustomSnackBarWidget(extensionError, Get.context!, snackBarType: SnackBarType.error);
         return null;
       }
 
       // Step 3: Get config and validate size
-      ConfigModel? configModel = Provider.of<SplashController>(Get.context!, listen: false).configModel;
-      int maxSize = (configModel?.systemImageFileUploadMaxSize ?? AppConstants.fileImageMaxLimit);
-
-
+      final maxSize = _maxUploadSizeMb();
       final validationError = await validateFileSizeAsync(
         file: pickedImage,
         maxSizeInBytes: maxSize,
@@ -60,25 +50,35 @@ class ImageValidationHelper{
 
       // Step 5: Return valid file
       return pickedImage;
-
     } catch (error) {
       debugPrint('Image picking error: $error');
       return null;
     }
   }
 
+  static Future<XFile?> _pickSingleImage(ImageSource source,
+      int? imageQuality, double? maxHeight, double? maxWidth) {
+    final picker = ImagePicker();
+    return picker.pickImage(
+      source: source,
+      imageQuality: imageQuality ?? AppConstants.imageQuality,
+      maxHeight: maxHeight,
+      maxWidth: maxWidth,
+    );
+  }
 
+  static int _maxUploadSizeMb() {
+    ConfigModel? configModel =
+        Provider.of<SplashController>(Get.context!, listen: false).configModel;
+    return (configModel?.systemImageFileUploadMaxSize ?? AppConstants.fileImageMaxLimit);
+  }
 
   static Future<List<XFile>> validateAndPickMultipleImages({
     required BuildContext context,
     int? imageQuality,
   }) async {
     try {
-      final picker = ImagePicker();
-      final pickedImages = await picker.pickMultiImage(
-        imageQuality: AppConstants.imageQuality ?? 30,
-      );
-
+      final pickedImages = await _pickMultipleImages(imageQuality);
       if (pickedImages.isEmpty) return [];
 
       // Step 2: Validate file extensions
@@ -86,16 +86,13 @@ class ImageValidationHelper{
         files: pickedImages,
         context: Get.context!,
       );
-
       if (extensionError != null) {
         showCustomSnackBarWidget(extensionError, Get.context!, snackBarType: SnackBarType.error);
         return [];
       }
 
       // Step 3: Get config and validate sizes
-      ConfigModel? configModel = Provider.of<SplashController>(Get.context!, listen: false).configModel;
-      int maxSize = (configModel?.systemImageFileUploadMaxSize ?? AppConstants.fileImageMaxLimit);
-
+      final maxSize = _maxUploadSizeMb();
       final validationError = await validateMultipleFilesSize(
         files: pickedImages,
         maxSizeInBytes: maxSize,
@@ -114,6 +111,13 @@ class ImageValidationHelper{
       debugPrint('Multiple images picking error: $error');
       return [];
     }
+  }
+
+  static Future<List<XFile>> _pickMultipleImages(int? imageQuality) {
+    final picker = ImagePicker();
+    return picker.pickMultiImage(
+      imageQuality: imageQuality ?? AppConstants.imageQuality,
+    );
   }
 
 

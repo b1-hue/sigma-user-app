@@ -73,31 +73,7 @@ class ShippingController extends ChangeNotifier {
 
       if (apiResponse.response != null &&
           apiResponse.response!.statusCode == 200) {
-        List<ShippingMethodModel> shippingMethodList = [];
-        apiResponse.response!.data.forEach((shipping) =>
-            shippingMethodList.add(ShippingMethodModel.fromJson(shipping)));
-
-        _shippingList![i].shippingMethodList = [];
-        _shippingList![i].shippingMethodList!.addAll(shippingMethodList);
-        int index = -1;
-        int? shipId = -1;
-        for (ChosenShippingMethodModel cs in _chosenShippingList) {
-          if (cs.cartGroupId == groupList[i]) {
-            shipId = cs.shippingMethodId;
-            break;
-          }
-        }
-        if (shipId != -1) {
-          for (int j = 0;
-              j < _shippingList![i].shippingMethodList!.length;
-              j++) {
-            if (_shippingList![i].shippingMethodList![j].id == shipId) {
-              index = j;
-              break;
-            }
-          }
-        }
-        _shippingList![i].shippingIndex = index;
+        _applyShippingMethods(i, groupList[i], apiResponse);
       } else {
         if (context.mounted) {}
         ApiChecker.checkApi(apiResponse);
@@ -105,6 +81,34 @@ class ShippingController extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  void _applyShippingMethods(int sellerIndex, String? groupId, ApiResponseModel apiResponse) {
+    List<ShippingMethodModel> shippingMethodList = [];
+    apiResponse.response!.data.forEach((shipping) =>
+        shippingMethodList.add(ShippingMethodModel.fromJson(shipping)));
+
+    _shippingList![sellerIndex].shippingMethodList = [];
+    _shippingList![sellerIndex].shippingMethodList!.addAll(shippingMethodList);
+    int index = -1;
+    int? shipId = -1;
+    for (ChosenShippingMethodModel cs in _chosenShippingList) {
+      if (cs.cartGroupId == groupId) {
+        shipId = cs.shippingMethodId;
+        break;
+      }
+    }
+    if (shipId != -1) {
+      for (int j = 0;
+          j < _shippingList![sellerIndex].shippingMethodList!.length;
+          j++) {
+        if (_shippingList![sellerIndex].shippingMethodList![j].id == shipId) {
+          index = j;
+          break;
+        }
+      }
+    }
+    _shippingList![sellerIndex].shippingIndex = index;
   }
 
   Future<void> getAdminShippingMethodList(BuildContext context) async {
@@ -199,9 +203,14 @@ class ShippingController extends ChangeNotifier {
       _selectedQuoteOption = option;
       _selectedQuoteCost =
           double.tryParse('${selectedOption?['shipping_cost'] ?? 0}') ?? 0;
-      await Provider.of<CartController>(context, listen: false)
-          .getCartData(context);
-      await getChosenShippingMethod(context);
+      if (context.mounted) {
+        final cartController =
+            Provider.of<CartController>(context, listen: false);
+        await cartController.getCartData(context);
+      }
+      if (context.mounted) {
+        await getChosenShippingMethod(context);
+      }
       notifyListeners();
       return true;
     }

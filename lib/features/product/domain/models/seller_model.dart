@@ -142,6 +142,12 @@ class Shop {
       });
 
   Shop.fromJson(Map<String, dynamic> json, {bool isAdminProduct = false}) {
+    _readStoreDetails(json, isAdminProduct);
+    _readVacation(json, isAdminProduct);
+    _readAvailabilityAndBranding(json, isAdminProduct);
+  }
+
+  void _readStoreDetails(Map<String, dynamic> json, bool isAdminProduct) {
     id = isAdminProduct ? 0 : json['id'];
     sellerId = int.parse(json['seller_id'].toString());
     slug = json['slug'];
@@ -151,6 +157,9 @@ class Shop {
     image = json['image'];
     bottomBanner = json['bottom_banner'];
     offerBanner = json['offer_banner'];
+  }
+
+  void _readVacation(Map<String, dynamic> json, bool isAdminProduct) {
     if(isAdminProduct) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final inHouseVacationAdd = Provider.of<SplashController>(Get.context!, listen: false).configModel?.inhouseVacationAdd;
@@ -171,8 +180,9 @@ class Shop {
       }
 
     }
+  }
 
-
+  void _readAvailabilityAndBranding(Map<String, dynamic> json, bool isAdminProduct) {
     if(isAdminProduct) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         temporaryClose = (Provider.of<SplashController>(Get.context!, listen: false).configModel?.inhouseTemporaryClose?.status ?? false);

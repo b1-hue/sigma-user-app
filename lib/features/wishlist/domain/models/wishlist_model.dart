@@ -127,6 +127,11 @@ class ProductFullInfo {
         });
 
   ProductFullInfo.fromJson(Map<String, dynamic> json) {
+    _readProductOptions(json);
+    _readPricingAndVisibility(json);
+  }
+
+  void _readProductOptions(Map<String, dynamic> json) {
     id = json['id'];
     addedBy = json['added_by'];
     userId = json['user_id'];
@@ -149,6 +154,9 @@ class ProductFullInfo {
     published = json['published'];
     unitPrice = json['unit_price'].toDouble();
     purchasePrice = double.parse(json['purchase_price'].toString());
+  }
+
+  void _readPricingAndVisibility(Map<String, dynamic> json) {
     tax = json['tax'] != null ?
       double.parse(json['tax'].toString()) : null;
     taxType = json['tax_type'];

@@ -22,100 +22,112 @@ class OrderDetailsStatusWidget extends StatelessWidget {
       builder: (context, orderProvider, _) {
         return  Container(
           color: Theme.of(context).cardColor,
-          child: Stack(children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    RichText(
-                      text: TextSpan(
-                        text: '${getTranslated('order', context)}# ',
-                        style: textRegular.copyWith(
-                          color: Theme.of(context).textTheme.bodyLarge?.color,
-                          fontSize: Dimensions.fontSizeDefault,
-                        ),
-                        children: [
-                          TextSpan(
-                            text: orderProvider.orders?.id.toString(),
-                            style: textBold.copyWith(
-                              color: Theme.of(context).textTheme.bodyLarge?.color,
-                              fontSize: Dimensions.fontSizeLarge,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                    RichText(
-                      text: TextSpan(
-                        text: getTranslated('your_order_is', context),
-                        style: titilliumRegular.copyWith(
-                          fontSize: Dimensions.fontSizeLarge,
-                          color: Theme.of(context).hintColor,
-                        ),
-                        children: [
-                          TextSpan(
-                            text: ' ${orderProvider.orders?.customerStatusLabel ?? getTranslated(orderProvider.orders?.orderStatus, context) ?? ''}',
-                            style: textBold.copyWith(
-                              fontSize: Dimensions.fontSizeLarge,
-                              color: orderProvider.orders?.orderStatus == 'delivered'
-                                ? Theme.of(context).colorScheme.onTertiaryContainer
-                                : orderProvider.orders?.orderStatus == 'pending'
-                                  ? Theme.of(context).primaryColor
-                                  : orderProvider.orders?.orderStatus == 'confirmed'
-                                    ? Theme.of(context).colorScheme.onTertiaryContainer
-                                    : orderProvider.orders?.orderStatus == 'processing'
-                                      ? Theme.of(context).colorScheme.outline
-                                      : ((orderProvider.orders?.orderStatus == 'canceled' || orderProvider.orders?.orderStatus == "failed")
-                                        ? Theme.of(context).colorScheme.error
-                                        : Theme.of(context).colorScheme.secondary
-                              ),
-                            ),
-                          ),
-
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-
-            InkWell(
-              onTap: () {
-                if(isNotification){
-                  RouterHelper.getDashboardRoute(action: RouteAction.pushReplacement);
-                }else  if(Navigator.of(context).canPop()){
-                  Navigator.of(context).pop();
-                }else{
-                  RouterHelper.getDashboardRoute(action: RouteAction.pushReplacement);
-                }
-              },
-              child: const Padding(
-                padding: EdgeInsets.symmetric(vertical : Dimensions.paddingSizeDefault, horizontal: 0),
-                child: Icon(CupertinoIcons.back),
-              ),
-            ),
-
-            if (orderProvider.orders?.orderStatus == 'delivered' &&
-                orderProvider.orders?.orderType != 'POS' &&
-                !showRefundRequest(
-                  context.read<SplashController>().configModel, orderProvider))
-              PositionedDirectional(
-                end: 0,
-                child: IconButton(
-                  tooltip: getTranslated('refund_request', context),
-                  icon: const Icon(Icons.assignment_return_outlined),
-                  onPressed: showBottomSheet,
-                ),
-              ),
-          ]),
+          child: _buildRefundRequestStack(context, orderProvider),
         );
       }
+    );
+  }
+
+  Stack _buildRefundRequestStack(BuildContext context, OrderDetailsController orderProvider) {
+    return Stack(children: [
+      _buildOrderRow(context, orderProvider),
+
+      InkWell(
+        onTap: () {
+          if(isNotification){
+            RouterHelper.getDashboardRoute(action: RouteAction.pushReplacement);
+          }else  if(Navigator.of(context).canPop()){
+            Navigator.of(context).pop();
+          }else{
+            RouterHelper.getDashboardRoute(action: RouteAction.pushReplacement);
+          }
+        },
+        child: const Padding(
+          padding: EdgeInsets.symmetric(vertical : Dimensions.paddingSizeDefault, horizontal: 0),
+          child: Icon(CupertinoIcons.back),
+        ),
+      ),
+
+      if (orderProvider.orders?.orderStatus == 'delivered' &&
+          orderProvider.orders?.orderType != 'POS' &&
+          !showRefundRequest(
+            context.read<SplashController>().configModel, orderProvider))
+        PositionedDirectional(
+          end: 0,
+          child: IconButton(
+            tooltip: getTranslated('refund_request', context),
+            icon: const Icon(Icons.assignment_return_outlined),
+            onPressed: showBottomSheet,
+          ),
+        ),
+    ]);
+  }
+
+  Row _buildOrderRow(BuildContext context, OrderDetailsController orderProvider) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            RichText(
+              text: TextSpan(
+                text: '${getTranslated('order', context)}# ',
+                style: textRegular.copyWith(
+                  color: Theme.of(context).textTheme.bodyLarge?.color,
+                  fontSize: Dimensions.fontSizeDefault,
+                ),
+                children: [
+                  TextSpan(
+                    text: orderProvider.orders?.id.toString(),
+                    style: textBold.copyWith(
+                      color: Theme.of(context).textTheme.bodyLarge?.color,
+                      fontSize: Dimensions.fontSizeLarge,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: Dimensions.paddingSizeSmall),
+
+            _buildYourOrderIsRichText(context, orderProvider),
+          ],
+        ),
+      ],
+    );
+  }
+
+  RichText _buildYourOrderIsRichText(BuildContext context, OrderDetailsController orderProvider) {
+    return RichText(
+      text: TextSpan(
+        text: getTranslated('your_order_is', context),
+        style: titilliumRegular.copyWith(
+          fontSize: Dimensions.fontSizeLarge,
+          color: Theme.of(context).hintColor,
+        ),
+        children: [
+          TextSpan(
+            text: ' ${orderProvider.orders?.customerStatusLabel ?? getTranslated(orderProvider.orders?.orderStatus, context) ?? ''}',
+            style: textBold.copyWith(
+              fontSize: Dimensions.fontSizeLarge,
+              color: orderProvider.orders?.orderStatus == 'delivered'
+                ? Theme.of(context).colorScheme.onTertiaryContainer
+                : orderProvider.orders?.orderStatus == 'pending'
+                  ? Theme.of(context).primaryColor
+                  : orderProvider.orders?.orderStatus == 'confirmed'
+                    ? Theme.of(context).colorScheme.onTertiaryContainer
+                    : orderProvider.orders?.orderStatus == 'processing'
+                      ? Theme.of(context).colorScheme.outline
+                      : ((orderProvider.orders?.orderStatus == 'canceled' || orderProvider.orders?.orderStatus == "failed")
+                        ? Theme.of(context).colorScheme.error
+                        : Theme.of(context).colorScheme.secondary
+              ),
+            ),
+          ),
+
+        ],
+      ),
     );
   }
 

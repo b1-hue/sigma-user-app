@@ -40,31 +40,7 @@ class NoInternetOrDataScreenWidget extends StatelessWidget {
               : getTranslated('no_data_found', context)??'', textAlign: TextAlign.center, style: textRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)),
           const SizedBox(height: 20),
 
-          isNoInternet ? Container(
-            height: 45,
-            margin: const EdgeInsets.symmetric(horizontal: 40),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(5),
-              color: Provider.of<ThemeController>(context).darkTheme ?
-              ColorHelper.darken(Theme.of(context).colorScheme.secondary, 0.2) :
-              Theme.of(context).colorScheme.secondary
-            ),
-            child: TextButton(
-              onPressed: () async {
-                List<ConnectivityResult> results = await Connectivity().checkConnectivity();
-                bool isConnected = results.any((result) => result != ConnectivityResult.none);
-
-                if (isConnected) {
-                  RouterHelper.getDashboardRoute(action: RouteAction.pushReplacement);
-                }
-              },
-
-              child: Container(
-                width: double.infinity,
-                alignment: Alignment.center,
-                child: Text(getTranslated('RETRY', context)!, style: titilliumSemiBold.copyWith(color: Theme.of(context).highlightColor, fontSize: Dimensions.fontSizeLarge)),
-              ),
-            ),
-          ) : const SizedBox.shrink(),
+          isNoInternet ? _buildRETRYContainer(context) : const SizedBox.shrink(),
 
           if(icCart)
             SizedBox(width: 160,
@@ -75,6 +51,34 @@ class NoInternetOrDataScreenWidget extends StatelessWidget {
             )
 
         ]),
+      ),
+    );
+  }
+
+  Container _buildRETRYContainer(BuildContext context) {
+    return Container(
+      height: 45,
+      margin: const EdgeInsets.symmetric(horizontal: 40),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(5),
+        color: Provider.of<ThemeController>(context).darkTheme ?
+        ColorHelper.darken(Theme.of(context).colorScheme.secondary, 0.2) :
+        Theme.of(context).colorScheme.secondary
+      ),
+      child: TextButton(
+        onPressed: () async {
+          List<ConnectivityResult> results = await Connectivity().checkConnectivity();
+          bool isConnected = results.any((result) => result != ConnectivityResult.none);
+
+          if (isConnected) {
+            RouterHelper.getDashboardRoute(action: RouteAction.pushReplacement);
+          }
+        },
+
+        child: Container(
+          width: double.infinity,
+          alignment: Alignment.center,
+          child: Text(getTranslated('RETRY', context)!, style: titilliumSemiBold.copyWith(color: Theme.of(context).highlightColor, fontSize: Dimensions.fontSizeLarge)),
+        ),
       ),
     );
   }

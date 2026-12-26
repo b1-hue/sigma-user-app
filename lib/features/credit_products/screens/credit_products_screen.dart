@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_sixvalley_ecommerce/common/basewidget/custom_app_bar_widget.dart';
 import 'package:flutter_sixvalley_ecommerce/theme/sigma_care_tokens.dart';
@@ -22,7 +23,9 @@ class _CreditProductsScreenState extends State<CreditProductsScreen> {
   List<Map<String, dynamic>> _requests = [];
   bool _loading = true;
   bool _failed = false;
+  bool _requestsFailed = false;
   bool _sendingLimit = false;
+  int _loadSerial = 0;
   final Set<int> _sending = {};
 
   bool get _loggedIn =>
@@ -42,28 +45,38 @@ class _CreditProductsScreenState extends State<CreditProductsScreen> {
       : <Map<String, dynamic>>[];
 
   Future<void> _load() async {
+    final serial = ++_loadSerial;
     setState(() {
       _loading = true;
       _failed = false;
+      _requestsFailed = false;
     });
     try {
       final dio = di.sl<DioClient>();
       final products = await dio.get('/api/v1/credit-products');
       List<Map<String, dynamic>> requests = [];
+      bool requestsFailed = false;
+      if (!mounted || serial != _loadSerial) return;
       if (_loggedIn) {
         try {
           final mine = await dio.get('/api/v1/credit-products/my-requests');
-          requests = _asList(mine.data['requests']);
-        } catch (_) {}
+          final rawMine = mine.data is Map ? mine.data['requests'] : null;
+          requests = _asList(rawMine);
+        } catch (error) {
+          debugPrint('Credit requests load failed (${error.runtimeType})');
+          requestsFailed = true;
+        }
       }
-      if (!mounted) return;
+      if (!mounted || serial != _loadSerial) return;
+      final rawProducts = products.data is Map ? products.data['data'] : null;
       setState(() {
-        _products = _asList(products.data['data']);
+        _products = _asList(rawProducts);
         _requests = requests;
+        _requestsFailed = requestsFailed;
         _loading = false;
       });
     } catch (_) {
-      if (mounted) {
+      if (mounted && serial == _loadSerial) {
         setState(() {
           _loading = false;
           _failed = true;
@@ -79,10 +92,10 @@ class _CreditProductsScreenState extends State<CreditProductsScreen> {
   }
 
   String _error(Object e) {
-    try {
-      final dynamic data = (e as dynamic).response?.data;
-      if (data is Map && data['message'] != null) return '${data['message']}';
-    } catch (_) {}
+    if (e is DioException && e.response?.data is Map) {
+      final message = (e.response!.data as Map)['message'];
+      if (message != null && '$message'.trim().isNotEmpty) return '$message';
+    }
     return _t('تعذر إرسال الطلب. حاول مرة أخرى.',
         'Could not send the request. Try again.');
   }
@@ -113,38 +126,24 @@ class _CreditProductsScreenState extends State<CreditProductsScreen> {
       return;
     }
     final id = int.tryParse('${product['id']}') ?? 0;
-    if (_sending.contains(id)) return;
-    final controller = TextEditingController();
-    final send = await showDialog<bool>(
+    if (id <= 0 || _sending.contains(id)) return;
+    final message = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('${_t('طلب ائتمان', 'Credit request')}: ${product['name'] ?? ''}'),
-        content: TextField(
-          controller: controller,
-          maxLength: 189,
-          maxLines: 3,
-          decoration: InputDecoration(
-              hintText: _t('رسالة للإدارة (اختياري)',
-                  'Message to the administration (optional)')),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(_t('إلغاء', 'Cancel'))),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(_t('إرسال الطلب', 'Send request'))),
-        ],
+      builder: (ctx) => _CreditRequestDialog(
+        title: '${_t('طلب ائتمان', 'Credit request')}: ${product['name'] ?? ''}',
+        hintText: _t('رسالة للإدارة (اختياري)',
+            'Message to the administration (optional)'),
+        cancelLabel: _t('إلغاء', 'Cancel'),
+        sendLabel: _t('إرسال الطلب', 'Send request'),
       ),
     );
-    final message = controller.text.trim();
-    controller.dispose();
-    if (send != true) return;
+    if (message == null || !mounted) return;
+    final trimmed = message.trim();
     setState(() => _sending.add(id));
     try {
       final response = await di.sl<DioClient>().post(
           '/api/v1/credit-products/$id/request',
-          data: {if (message.isNotEmpty) 'message': message});
+          data: {if (trimmed.isNotEmpty) 'message': trimmed});
       _toast('${response.data['message'] ?? _t('تم إرسال طلب الائتمان.', 'Credit request sent.')}');
       await _load();
     } catch (e) {
@@ -198,42 +197,51 @@ class _CreditProductsScreenState extends State<CreditProductsScreen> {
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         _thumb(_image(p['thumbnail_full_url'])),
         const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${p['name'] ?? ''}',
-                style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
-                    color: SigmaCare.ink),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis),
-            if (code.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Text('${_t('كود', 'Code')}: \u2066$code\u2069',
-                    style: const TextStyle(fontSize: 12, color: SigmaCare.muted)),
-              ),
-            const SizedBox(height: 6),
-            Row(children: [
-              Expanded(
-                child: Text('\u2066${price.toStringAsFixed(2)} ${_t('ج.م', 'EGP')}\u2069',
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15,
-                        color: SigmaCare.primary)),
-              ),
-              FilledButton(
-                  style: FilledButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      shape: RoundedRectangleBorder(
-                          borderRadius:
-                              BorderRadius.circular(SigmaCare.radiusField))),
-                  onPressed: _sending.contains(id) ? null : () => _requestCredit(p),
-                  child: Text(_t('طلب ائتمان', 'Request credit'))),
-            ]),
-          ]),
-        ),
+        _buildProductDetails(p, price, id, code),
       ]),
+    );
+  }
+
+  Expanded _buildProductDetails(
+      Map<String, dynamic> p, double price, int id, String code) {
+    return Expanded(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('${p['name'] ?? ''}',
+            style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+                color: SigmaCare.ink),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis),
+        if (code.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text('${_t('كود', 'Code')}: \u2066$code\u2069',
+                style: const TextStyle(fontSize: 12, color: SigmaCare.muted)),
+          ),
+        const SizedBox(height: 6),
+        Row(children: [
+          _buildPriceExpanded(price),
+          FilledButton(
+              style: FilledButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  shape: RoundedRectangleBorder(
+                      borderRadius:
+                          BorderRadius.circular(SigmaCare.radiusField))),
+              onPressed: _sending.contains(id) ? null : () => _requestCredit(p),
+              child: Text(_t('طلب ائتمان', 'Request credit'))),
+        ]),
+      ]),
+    );
+  }
+
+  Expanded _buildPriceExpanded(double price) {
+    return Expanded(
+      child: Text('\u2066${price.toStringAsFixed(2)} ${_t('ج.م', 'EGP')}\u2069',
+          style: const TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: 15,
+              color: SigmaCare.primary)),
     );
   }
 
@@ -255,23 +263,7 @@ class _CreditProductsScreenState extends State<CreditProductsScreen> {
                     style: const TextStyle(
                         fontWeight: FontWeight.w700, color: SigmaCare.ink)),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                decoration: BoxDecoration(
-                  color: responded
-                      ? const Color(0xFFEAF6F0)
-                      : SigmaCare.warningSurface,
-                  borderRadius: BorderRadius.circular(SigmaCare.radiusPill),
-                ),
-                child: Text(
-                    responded
-                        ? _t('تم الرد', 'Answered')
-                        : _t('قيد المراجعة', 'Under review'),
-                    style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: responded ? SigmaCare.success : SigmaCare.warning)),
-              ),
+              _buildRespondedContainer(responded),
             ]),
             Padding(
               padding: const EdgeInsets.only(top: 2),
@@ -279,19 +271,43 @@ class _CreditProductsScreenState extends State<CreditProductsScreen> {
                   style: const TextStyle(fontSize: 12, color: SigmaCare.muted)),
             ),
             if (responded && answer.isNotEmpty)
-              Container(
-                width: double.infinity,
-                margin: const EdgeInsets.only(top: 8),
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                    color: SigmaCare.primaryLight,
-                    borderRadius: BorderRadius.circular(SigmaCare.radiusField)),
-                child: Text('${_t('رد الإدارة', 'Administration reply')}: $answer',
-                    style: const TextStyle(fontSize: 12.5, color: SigmaCare.ink)),
-              ),
+              _buildAnswerContainer(answer),
           ]),
         ),
       ]),
+    );
+  }
+
+  Container _buildRespondedContainer(bool responded) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(
+        color: responded
+            ? const Color(0xFFEAF6F0)
+            : SigmaCare.warningSurface,
+        borderRadius: BorderRadius.circular(SigmaCare.radiusPill),
+      ),
+      child: Text(
+          responded
+              ? _t('تم الرد', 'Answered')
+              : _t('قيد المراجعة', 'Under review'),
+          style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: responded ? SigmaCare.success : SigmaCare.warning)),
+    );
+  }
+
+  Container _buildAnswerContainer(String answer) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+          color: SigmaCare.primaryLight,
+          borderRadius: BorderRadius.circular(SigmaCare.radiusField)),
+      child: Text('${_t('رد الإدارة', 'Administration reply')}: $answer',
+          style: const TextStyle(fontSize: 12.5, color: SigmaCare.ink)),
     );
   }
 
@@ -307,29 +323,7 @@ class _CreditProductsScreenState extends State<CreditProductsScreen> {
           borderRadius: BorderRadius.circular(SigmaCare.radiusHero),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: .16),
-                borderRadius: BorderRadius.circular(SigmaCare.radiusControl),
-              ),
-              child: const Icon(SigmaIcons.creditCard2Front,
-                  color: Colors.white, size: 20),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                  _t('اطلب التقسيط المباشر أو اشترِ الآن وادفع لاحقًا',
-                      'Ask for direct instalments or buy now and pay later'),
-                  style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                      height: 1.4)),
-            ),
-          ]),
+          _buildRow(),
           const SizedBox(height: 10),
           Text(
               _t('أرسل طلبك وتراجع الإدارة الحد الائتماني وتتواصل معك. إرسال الطلب لا يعني الموافقة على التمويل.',
@@ -352,6 +346,32 @@ class _CreditProductsScreenState extends State<CreditProductsScreen> {
                   : _t('تحقق من الحد الائتماني الآن', 'Check my credit limit now'))),
         ]),
       );
+
+  Row _buildRow() {
+    return Row(children: [
+      Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: .16),
+          borderRadius: BorderRadius.circular(SigmaCare.radiusControl),
+        ),
+        child: const Icon(SigmaIcons.creditCard2Front,
+            color: Colors.white, size: 20),
+      ),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Text(
+            _t('اطلب التقسيط المباشر أو اشترِ الآن وادفع لاحقًا',
+                'Ask for direct instalments or buy now and pay later'),
+            style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+                fontSize: 15,
+                height: 1.4)),
+      ),
+    ]);
+  }
 
   Widget _empty(IconData icon, String text) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 32),
@@ -396,37 +416,98 @@ class _CreditProductsScreenState extends State<CreditProductsScreen> {
                             onPressed: _load,
                             child: Text(_t('إعادة المحاولة', 'Retry'))),
                       ]))
-                    : TabBarView(children: [
-                        RefreshIndicator(
-                          onRefresh: _load,
-                          child: ListView(children: [
-                            _intro(),
-                            if (_products.isEmpty)
-                              _empty(SigmaIcons.inboxes,
-                                  _t('لا توجد منتجات متاحة حاليًا.', 'No products available right now.'))
-                            else
-                              ..._products.map(_productCard),
-                          ]),
-                        ),
-                        RefreshIndicator(
-                          onRefresh: _load,
-                          child: ListView(
-                              padding: const EdgeInsets.only(top: 16),
-                              children: [
-                                if (!_loggedIn)
-                                  _empty(SigmaIcons.person,
-                                      _t('سجّل الدخول لمتابعة طلباتك.', 'Sign in to follow your requests.'))
-                                else if (_requests.isEmpty)
-                                  _empty(SigmaIcons.clipboard2Pulse,
-                                      _t('لا توجد طلبات ائتمان بعد.', 'No credit requests yet.'))
-                                else
-                                  ..._requests.map(_requestCard),
-                              ]),
-                        ),
-                      ]),
+                    : _buildTabBarView(),
           ),
         ]),
       ),
+    );
+  }
+
+  TabBarView _buildTabBarView() {
+    return TabBarView(children: [
+      RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(children: [
+          _intro(),
+          if (_products.isEmpty)
+            _empty(SigmaIcons.inboxes,
+                _t('لا توجد منتجات متاحة حاليًا.', 'No products available right now.'))
+          else
+            ..._products.map(_productCard),
+        ]),
+      ),
+      RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+            padding: const EdgeInsets.only(top: 16),
+            children: [
+              if (!_loggedIn)
+                _empty(SigmaIcons.person,
+                    _t('سجّل الدخول لمتابعة طلباتك.', 'Sign in to follow your requests.'))
+              else if (_requestsFailed)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 32),
+                  child: Column(children: [
+                    Text(_t('تعذر تحميل طلباتك.', 'Could not load your requests.')),
+                    TextButton(
+                        onPressed: _load,
+                        child: Text(_t('إعادة المحاولة', 'Retry'))),
+                  ]),
+                )
+              else if (_requests.isEmpty)
+                _empty(SigmaIcons.clipboard2Pulse,
+                    _t('لا توجد طلبات ائتمان بعد.', 'No credit requests yet.'))
+              else
+                ..._requests.map(_requestCard),
+            ]),
+      ),
+    ]);
+  }
+}
+
+class _CreditRequestDialog extends StatefulWidget {
+  final String title;
+  final String hintText;
+  final String cancelLabel;
+  final String sendLabel;
+  const _CreditRequestDialog({
+    required this.title,
+    required this.hintText,
+    required this.cancelLabel,
+    required this.sendLabel,
+  });
+
+  @override
+  State<_CreditRequestDialog> createState() => _CreditRequestDialogState();
+}
+
+class _CreditRequestDialogState extends State<_CreditRequestDialog> {
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: TextField(
+        controller: _controller,
+        maxLength: 189,
+        maxLines: 3,
+        decoration: InputDecoration(hintText: widget.hintText),
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(widget.cancelLabel)),
+        FilledButton(
+            onPressed: () => Navigator.pop(context, _controller.text),
+            child: Text(widget.sendLabel)),
+      ],
     );
   }
 }

@@ -16,14 +16,7 @@ class ShippingInfoWidget extends StatelessWidget {
             Text('${getTranslated('shipping_info', context)}', style: robotoBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)),
             const SizedBox(height: Dimensions.marginSizeExtraSmall),
 
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Text('${getTranslated('delivery_service_name', context)} : ',
-                  style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color)),
-
-              Text((order!.orders!.deliveryServiceName != null &&
-                  order!.orders!.deliveryServiceName!.isNotEmpty) ?
-                  order!.orders!.deliveryServiceName!:'',
-                style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color))]),
+            _buildDeliveryServiceNameRow(context),
             const SizedBox(height: Dimensions.marginSizeExtraSmall),
 
             if(order!.orders!.shipmentReference != null)
@@ -47,31 +40,50 @@ class ShippingInfoWidget extends StatelessWidget {
               const SizedBox(height: Dimensions.paddingSizeSmall),
               SizedBox(
                 width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: order!.isConfirmingReceipt
-                      ? null
-                      : () => order!.confirmReceipt(order!.orders!.id!, context),
-                  icon: order!.isConfirmingReceipt
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.inventory_2_outlined),
-                  label: Text(getTranslated('confirm_receipt', context) ?? ''),
-                ),
+                child: _buildConfirmReceiptFilledButton(context),
               ),
             ],
 
 
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  Text('${getTranslated('tracking_id', context)} : ',
-                      style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color)),
-
-                  Text(order!.orders!.thirdPartyDeliveryTrackingId != null ?
-                  order!.orders!.thirdPartyDeliveryTrackingId! : '',
-                      style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color)),
-                ]),
+            _buildTrackingIdRow(context),
           ]),
+    );
+  }
+
+  Row _buildDeliveryServiceNameRow(BuildContext context) {
+    return Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+    Text('${getTranslated('delivery_service_name', context)} : ',
+        style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color)),
+
+    Text((order!.orders!.deliveryServiceName != null &&
+        order!.orders!.deliveryServiceName!.isNotEmpty) ?
+        order!.orders!.deliveryServiceName!:'',
+      style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color))]);
+  }
+
+  Row _buildTrackingIdRow(BuildContext context) {
+    return Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+      Text('${getTranslated('tracking_id', context)} : ',
+          style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color)),
+
+      Text(order!.orders!.thirdPartyDeliveryTrackingId != null ?
+      order!.orders!.thirdPartyDeliveryTrackingId! : '',
+          style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color)),
+    ]);
+  }
+
+  FilledButton _buildConfirmReceiptFilledButton(BuildContext context) {
+    return FilledButton.icon(
+      onPressed: order!.isConfirmingReceipt
+          ? null
+          : () => order!.confirmReceipt(order!.orders!.id!, context),
+      icon: order!.isConfirmingReceipt
+          ? const SizedBox.square(
+              dimension: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.inventory_2_outlined),
+      label: Text(getTranslated('confirm_receipt', context) ?? ''),
     );
   }
 }

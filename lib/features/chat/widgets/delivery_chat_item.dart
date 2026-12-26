@@ -87,67 +87,75 @@ class DeliveryChatItemWidgetState extends State<DeliveryChatItemWidget> {
               );
             }
           },
-            child: Container(decoration: BoxDecoration(
-                color: (widget.chat!.unseenMessageCount != null && widget.chat!.unseenMessageCount! > 0)?
-                Theme.of(context).primaryColor.withValues(alpha:.05) : Theme.of(context).cardColor),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical : Dimensions.paddingSizeLarge, horizontal: Dimensions.paddingSizeDefault),
-                child: Row(children: [
-
-                  Stack(children: [
-                    Container(width: 70,height: 70,decoration: BoxDecoration(
-                        border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:.25),width: .5),
-                        borderRadius: BorderRadius.circular(100)),
-                        child: ClipRRect(borderRadius: BorderRadius.circular(100),
-                            child: CustomImageWidget(image: '$image',
-                                height: 50,width: 50, fit: BoxFit.cover))),
-
-                    if(vacationIsOn)
-                      Container(width: 70,height: 70,decoration: BoxDecoration(
-                          color: Colors.black54.withValues(alpha:.65),
-                          borderRadius: BorderRadius.circular(100)),
-                          child: ClipRRect(borderRadius: BorderRadius.circular(100),
-                              child: Center(child: Text(getTranslated("close", context)??'',
-                                style: textMedium.copyWith(color: Colors.white),))))
-
-                  ],
-                  ),
-                  const SizedBox(width: Dimensions.paddingSizeDefault,),
-                  Expanded(child: Column(children: [
-
-                    Row(children: [
-
-                      Expanded(child: Text(name??'', style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault))),
-
-                      const SizedBox(width: Dimensions.paddingSizeSmall),
-                      Text(DateConverter.inboxLocalDateToIsoStringAMPM(DateTime.parse(widget.chat!.createdAt!)),
-                          style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeExtraSmall,
-                              color: Theme.of(context).hintColor)),
-                    ],),
-                    const SizedBox(height: Dimensions.paddingSizeSmall,),
-                    Row(children: [
-                      Expanded(child: Text(widget.chat!.message??'Attachment', maxLines: 2, overflow: TextOverflow.ellipsis,
-                          style: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault)),
-                      ),
-
-
-                      if(widget.chat!.unseenMessageCount != null && widget.chat!.unseenMessageCount! > 0)
-                        const SizedBox(width: Dimensions.paddingSizeSmall),
-                      if(widget.chat!.unseenMessageCount != null && widget.chat!.unseenMessageCount! > 0)
-                        CircleAvatar(radius: 12, backgroundColor: Theme.of(context).primaryColor,
-                            child: Text('${widget.chat!.unseenMessageCount}', style: textRegular.copyWith(
-                                color: Colors.white, fontSize: Dimensions.fontSizeSmall)))
-                    ],),
-
-                  ],
-                  ),
-                  ),
-                ],
-                ),
-              ),
-            ),
+            child: _buildCloseContainer(context),
           );
         }
+    );
+  }
+
+  Container _buildCloseContainer(BuildContext context) {
+    return Container(decoration: BoxDecoration(
+        color: (widget.chat!.unseenMessageCount != null && widget.chat!.unseenMessageCount! > 0)?
+        Theme.of(context).primaryColor.withValues(alpha:.05) : Theme.of(context).cardColor),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical : Dimensions.paddingSizeLarge, horizontal: Dimensions.paddingSizeDefault),
+        child: Row(children: [
+
+          Stack(children: [
+            Container(width: 70,height: 70,decoration: BoxDecoration(
+                border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:.25),width: .5),
+                borderRadius: BorderRadius.circular(100)),
+                child: ClipRRect(borderRadius: BorderRadius.circular(100),
+                    child: CustomImageWidget(image: '$image',
+                        height: 50,width: 50, fit: BoxFit.cover))),
+
+            if(vacationIsOn)
+              Container(width: 70,height: 70,decoration: BoxDecoration(
+                  color: Colors.black54.withValues(alpha:.65),
+                  borderRadius: BorderRadius.circular(100)),
+                  child: ClipRRect(borderRadius: BorderRadius.circular(100),
+                      child: Center(child: Text(getTranslated("close", context)??'',
+                        style: textMedium.copyWith(color: Colors.white),))))
+
+          ],
+          ),
+          const SizedBox(width: Dimensions.paddingSizeDefault,),
+          Expanded(child: _buildChatColumn(context),
+          ),
+        ],
+        ),
+      ),
+    );
+  }
+
+  Column _buildChatColumn(BuildContext context) {
+    return Column(children: [
+
+      Row(children: [
+
+        Expanded(child: Text(name??'', style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault))),
+
+        const SizedBox(width: Dimensions.paddingSizeSmall),
+        Text(DateConverter.inboxLocalDateToIsoStringAMPM(DateTime.parse(widget.chat!.createdAt!)),
+            style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeExtraSmall,
+                color: Theme.of(context).hintColor)),
+      ],),
+      const SizedBox(height: Dimensions.paddingSizeSmall,),
+      Row(children: [
+        Expanded(child: Text(widget.chat!.message??'Attachment', maxLines: 2, overflow: TextOverflow.ellipsis,
+            style: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault)),
+        ),
+
+
+        if(widget.chat!.unseenMessageCount != null && widget.chat!.unseenMessageCount! > 0)
+          const SizedBox(width: Dimensions.paddingSizeSmall),
+        if(widget.chat!.unseenMessageCount != null && widget.chat!.unseenMessageCount! > 0)
+          CircleAvatar(radius: 12, backgroundColor: Theme.of(context).primaryColor,
+              child: Text('${widget.chat!.unseenMessageCount}', style: textRegular.copyWith(
+                  color: Colors.white, fontSize: Dimensions.fontSizeSmall)))
+      ],),
+
+    ],
     );
   }
 }

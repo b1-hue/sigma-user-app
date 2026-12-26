@@ -39,36 +39,7 @@ class TopStoreShimmer extends StatelessWidget {
                       borderRadius: const BorderRadius.vertical(top: Radius.circular(10)))),
 
                   Padding(padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                    child: Row(children: [
-                        Container(transform: Matrix4.translationValues(0, -30, 0),height: 50,width: 50,
-                          padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-                          decoration:  BoxDecoration(color: Provider.of<ThemeController>(context).darkTheme ?
-                          Theme.of(context).primaryColor.withValues(alpha:.05) :
-                          Theme.of(context).cardColor,
-                          borderRadius: BorderRadius.circular(100))),
-
-                        const SizedBox(width: 20,),
-                        Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.start,
-                            crossAxisAlignment: CrossAxisAlignment.start, children: [
-
-                              Container(height: 12, color: Theme.of(context).cardColor),
-                              const SizedBox(height: Dimensions.paddingSizeEight),
-                              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                Container(height: 8, width: 50, color:  Theme.of(context).colorScheme.secondaryContainer),
-                                const Icon(Icons.star, color: Colors.orange, size: 15),]),
-                              const SizedBox(height: 10),
-
-                              Row(children: [
-                                  Container(height: 10,width: 60, color: Theme.of(context).cardColor),
-                                  const SizedBox(width: 10,),
-                                  Container(height: 10, width: 60,color: Theme.of(context).cardColor)]),
-                              const SizedBox(width: 10,),
-
-
-                              ]),
-                        ),
-                      ],
-                    ),
+                    child: _buildStarRow(context),
                   ),
                 ]),
               ),
@@ -76,6 +47,39 @@ class TopStoreShimmer extends StatelessWidget {
 
         }),
       ),
+    );
+  }
+
+  Row _buildStarRow(BuildContext context) {
+    return Row(children: [
+        Container(transform: Matrix4.translationValues(0, -30, 0),height: 50,width: 50,
+          padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
+          decoration:  BoxDecoration(color: Provider.of<ThemeController>(context).darkTheme ?
+          Theme.of(context).primaryColor.withValues(alpha:.05) :
+          Theme.of(context).cardColor,
+          borderRadius: BorderRadius.circular(100))),
+
+        const SizedBox(width: 20,),
+        Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.start, children: [
+
+              Container(height: 12, color: Theme.of(context).cardColor),
+              const SizedBox(height: Dimensions.paddingSizeEight),
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Container(height: 8, width: 50, color:  Theme.of(context).colorScheme.secondaryContainer),
+                const Icon(Icons.star, color: Colors.orange, size: 15),]),
+              const SizedBox(height: 10),
+
+              Row(children: [
+                  Container(height: 10,width: 60, color: Theme.of(context).cardColor),
+                  const SizedBox(width: 10,),
+                  Container(height: 10, width: 60,color: Theme.of(context).cardColor)]),
+              const SizedBox(width: 10,),
+
+
+              ]),
+        ),
+      ],
     );
   }
 }

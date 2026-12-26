@@ -32,42 +32,7 @@ class ChoosePaymentWidget extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Padding(
-                padding: EdgeInsets.symmetric(
-                    horizontal: Dimensions.paddingSizeDefault),
-                child: Row(
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      CustomAssetImageWidget(
-                        Images.paymentMethodSelectIcon,
-                        height: 15,
-                        width: 15,
-                      ),
-                      SizedBox(width: Dimensions.paddingSizeDefault),
-                      Expanded(
-                        child: Text(
-                          '${getTranslated('payment_method', context)}',
-                          style: textMedium.copyWith(
-                            fontSize: Dimensions.fontSizeLarge,
-                            color: Theme.of(context).textTheme.bodyLarge?.color,
-                          ),
-                        ),
-                      ),
-                      InkWell(
-                        onTap: () => showModalBottomSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          backgroundColor: Colors.transparent,
-                          builder: (c) => PaymentMethodBottomSheetWidget(
-                              onlyDigital: onlyDigital),
-                        ),
-                        child: SizedBox(
-                            width: 20,
-                            child: Image.asset(Images.edit, scale: 3)),
-                      ),
-                    ]),
-              ),
+              _buildPaymentMethodPadding(context),
               const SizedBox(height: Dimensions.paddingSizeSmall),
 
               if (orderProvider.isWalletChecked ||
@@ -78,137 +43,192 @@ class ChoosePaymentWidget extends StatelessWidget {
               if (orderProvider.isWalletChecked ||
                   orderProvider.isOfflineChecked ||
                   (orderProvider.paymentMethodIndex != -1))
-                Visibility(
-                  visible: true,
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(
-                        horizontal: Dimensions.paddingSizeDefault),
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SizedBox(height: Dimensions.paddingSizeDefault),
-                          orderProvider.isWalletChecked
-                              ? Row(children: [
-                                  Icon(Icons.account_balance_wallet_outlined,
-                                      color: Theme.of(context).primaryColor),
-                                  const SizedBox(
-                                      width: Dimensions.paddingSizeSmall),
-                                  Expanded(
-                                      child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                          getTranslated(
-                                                  'purchase_wallet', context) ??
-                                              '',
-                                          style: textMedium),
-                                      Text(
-                                          getTranslated(
-                                                  'purchase_wallet_only_notice',
-                                                  context) ??
-                                              '',
-                                          style: textRegular.copyWith(
-                                              color:
-                                                  Theme.of(context).hintColor,
-                                              fontSize:
-                                                  Dimensions.fontSizeSmall)),
-                                    ],
-                                  )),
-                                ])
-                              : (orderProvider.paymentMethodIndex != -1)
-                                  ? Row(
-                                      children: [
-                                        SizedBox(
-                                          width: 40,
-                                          child: CustomImageWidget(
-                                            image:
-                                                '${configProvider.configModel?.paymentMethodImagePath}/${configProvider.configModel!.paymentMethods![orderProvider.paymentMethodIndex].additionalDatas!.gatewayImage ?? ''}',
-                                          ),
-                                        ),
-                                        Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal:
-                                                  Dimensions.paddingSizeSmall),
-                                          child: Text(
-                                            configProvider
-                                                    .configModel!
-                                                    .paymentMethods![
-                                                        orderProvider
-                                                            .paymentMethodIndex]
-                                                    .additionalDatas!
-                                                    .gatewayTitle ??
-                                                '',
-                                            style: textRegular.copyWith(
-                                                color: Theme.of(context)
-                                                    .textTheme
-                                                    .bodyLarge
-                                                    ?.color),
-                                          ),
-                                        ),
-                                      ],
-                                    )
-                                  : orderProvider.isOfflineChecked
-                                      ? Text(
-                                          getTranslated(
-                                                orderProvider
-                                                            .selectedTransferChannel ==
-                                                        'instapay'
-                                                    ? 'instapay_payment'
-                                                    : 'electronic_wallet_payment',
-                                                context,
-                                              ) ??
-                                              '',
-                                          style: textRegular.copyWith(
-                                              color: Theme.of(context)
-                                                  .textTheme
-                                                  .bodyLarge
-                                                  ?.color),
-                                        )
-                                      : InkWell(
-                                          onTap: () => showModalBottomSheet(
-                                              context: context,
-                                              isScrollControlled: true,
-                                              backgroundColor:
-                                                  Colors.transparent,
-                                              builder: (c) =>
-                                                  PaymentMethodBottomSheetWidget(
-                                                    onlyDigital: onlyDigital,
-                                                  )),
-                                          child: Row(children: [
-                                            Padding(
-                                              padding: const EdgeInsets.only(
-                                                  right: Dimensions
-                                                      .paddingSizeSmall),
-                                              child: Icon(
-                                                  Icons
-                                                      .add_circle_outline_outlined,
-                                                  size: 20,
-                                                  color: Theme.of(context)
-                                                      .primaryColor),
-                                            ),
-                                            Text(
-                                                '${getTranslated('add_payment_method', context)}',
-                                                style:
-                                                    titilliumRegular.copyWith(
-                                                        fontSize: Dimensions
-                                                            .fontSizeSmall,
-                                                        color: Theme.of(context)
-                                                            .textTheme
-                                                            .bodyLarge
-                                                            ?.color),
-                                                maxLines: 3,
-                                                overflow: TextOverflow.fade)
-                                          ])),
-                          SizedBox(height: Dimensions.paddingSizeDefault),
-                        ]),
-                  ),
-                ),
+                _buildOrderProviderVisibility(orderProvider, context, configProvider),
               // : SizedBox(),
             ],
           ),
         );
       });
     });
+  }
+
+  Padding _buildPaymentMethodPadding(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.symmetric(
+          horizontal: Dimensions.paddingSizeDefault),
+      child: Row(
+          mainAxisAlignment: MainAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            CustomAssetImageWidget(
+              Images.paymentMethodSelectIcon,
+              height: 15,
+              width: 15,
+            ),
+            SizedBox(width: Dimensions.paddingSizeDefault),
+            Expanded(
+              child: Text(
+                '${getTranslated('payment_method', context)}',
+                style: textMedium.copyWith(
+                  fontSize: Dimensions.fontSizeLarge,
+                  color: Theme.of(context).textTheme.bodyLarge?.color,
+                ),
+              ),
+            ),
+            InkWell(
+              onTap: () => showModalBottomSheet(
+                context: context,
+                isScrollControlled: true,
+                backgroundColor: Colors.transparent,
+                builder: (c) => PaymentMethodBottomSheetWidget(
+                    onlyDigital: onlyDigital),
+              ),
+              child: SizedBox(
+                  width: 20,
+                  child: Image.asset(Images.edit, scale: 3)),
+            ),
+          ]),
+    );
+  }
+
+  Visibility _buildOrderProviderVisibility(CheckoutController orderProvider, BuildContext context, SplashController configProvider) {
+    return Visibility(
+      visible: true,
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+            horizontal: Dimensions.paddingSizeDefault),
+        child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(height: Dimensions.paddingSizeDefault),
+              orderProvider.isWalletChecked
+                  ? _buildPurchaseWalletRow(context)
+                  : (orderProvider.paymentMethodIndex != -1)
+                      ? _buildCustomImageWidgetRow(configProvider, orderProvider, context)
+                      : orderProvider.isOfflineChecked
+                          ? Text(
+                              getTranslated(
+                                    orderProvider
+                                                .selectedTransferChannel ==
+                                            'instapay'
+                                        ? 'instapay_payment'
+                                        : 'electronic_wallet_payment',
+                                    context,
+                                  ) ??
+                                  '',
+                              style: textRegular.copyWith(
+                                  color: Theme.of(context)
+                                      .textTheme
+                                      .bodyLarge
+                                      ?.color),
+                            )
+                          : _buildAddPaymentMethodInkWell(context),
+              SizedBox(height: Dimensions.paddingSizeDefault),
+            ]),
+      ),
+    );
+  }
+
+  Row _buildPurchaseWalletRow(BuildContext context) {
+    return Row(children: [
+      Icon(Icons.account_balance_wallet_outlined,
+          color: Theme.of(context).primaryColor),
+      const SizedBox(
+          width: Dimensions.paddingSizeSmall),
+      Expanded(
+          child: Column(
+        crossAxisAlignment:
+            CrossAxisAlignment.start,
+        children: [
+          Text(
+              getTranslated(
+                      'purchase_wallet', context) ??
+                  '',
+              style: textMedium),
+          Text(
+              getTranslated(
+                      'purchase_wallet_only_notice',
+                      context) ??
+                  '',
+              style: textRegular.copyWith(
+                  color:
+                      Theme.of(context).hintColor,
+                  fontSize:
+                      Dimensions.fontSizeSmall)),
+        ],
+      )),
+    ]);
+  }
+
+  Row _buildCustomImageWidgetRow(SplashController configProvider, CheckoutController orderProvider, BuildContext context) {
+    return Row(
+      children: [
+        SizedBox(
+          width: 40,
+          child: CustomImageWidget(
+            image:
+                '${configProvider.configModel?.paymentMethodImagePath}/${configProvider.configModel!.paymentMethods![orderProvider.paymentMethodIndex].additionalDatas!.gatewayImage ?? ''}',
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(
+              horizontal:
+                  Dimensions.paddingSizeSmall),
+          child: Text(
+            configProvider
+                    .configModel!
+                    .paymentMethods![
+                        orderProvider
+                            .paymentMethodIndex]
+                    .additionalDatas!
+                    .gatewayTitle ??
+                '',
+            style: textRegular.copyWith(
+                color: Theme.of(context)
+                    .textTheme
+                    .bodyLarge
+                    ?.color),
+          ),
+        ),
+      ],
+    );
+  }
+
+  InkWell _buildAddPaymentMethodInkWell(BuildContext context) {
+    return InkWell(
+    onTap: () => showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor:
+            Colors.transparent,
+        builder: (c) =>
+            PaymentMethodBottomSheetWidget(
+              onlyDigital: onlyDigital,
+            )),
+    child: Row(children: [
+      Padding(
+        padding: const EdgeInsets.only(
+            right: Dimensions
+                .paddingSizeSmall),
+        child: Icon(
+            Icons
+                .add_circle_outline_outlined,
+            size: 20,
+            color: Theme.of(context)
+                .primaryColor),
+      ),
+      Text(
+          '${getTranslated('add_payment_method', context)}',
+          style:
+              titilliumRegular.copyWith(
+                  fontSize: Dimensions
+                      .fontSizeSmall,
+                  color: Theme.of(context)
+                      .textTheme
+                      .bodyLarge
+                      ?.color),
+          maxLines: 3,
+          overflow: TextOverflow.fade)
+    ]));
   }
 }

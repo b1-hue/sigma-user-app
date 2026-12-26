@@ -54,73 +54,81 @@ class _ClearanceSearchBarWidgetState extends State<ClearanceSearchBarWidget> {
             const SizedBox(width: Dimensions.paddingSizeDefault),
           ]),
 
-          Expanded(flex: 6, child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-              border: Border.all(color: Theme.of(context).hintColor.withValues(alpha:0.2),),
-            ),
-            child: Stack(children: [
-              ClearanceCustomTextFieldWidget(
-                border: false,
-                focusBorder: false,
-                hintText: getTranslated('search_products', context)!,
-                controller: widget.controller,
-                onChanged: widget.handleSearchText,
-              ),
-
-              Positioned.fill(
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: InkWell(
-                    onTap: widget.onSearchClick,
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: widget.showFilter ? Dimensions.paddingSizeSmall : Dimensions.paddingSizeDefault,
-                        vertical: Dimensions.paddingSizeSmall,
-                      ),
-                      margin: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).primaryColor,
-                        borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-                      ),
-                      child: widget.searchIcon,
-                    ),
-                  ),
-                ),
-              ),
-            ]),
-          )),
+          _buildSearchProductsExpanded(context),
 
           if(widget.showFilter) ...[
             const SizedBox(width: Dimensions.paddingSizeSmall),
 
-            Expanded(flex: 1, child: InkWell(
-              onTap: () {
-                showModalBottomSheet(
-                  context: context, isScrollControlled: true,
-                  backgroundColor: Colors.transparent,
-                  builder: (c) => ClearanceProductFilterDialog(authorList: authorList, publishingHouse: publishingHouse, applyFilter: widget.applyFilter)
-                );
-              },
-
-              child: Container(
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: Provider.of<ThemeController>(context, listen: false).darkTheme
-                      ? Theme.of(context).hintColor.withValues(alpha:.25)
-                      : Theme.of(context).primaryColor.withValues(alpha:.15),
-                  ),
-                  borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-                ),
-                padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                child: Center(
-                  child: Image.asset(Images.dropdown, color: Provider.of<ThemeController>(context, listen: false).darkTheme ? Theme.of(context).hintColor : null,),
-                )
-              ),
-            ))
+            Expanded(flex: 1, child: _buildApplyFilterInkWell(context))
 
           ],
         ]),
+      ),
+    );
+  }
+
+  Expanded _buildSearchProductsExpanded(BuildContext context) {
+    return Expanded(flex: 6, child: Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
+        border: Border.all(color: Theme.of(context).hintColor.withValues(alpha:0.2),),
+      ),
+      child: Stack(children: [
+        ClearanceCustomTextFieldWidget(
+          border: false,
+          focusBorder: false,
+          hintText: getTranslated('search_products', context)!,
+          controller: widget.controller,
+          onChanged: widget.handleSearchText,
+        ),
+
+        Positioned.fill(
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: InkWell(
+              onTap: widget.onSearchClick,
+              child: Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: widget.showFilter ? Dimensions.paddingSizeSmall : Dimensions.paddingSizeDefault,
+                  vertical: Dimensions.paddingSizeSmall,
+                ),
+                margin: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).primaryColor,
+                  borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
+                ),
+                child: widget.searchIcon,
+              ),
+            ),
+          ),
+        ),
+      ]),
+    ));
+  }
+
+  InkWell _buildApplyFilterInkWell(BuildContext context) {
+    return InkWell(
+      onTap: () {
+        showModalBottomSheet(
+          context: context, isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (c) => ClearanceProductFilterDialog(authorList: authorList, publishingHouse: publishingHouse, applyFilter: widget.applyFilter)
+        );
+      },
+
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border.all(
+            color: Provider.of<ThemeController>(context, listen: false).darkTheme
+              ? Theme.of(context).hintColor.withValues(alpha:.25)
+              : Theme.of(context).primaryColor.withValues(alpha:.15),
+          ),
+          borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
+        ),
+        padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+        child: Center(
+          child: Image.asset(Images.dropdown, color: Provider.of<ThemeController>(context, listen: false).darkTheme ? Theme.of(context).hintColor : null,),
+        )
       ),
     );
   }

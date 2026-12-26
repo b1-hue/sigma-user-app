@@ -161,14 +161,14 @@ class ReviewController extends ChangeNotifier {
     notifyListeners();
     ApiResponseModel apiResponseModel = await reviewServiceInterface.submitDeliveryManReview(orderId, comment, _rating.toString());
     ResponseModel responseModel;
-    if (apiResponseModel.response.statusCode == 200) {
+    if (apiResponseModel.response?.statusCode == 200) {
       Provider.of<OrderDetailsController>(Get.context!, listen: false).reviewImages = [];
       _rating = 0;
       responseModel = ResponseModel('${getTranslated('Review submitted successfully', Get.context!)}', true);
       _errorText = null;
       notifyListeners();
     } else {
-      responseModel = ResponseModel('${apiResponseModel.response.statusCode} ${apiResponseModel.response.reasonPhrase}', false);
+      responseModel = ResponseModel('${apiResponseModel.response?.statusCode} ${apiResponseModel.response?.statusMessage ?? apiResponseModel.error ?? ""}', false);
     }
     _isLoading = false;
     notifyListeners();

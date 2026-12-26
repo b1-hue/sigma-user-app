@@ -70,28 +70,7 @@ class _BrandAndCategoryProductScreenState extends State<BrandAndCategoryProductS
         builder: (context, productController, child) {
           return Column(children: [
             const CreditLimitStrip(),
-            _SearchBar(
-              controller: searchTextEditingController,
-              hint: getTranslated('search_products', context) ?? '',
-              onChanged: productController.setCategorySearchProductText,
-              onSearch: () => productController.initBrandOrCategoryProductList(
-                isBrand: widget.isBrand,
-                id: productController.selectedCategoryId,
-                searchProduct: searchTextEditingController.text.trim(),
-                offset: 1,
-                isUpdate: true,
-              ),
-              onClear: () {
-                searchTextEditingController.clear();
-                productController.setCategorySearchProductText('');
-                productController.initBrandOrCategoryProductList(
-                  isBrand: widget.isBrand,
-                  id: productController.selectedCategoryId,
-                  offset: 1,
-                  isUpdate: true,
-                );
-              },
-            ),
+            _buildSearchProductsSearchBar(context, productController),
             if ((productController.brandOrCategoryProductList?.totalSize ?? 0) > 0)
               Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(20, 0, 20, 4),
@@ -106,29 +85,7 @@ class _BrandAndCategoryProductScreenState extends State<BrandAndCategoryProductS
               ),
 
             (productController.brandOrCategoryProductList?.products?.isNotEmpty ?? false) ?
-            Flexible(child: Padding(
-              padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeLarge),
-              child: PaginatedListView(
-                scrollController: _scrollController,
-                onPaginate: (offset) async {
-                  await productController.initBrandOrCategoryProductList(isBrand: widget.isBrand, id: widget.id, offset: offset ?? 1, searchProduct: searchTextEditingController.text);
-                },
-                limit: productController.brandOrCategoryProductList?.limit,
-                totalSize: productController.brandOrCategoryProductList?.totalSize,
-                offset: productController.brandOrCategoryProductList?.offset,
-                itemView :  Expanded(
-                  child: MasonryGridView.count(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall).copyWith(top: Dimensions.paddingSizeExtraSmall),
-                    crossAxisCount: MediaQuery.of(context).size.width> 480 ? 3 : 2,
-                    itemCount: productController.brandOrCategoryProductList?.products?.length ?? 0,
-                    itemBuilder: (BuildContext context, int index) {
-                      return ProductWidget(productModel: productController.brandOrCategoryProductList!.products![index], productNameLine: 1,);
-                    },
-                  ),
-                ),
-              ),
-            )) : productController.brandOrCategoryProductList == null ?
+            _buildIsBrandFlexible(productController, context) : productController.brandOrCategoryProductList == null ?
             Flexible(child: Padding(
               padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
               child: ProductShimmer(isHomePage: false, isEnabled: productController.brandOrCategoryProductList == null),
@@ -139,6 +96,57 @@ class _BrandAndCategoryProductScreenState extends State<BrandAndCategoryProductS
         },
       ),
     );
+  }
+
+  _SearchBar _buildSearchProductsSearchBar(BuildContext context, ProductController productController) {
+    return _SearchBar(
+      controller: searchTextEditingController,
+      hint: getTranslated('search_products', context) ?? '',
+      onChanged: productController.setCategorySearchProductText,
+      onSearch: () => productController.initBrandOrCategoryProductList(
+        isBrand: widget.isBrand,
+        id: productController.selectedCategoryId,
+        searchProduct: searchTextEditingController.text.trim(),
+        offset: 1,
+        isUpdate: true,
+      ),
+      onClear: () {
+        searchTextEditingController.clear();
+        productController.setCategorySearchProductText('');
+        productController.initBrandOrCategoryProductList(
+          isBrand: widget.isBrand,
+          id: productController.selectedCategoryId,
+          offset: 1,
+          isUpdate: true,
+        );
+      },
+    );
+  }
+
+  Flexible _buildIsBrandFlexible(ProductController productController, BuildContext context) {
+    return Flexible(child: Padding(
+      padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeLarge),
+      child: PaginatedListView(
+        scrollController: _scrollController,
+        onPaginate: (offset) async {
+          await productController.initBrandOrCategoryProductList(isBrand: widget.isBrand, id: widget.id, offset: offset ?? 1, searchProduct: searchTextEditingController.text);
+        },
+        limit: productController.brandOrCategoryProductList?.limit,
+        totalSize: productController.brandOrCategoryProductList?.totalSize,
+        offset: productController.brandOrCategoryProductList?.offset,
+        itemView :  Expanded(
+          child: MasonryGridView.count(
+            controller: _scrollController,
+            padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall).copyWith(top: Dimensions.paddingSizeExtraSmall),
+            crossAxisCount: MediaQuery.of(context).size.width> 480 ? 3 : 2,
+            itemCount: productController.brandOrCategoryProductList?.products?.length ?? 0,
+            itemBuilder: (BuildContext context, int index) {
+              return ProductWidget(productModel: productController.brandOrCategoryProductList!.products![index], productNameLine: 1,);
+            },
+          ),
+        ),
+      ),
+    ));
   }
 }
 

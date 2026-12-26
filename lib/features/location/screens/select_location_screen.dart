@@ -45,6 +45,10 @@ class SelectLocationScreenState extends State<SelectLocationScreen> {
         '${Provider.of<LocationController>(context).address.subAdministrativeArea ?? ''}, '
         '${Provider.of<LocationController>(context).address.isoCountryCode ?? ''}';
 
+    return _buildSelectDeliveryAddressScaffold(context);
+  }
+
+  Scaffold _buildSelectDeliveryAddressScaffold(BuildContext context) {
     return Scaffold(
       appBar: CustomAppBar(title: getTranslated('select_delivery_address', context)),
       body: Consumer<LocationController>(
@@ -66,65 +70,10 @@ class SelectLocationScreenState extends State<SelectLocationScreen> {
             ),
 
             locationController.pickAddress != null ?
-            InkWell(onTap: () => _openSearchDialog(context, _controller),
-              child: Container(width: MediaQuery.of(context).size.width,
-                padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge, vertical: 18.0),
-                margin: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge, vertical: 23.0),
-                decoration: BoxDecoration(color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall)),
-                child: Row(
-                  children: [
-                    Expanded(child: Text(locationController.pickAddress!.name != null ?
-                    '${locationController.pickAddress?.name ?? ''} ${locationController.pickAddress?.subAdministrativeArea ?? ''} '
-                        '${locationController.pickAddress?.isoCountryCode ?? ''}'
-                        : '', maxLines: 1, overflow: TextOverflow.ellipsis)),
-                    const Icon(Icons.search, size: 20)
-                  ]
-                )
-              )
-            ) : const SizedBox.shrink(),
+            _buildSearchInkWell(context, locationController) : const SizedBox.shrink(),
 
 
-            Positioned(bottom: 0, right: 0, left: 0,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    InkWell(
-                      onTap: () => locationController.getCurrentLocation(context, false, mapController: _controller),
-                      child: Container(width: 50, height: 50,
-                        margin: const EdgeInsets.only(right: Dimensions.paddingSizeLarge),
-                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                        color: Theme.of(context).hintColor),
-                        child: Icon(Icons.my_location, color: Theme.of(context).primaryColor, size: 35)
-                      )
-                    ),
-
-
-                  SizedBox(width: double.infinity,
-                    child: Padding(padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-                      child: CustomButton(buttonText: getTranslated('select_location', context),
-                        onTap: () {
-                          final selected = LatLng(
-                            locationController.pickPosition.latitude,
-                            locationController.pickPosition.longitude,
-                          );
-                          if (!EgyptLocationHelper.contains(selected)) {
-                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                              content: Text(getTranslated('select_address_inside_egypt', context) ?? ''),
-                            ));
-                            return;
-                          }
-                          if(widget.googleMapController != null) {
-                            widget.googleMapController!.moveCamera(CameraUpdate.newCameraPosition(CameraPosition(target: LatLng(
-                              locationController.pickPosition.latitude, locationController.pickPosition.longitude), zoom: 16)));
-                            locationController.setAddAddressData();
-                          }
-                          Navigator.of(context).pop();
-                        })
-                    )
-                  )
-                ]
-              )
-            ),
+            _buildMyLocationPositioned(locationController, context),
 
 
 
@@ -136,6 +85,73 @@ class SelectLocationScreenState extends State<SelectLocationScreen> {
             ],
           ) : const SizedBox(),
         ),
+    );
+  }
+
+  InkWell _buildSearchInkWell(BuildContext context, LocationController locationController) {
+    return InkWell(onTap: () => _openSearchDialog(context, _controller),
+      child: Container(width: MediaQuery.of(context).size.width,
+        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge, vertical: 18.0),
+        margin: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge, vertical: 23.0),
+        decoration: BoxDecoration(color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall)),
+        child: Row(
+          children: [
+            Expanded(child: Text(locationController.pickAddress!.name != null ?
+            '${locationController.pickAddress?.name ?? ''} ${locationController.pickAddress?.subAdministrativeArea ?? ''} '
+                '${locationController.pickAddress?.isoCountryCode ?? ''}'
+                : '', maxLines: 1, overflow: TextOverflow.ellipsis)),
+            const Icon(Icons.search, size: 20)
+          ]
+        )
+      )
+    );
+  }
+
+  Positioned _buildMyLocationPositioned(LocationController locationController, BuildContext context) {
+    return Positioned(bottom: 0, right: 0, left: 0,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            InkWell(
+              onTap: () => locationController.getCurrentLocation(context, false, mapController: _controller),
+              child: Container(width: 50, height: 50,
+                margin: const EdgeInsets.only(right: Dimensions.paddingSizeLarge),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
+                color: Theme.of(context).hintColor),
+                child: Icon(Icons.my_location, color: Theme.of(context).primaryColor, size: 35)
+              )
+            ),
+
+
+          _buildSelectLocationSizedBox(context, locationController)
+        ]
+      )
+    );
+  }
+
+  SizedBox _buildSelectLocationSizedBox(BuildContext context, LocationController locationController) {
+    return SizedBox(width: double.infinity,
+      child: Padding(padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
+        child: CustomButton(buttonText: getTranslated('select_location', context),
+          onTap: () {
+            final selected = LatLng(
+              locationController.pickPosition.latitude,
+              locationController.pickPosition.longitude,
+            );
+            if (!EgyptLocationHelper.contains(selected)) {
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                content: Text(getTranslated('select_address_inside_egypt', context) ?? ''),
+              ));
+              return;
+            }
+            if(widget.googleMapController != null) {
+              widget.googleMapController!.moveCamera(CameraUpdate.newCameraPosition(CameraPosition(target: LatLng(
+                locationController.pickPosition.latitude, locationController.pickPosition.longitude), zoom: 16)));
+              locationController.setAddAddressData();
+            }
+            Navigator.of(context).pop();
+          })
+      )
     );
   }
 }

@@ -78,150 +78,178 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
               child: Form(
             key: contactFormKey,
             autovalidateMode: AutovalidateMode.disabled,
-            child: Column(
-              children: [
-                SizedBox(
-                    width: MediaQuery.of(context).size.width / 2,
-                    child: Image.asset(Images.contactUsBg)),
-                CustomTextFieldWidget(
-                  prefixIcon: Images.user,
-                  controller: fullNameController,
-                  required: true,
-                  labelText: getTranslated('full_name', context),
-                  hintText: getTranslated('enter_full_name', context),
-                  validator: (value) => ValidateCheck.validateEmptyText(
-                      value, 'name_is_required'),
-                ),
-                const SizedBox(height: Dimensions.paddingSizeDefault),
-                CustomTextFieldWidget(
-                  hintText: getTranslated('email', context),
-                  prefixIcon: Images.email,
-                  required: false,
-                  labelText: getTranslated('email', context),
-                  controller: emailController,
-                  // A phone number OR an email is enough to reach the customer.
-                  validator: (value) {
-                    final email = (value ?? '').trim();
-                    if (email.isEmpty) {
-                      return phoneController.text.trim().isEmpty ? 'أدخل رقم الموبايل أو البريد الإلكتروني' : null;
-                    }
-                    return ValidateCheck.validateEmail(email);
-                  },
-                ),
-                const SizedBox(height: Dimensions.paddingSizeDefault),
-                CustomTextFieldWidget(
-                  hintText: getTranslated('enter_mobile_number', context),
-                  labelText: getTranslated('enter_mobile_number', context),
-                  controller: phoneController,
-                  required: false,
-                  showCodePicker: false,
-                  countryDialCode: '+20',
-                  isAmount: true,
-                  inputAction: TextInputAction.next,
-                  inputType: TextInputType.phone,
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return emailController.text.trim().isEmpty ? 'أدخل رقم الموبايل أو البريد الإلكتروني' : null;
-                    }
-                    return EgyptPhoneHelper.isValidLocal(value)
-                        ? null
-                        : getTranslated('enter_valid_egyptian_mobile', context);
-                  },
-                ),
-                if (!widget.isPasswordReset) ...[
-                  const SizedBox(height: Dimensions.paddingSizeDefault),
-                  CustomTextFieldWidget(
-                    required: true,
-                    labelText: getTranslated('subject', context),
-                    hintText: getTranslated('subject', context),
-                    controller: subjectController,
-                    validator: (value) => ValidateCheck.validateEmptyText(
-                        value, 'subject_is_required'),
-                  ),
-                  const SizedBox(height: Dimensions.paddingSizeDefault),
-                  CustomTextFieldWidget(
-                    maxLines: 5,
-                    required: true,
-                    controller: messageController,
-                    labelText: getTranslated('message', context),
-                    hintText: getTranslated('message', context),
-                    validator: (value) => ValidateCheck.validateEmptyText(
-                        value, 'message_is_required'),
-                  ),
-                ] else ...[
-                  const SizedBox(height: Dimensions.paddingSizeDefault),
-                  CustomTextFieldWidget(
-                    maxLines: 4,
-                    required: true,
-                    controller: messageController,
-                    labelText: Directionality.of(context) == TextDirection.rtl ? 'تفاصيل المشكلة' : 'Problem details',
-                    validator: (value) => ValidateCheck.validateEmptyText(value, 'message_is_required'),
-                  ),
-                  const SizedBox(height: Dimensions.paddingSizeDefault),
-                  Semantics(
-                    label: getTranslated(
-                        'password_reset_support_identity_notice', context),
-                    child: Container(
-                      width: double.infinity,
-                      padding:
-                          const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context)
-                            .primaryColor
-                            .withValues(alpha: .08),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Text(
-                        getTranslated('password_reset_direct_support_notice',
-                                context) ??
-                            'After submitting your account details, a password-reset request will be sent directly to support.',
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
+            child: _buildSubjectColumn(context),
           )),
         );
       }),
       bottomNavigationBar:
-          Consumer<ContactUsController>(builder: (context, profileProvider, _) {
-        return Padding(
-          padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-          child: CustomButton(
-            isLoading: profileProvider.isLoading,
-            buttonText: getTranslated(
-                widget.isPasswordReset
-                    ? 'send_to_password_support'
-                    : 'send_request',
-                context),
-            onTap: () {
-              if (contactFormKey.currentState?.validate() ?? false) {
-                String name = fullNameController.text.trim();
-                String email = emailController.text.trim();
-                String phone = phoneController.text.trim().isEmpty
-                    ? ''
-                    : EgyptPhoneHelper.toInternational(phoneController.text);
-                String subject = subjectController.text.trim();
-                String message = messageController.text.trim();
-
-                ContactUsBody contactUsBody = ContactUsBody(
-                    name: name,
-                    email: email,
-                    phone: phone,
-                    subject: subject,
-                    message: message);
-
-                profileProvider.contactUs(contactUsBody).then((isSuccess) {
-                  if (isSuccess) {
-                    Navigator.of(Get.context!).pop();
-                  }
-                });
-              }
-            },
-          ),
-        );
-      }),
+          _buildIsPasswordResetConsumer(),
     );
+  }
+
+  Column _buildSubjectColumn(BuildContext context) {
+    return Column(
+      children: [
+        SizedBox(
+            width: MediaQuery.of(context).size.width / 2,
+            child: Image.asset(Images.contactUsBg)),
+        _buildFullNameCustomTextFieldWidget(context),
+        const SizedBox(height: Dimensions.paddingSizeDefault),
+        _buildEmailCustomTextFieldWidget(context),
+        const SizedBox(height: Dimensions.paddingSizeDefault),
+        _buildEnterMobileNumberCustomTextFieldWidget(context),
+        if (!widget.isPasswordReset) ...[
+          const SizedBox(height: Dimensions.paddingSizeDefault),
+          CustomTextFieldWidget(
+            required: true,
+            labelText: getTranslated('subject', context),
+            hintText: getTranslated('subject', context),
+            controller: subjectController,
+            validator: (value) => ValidateCheck.validateEmptyText(
+                value, 'subject_is_required'),
+          ),
+          const SizedBox(height: Dimensions.paddingSizeDefault),
+          _buildMessageCustomTextFieldWidget(context),
+        ] else ...[
+          const SizedBox(height: Dimensions.paddingSizeDefault),
+          CustomTextFieldWidget(
+            maxLines: 4,
+            required: true,
+            controller: messageController,
+            labelText: Directionality.of(context) == TextDirection.rtl ? 'تفاصيل المشكلة' : 'Problem details',
+            validator: (value) => ValidateCheck.validateEmptyText(value, 'message_is_required'),
+          ),
+          const SizedBox(height: Dimensions.paddingSizeDefault),
+          _buildPasswordResetSupportIdentityNoticeSemantics(context),
+        ],
+      ],
+    );
+  }
+
+  CustomTextFieldWidget _buildFullNameCustomTextFieldWidget(BuildContext context) {
+    return CustomTextFieldWidget(
+      prefixIcon: Images.user,
+      controller: fullNameController,
+      required: true,
+      labelText: getTranslated('full_name', context),
+      hintText: getTranslated('enter_full_name', context),
+      validator: (value) => ValidateCheck.validateEmptyText(
+          value, 'name_is_required'),
+    );
+  }
+
+  CustomTextFieldWidget _buildEmailCustomTextFieldWidget(BuildContext context) {
+    return CustomTextFieldWidget(
+      hintText: getTranslated('email', context),
+      prefixIcon: Images.email,
+      required: false,
+      labelText: getTranslated('email', context),
+      controller: emailController,
+      // A phone number OR an email is enough to reach the customer.
+      validator: (value) {
+        final email = (value ?? '').trim();
+        if (email.isEmpty) {
+          return phoneController.text.trim().isEmpty ? 'أدخل رقم الموبايل أو البريد الإلكتروني' : null;
+        }
+        return ValidateCheck.validateEmail(email);
+      },
+    );
+  }
+
+  CustomTextFieldWidget _buildEnterMobileNumberCustomTextFieldWidget(BuildContext context) {
+    return CustomTextFieldWidget(
+      hintText: getTranslated('enter_mobile_number', context),
+      labelText: getTranslated('enter_mobile_number', context),
+      controller: phoneController,
+      required: false,
+      showCodePicker: false,
+      countryDialCode: '+20',
+      isAmount: true,
+      inputAction: TextInputAction.next,
+      inputType: TextInputType.phone,
+      validator: (value) {
+        if (value == null || value.trim().isEmpty) {
+          return emailController.text.trim().isEmpty ? 'أدخل رقم الموبايل أو البريد الإلكتروني' : null;
+        }
+        return EgyptPhoneHelper.isValidLocal(value)
+            ? null
+            : getTranslated('enter_valid_egyptian_mobile', context);
+      },
+    );
+  }
+
+  CustomTextFieldWidget _buildMessageCustomTextFieldWidget(BuildContext context) {
+    return CustomTextFieldWidget(
+      maxLines: 5,
+      required: true,
+      controller: messageController,
+      labelText: getTranslated('message', context),
+      hintText: getTranslated('message', context),
+      validator: (value) => ValidateCheck.validateEmptyText(
+          value, 'message_is_required'),
+    );
+  }
+
+  Semantics _buildPasswordResetSupportIdentityNoticeSemantics(BuildContext context) {
+    return Semantics(
+      label: getTranslated(
+          'password_reset_support_identity_notice', context),
+      child: Container(
+        width: double.infinity,
+        padding:
+            const EdgeInsets.all(Dimensions.paddingSizeDefault),
+        decoration: BoxDecoration(
+          color: Theme.of(context)
+              .primaryColor
+              .withValues(alpha: .08),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Text(
+          getTranslated('password_reset_direct_support_notice',
+                  context) ??
+              'After submitting your account details, a password-reset request will be sent directly to support.',
+        ),
+      ),
+    );
+  }
+
+  Consumer<ContactUsController> _buildIsPasswordResetConsumer() {
+    return Consumer<ContactUsController>(builder: (context, profileProvider, _) {
+      return Padding(
+        padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+        child: CustomButton(
+          isLoading: profileProvider.isLoading,
+          buttonText: getTranslated(
+              widget.isPasswordReset
+                  ? 'send_to_password_support'
+                  : 'send_request',
+              context),
+          onTap: () {
+            if (contactFormKey.currentState?.validate() ?? false) {
+              String name = fullNameController.text.trim();
+              String email = emailController.text.trim();
+              String phone = phoneController.text.trim().isEmpty
+                  ? ''
+                  : EgyptPhoneHelper.toInternational(phoneController.text);
+              String subject = subjectController.text.trim();
+              String message = messageController.text.trim();
+
+              ContactUsBody contactUsBody = ContactUsBody(
+                  name: name,
+                  email: email,
+                  phone: phone,
+                  subject: subject,
+                  message: message);
+
+              profileProvider.contactUs(contactUsBody).then((isSuccess) {
+                if (isSuccess) {
+                  Navigator.of(Get.context!).pop();
+                }
+              });
+            }
+          },
+        ),
+      );
+    });
   }
 }

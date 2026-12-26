@@ -82,98 +82,92 @@ class CheckoutController with ChangeNotifier {
     String? paymentProofPath,
     bool isfOffline = false,
   }) async {
-    if (_isLoading || !await validatePurchaseEligibility()) return;
-    String imagePath = paymentProofPath ?? '';
-    if (isfOffline) {
-      Map<String, String> methodInformations = {};
+    await _submit<void>(() async {
+      final imagePath = _preparePaymentInputs(
+          isfOffline, paymentProofPath, senderName, senderIdentifier);
+      final response = await checkoutServiceInterface.offlinePaymentPlaceOrder(
+          addressID, billingAddressId, orderNote, keyList, inputValueList,
+          offlineMethodSelectedId, offlineMethodSelectedName, paymentNote,
+          _isCheckCreateAccount, passwordController.text.trim(), imagePath);
+      if (!_disposed) _handleOrderResponse(response, callback);
+    });
+  }
 
-      for (int i = 0;
-          i <
-              offlinePaymentModel!.offlineMethods![offlineMethodSelectedIndex]
-                  .methodInformations!.length;
-          i++) {
-        var field = offlinePaymentModel!
-            .offlineMethods![offlineMethodSelectedIndex].methodInformations![i];
+  bool _disposed = false;
 
-        if (field.inputType == 'image') {
-          imagePath = inputFieldControllerList[i].text.trim();
-        } else {
-          methodInformations[field.customerInput ?? ''] =
-              inputFieldControllerList[i].text.trim();
-        }
-      }
-
-      String base64EncodedJson = base64Encode(utf8.encode(jsonEncode({
-        ...methodInformations,
-        'transfer_schema': 'sender_v2',
-        'sender_name': senderName?.trim() ?? '',
-        'sender_identifier': senderIdentifier?.trim() ?? '',
-      })));
-
-      inputValueList = [base64EncodedJson];
-      keyList = ['method_informations'];
-    } else {
-      for (TextEditingController textEditingController
-          in inputFieldControllerList) {
-        inputValueList.add(textEditingController.text.trim());
-      }
-    }
-
+  Future<T?> _submit<T>(Future<T> Function() send) async {
+    if (_isLoading || _disposed) return null;
     _isLoading = true;
-    _newUser = false;
     notifyListeners();
-    ApiResponseModel apiResponse;
-    isfOffline
-        ? apiResponse = await checkoutServiceInterface.offlinePaymentPlaceOrder(
-            addressID,
-            billingAddressId,
-            orderNote,
-            keyList,
-            inputValueList,
-            offlineMethodSelectedId,
-            offlineMethodSelectedName,
-            paymentNote,
-            _isCheckCreateAccount,
-            passwordController.text.trim(),
-            imagePath)
-        : // <-- أضفنا imagePath هنا
-        apiResponse = await checkoutServiceInterface.offlinePaymentPlaceOrder(
-            addressID,
-            billingAddressId,
-            orderNote,
-            keyList,
-            inputValueList,
-            offlineMethodSelectedId,
-            offlineMethodSelectedName,
-            paymentNote,
-            _isCheckCreateAccount,
-            passwordController.text.trim(),
-            imagePath);
-
-    if (apiResponse.response != null &&
-        apiResponse.response!.statusCode == 200) {
-      _isCheckCreateAccount = false;
+    try {
+      if (!await validatePurchaseEligibility() || _disposed) return null;
+      return await send();
+    } finally {
       _isLoading = false;
-      _addressIndex = null;
-      _selectedAddressId = null;
-      _billingAddressIndex = null;
-      sameAsBilling = false;
-      if (!Provider.of<AuthController>(Get.context!, listen: false)
-          .isLoggedIn()) {
-        _newUser = apiResponse.response!.data['new_user'];
-      }
-
-      String message = apiResponse.response!.data.toString();
-      callback(
-          true,
-          message,
-          extractId(apiResponse.response!.data['order_ids'].toString()),
-          _newUser);
-    } else {
-      _isLoading = false;
-      ApiChecker.checkApi(apiResponse);
+      if (!_disposed) notifyListeners();
     }
-    notifyListeners();
+  }
+
+  String _preparePaymentInputs(bool offline, String? proof,
+      String? senderName, String? senderIdentifier) {
+    var imagePath = proof ?? '';
+    if (!offline) {
+      inputValueList = inputFieldControllerList
+          .map((controller) => controller.text.trim()).toList();
+      return imagePath;
+    }
+    final fields = offlinePaymentModel!.offlineMethods![offlineMethodSelectedIndex]
+        .methodInformations!;
+    final values = <String, String>{};
+    for (var i = 0; i < fields.length; i++) {
+      final value = inputFieldControllerList[i].text.trim();
+      if (fields[i].inputType == 'image') {
+        imagePath = value;
+      } else {
+        values[fields[i].customerInput ?? ''] = value;
+      }
+    }
+    final payload = jsonEncode({
+      ...values,
+      'transfer_schema': 'sender_v2',
+      'sender_name': senderName?.trim() ?? '',
+      'sender_identifier': senderIdentifier?.trim() ?? '',
+    });
+    inputValueList = [base64Encode(utf8.encode(payload))];
+    keyList = ['method_informations'];
+    return imagePath;
+  }
+
+  void _handleOrderResponse(ApiResponseModel result, Function callback) {
+    if (result.response?.statusCode != 200) {
+      ApiChecker.checkApi(result);
+      return;
+    }
+    _isCheckCreateAccount = false;
+    _resetOrderAddress();
+    final data = result.response!.data;
+    _newUser = !Get.context!.read<AuthController>().isLoggedIn() &&
+        data['new_user'] == true;
+    callback(true, data.toString(), extractId(data['order_ids'].toString()), _newUser);
+  }
+
+  void _resetOrderAddress() {
+    _addressIndex = null;
+    _selectedAddressId = null;
+    _billingAddressIndex = null;
+    sameAsBilling = false;
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    orderNoteController.dispose();
+    passwordController.dispose();
+    confirmPasswordController.dispose();
+    for (final controller in inputFieldControllerList) {
+      controller.dispose();
+    }
+    super.dispose();
   }
 
   String? extractId(String idsString) {
@@ -244,12 +238,10 @@ class CheckoutController with ChangeNotifier {
   }
 
   Future<void> payWithPurchaseWallet(String addressId, String orderNote, Function callback) async {
-    if (_isLoading || !await validatePurchaseEligibility()) return;
-    _isLoading = true;
-    notifyListeners();
-    try {
+    await _submit<void>(() async {
       final response = await checkoutServiceInterface.walletPaymentPlaceOrder(
           addressId, '', orderNote, false, '');
+      if (_disposed) return;
       if (response.response?.statusCode == 200) {
         callback(
             true,
@@ -259,10 +251,7 @@ class CheckoutController with ChangeNotifier {
       } else {
         ApiChecker.checkApi(response);
       }
-    } finally {
-      _isLoading = false;
-      notifyListeners();
-    }
+    });
   }
 
   void setOfflineChecked(String type, {bool notify = true}) {
@@ -396,55 +385,41 @@ class CheckoutController with ChangeNotifier {
       String? addressId,
       String? billingAddressId,
       String? paymentMethod}) async {
-    if (_isLoading || !await validatePurchaseEligibility()) {
-      return ApiResponseModel.withError('customer_purchase_restricted');
-    }
-    _isLoading = true;
-    notifyListeners();
+    final result = await _submit<ApiResponseModel>(() async {
+      final ApiResponseModel response =
+          await checkoutServiceInterface.digitalPaymentPlaceOrder(
+              orderNote, customerId, addressId, billingAddressId, paymentMethod,
+              _isCheckCreateAccount, passwordController.text.trim());
+      if (!_disposed) _handleDigitalResponse(response);
+      return response;
+    });
+    return result ?? ApiResponseModel.withError('customer_purchase_restricted');
+  }
 
-    ApiResponseModel apiResponse =
-        await checkoutServiceInterface.digitalPaymentPlaceOrder(
-            orderNote,
-            customerId,
-            addressId,
-            billingAddressId,
-            paymentMethod,
-            _isCheckCreateAccount,
-            passwordController.text.trim());
-
+  void _handleDigitalResponse(ApiResponseModel apiResponse) {
     if (apiResponse.response != null &&
         apiResponse.response?.statusCode == 200) {
-      _addressIndex = null;
-      _selectedAddressId = null;
-      _billingAddressIndex = null;
-      sameAsBilling = false;
-      _isLoading = false;
-
+      _resetOrderAddress();
       RouterHelper.getDigitalPaymentScreenRoute(
         url: apiResponse.response?.data['redirect_link'] ?? '',
         fromWallet: false,
         action: RouteAction.pushReplacement,
       );
     } else if (apiResponse.error == 'Already registered ') {
-      _isLoading = false;
       showCustomSnackBarWidget(
           getTranslated(apiResponse.error, Get.context!), Get.context!,
           snackBarType: SnackBarType.warning);
     } else if (apiResponse.response != null &&
         apiResponse.response!.statusCode == 403) {
-      _isLoading = false;
       showCustomSnackBarWidget(
           getTranslated(apiResponse.error, Get.context!), Get.context!,
           snackBarType: SnackBarType.error);
     } else {
-      _isLoading = false;
       showCustomSnackBarWidget(
           getTranslated('payment_method_not_properly_configured', Get.context!),
           Get.context!,
           snackBarType: SnackBarType.error);
     }
-    notifyListeners();
-    return apiResponse;
   }
 
   bool sameAsBilling = false;

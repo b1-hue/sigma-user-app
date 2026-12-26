@@ -31,39 +31,43 @@ class CategoryScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: SigmaCare.page,
       appBar: fromDashboard ? null : CustomAppBar(title: title),
-      body: SafeArea(
-        child: SigmaResponsiveContent(
-          child: Consumer<CategoryController>(
-            builder: (context, controller, _) {
-              final categories = controller.categoryList;
-              return Column(children: [
-                if (fromDashboard) _Header(title: title, arabic: arabic),
-                Expanded(
-                  child: categories.isEmpty
-                      ? const Center(child: CircularProgressIndicator())
-                      : LayoutBuilder(builder: (context, box) {
-                          final columns = box.maxWidth >= 900 ? 4 : 3;
-                          return GridView.builder(
-                            padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
-                            gridDelegate:
-                                SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: columns,
-                              mainAxisSpacing: 10,
-                              crossAxisSpacing: 10,
-                              mainAxisExtent: 132,
-                            ),
-                            itemCount: categories.length,
-                            itemBuilder: (context, index) => _CategoryTile(
-                              category: categories[index],
-                              arabic: arabic,
-                              onTap: () => _open(categories[index]),
-                            ),
-                          );
-                        }),
-                ),
-              ]);
-            },
-          ),
+      body: _buildCategoryListSafeArea(title, arabic),
+    );
+  }
+
+  SafeArea _buildCategoryListSafeArea(String title, bool arabic) {
+    return SafeArea(
+      child: SigmaResponsiveContent(
+        child: Consumer<CategoryController>(
+          builder: (context, controller, _) {
+            final categories = controller.categoryList;
+            return Column(children: [
+              if (fromDashboard) _Header(title: title, arabic: arabic),
+              Expanded(
+                child: categories.isEmpty
+                    ? const Center(child: CircularProgressIndicator())
+                    : LayoutBuilder(builder: (context, box) {
+                        final columns = box.maxWidth >= 900 ? 4 : 3;
+                        return GridView.builder(
+                          padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: columns,
+                            mainAxisSpacing: 10,
+                            crossAxisSpacing: 10,
+                            mainAxisExtent: 132,
+                          ),
+                          itemCount: categories.length,
+                          itemBuilder: (context, index) => _CategoryTile(
+                            category: categories[index],
+                            arabic: arabic,
+                            onTap: () => _open(categories[index]),
+                          ),
+                        );
+                      }),
+              ),
+            ]);
+          },
         ),
       ),
     );
@@ -131,40 +135,44 @@ class _CategoryTile extends StatelessWidget {
     return Semantics(
       button: true,
       label: category.name,
-      child: Material(
-        color: SigmaCare.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(SigmaCare.radiusCard),
-          side: const BorderSide(color: SigmaCare.subtleBorder),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(6, 12, 6, 10),
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              SigmaCategoryCircle(category: category, size: 54),
-              const SizedBox(height: 8),
-              Text(category.name ?? '',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
+      child: _buildOnTapMaterial(count),
+    );
+  }
+
+  Material _buildOnTapMaterial(int count) {
+    return Material(
+      color: SigmaCare.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(SigmaCare.radiusCard),
+        side: const BorderSide(color: SigmaCare.subtleBorder),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(6, 12, 6, 10),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            SigmaCategoryCircle(category: category, size: 54),
+            const SizedBox(height: 8),
+            Text(category.name ?? '',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                    fontSize: 12,
+                    height: 1.3,
+                    fontWeight: FontWeight.w700,
+                    color: SigmaCare.ink)),
+            if (count > 0) ...[
+              const SizedBox(height: 2),
+              Text(
+                  arabic
+                      ? '\u2066$count\u2069 منتج'
+                      : '\u2066$count\u2069 products',
                   style: const TextStyle(
-                      fontSize: 12,
-                      height: 1.3,
-                      fontWeight: FontWeight.w700,
-                      color: SigmaCare.ink)),
-              if (count > 0) ...[
-                const SizedBox(height: 2),
-                Text(
-                    arabic
-                        ? '\u2066$count\u2069 منتج'
-                        : '\u2066$count\u2069 products',
-                    style: const TextStyle(
-                        fontSize: 10.5, color: SigmaCare.muted)),
-              ],
-            ]),
-          ),
+                      fontSize: 10.5, color: SigmaCare.muted)),
+            ],
+          ]),
         ),
       ),
     );

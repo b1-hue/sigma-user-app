@@ -1,6 +1,7 @@
+import 'package:flutter_sixvalley_ecommerce/helper/payment_proof.dart';
 import 'package:flutter_sixvalley_ecommerce/helper/egypt_phone_helper.dart';
 import 'package:flutter/material.dart';
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_sixvalley_ecommerce/common/basewidget/custom_button_widget.dart';
 import 'package:flutter_sixvalley_ecommerce/common/basewidget/sigma_responsive_content.dart';
@@ -39,7 +40,16 @@ class _OfflinePaymentScreenState extends State<OfflinePaymentScreen> {
   final TextEditingController senderIdentifierController =
       TextEditingController();
   final GlobalKey<FormState> offlineFormKey = GlobalKey<FormState>();
-  File? _pickedImage;
+  XFile? _pickedImage;
+  Uint8List? _preview;
+
+  @override
+  void dispose() {
+    paymentController.dispose();
+    senderNameController.dispose();
+    senderIdentifierController.dispose();
+    super.dispose();
+  }
 
   int _senderIdentifierIndex(CheckoutController checkout) =>
       checkout.keyList.indexWhere((key) =>
@@ -61,32 +71,49 @@ class _OfflinePaymentScreenState extends State<OfflinePaymentScreen> {
         .trim();
   }
 
+  void _showProofError(String key) {
+    ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(getTranslated(key, context)!)));
+  }
+
   Future<void> _pickPaymentProof(BuildContext context,
       CheckoutController checkout, int? fieldIndex) async {
-    final image = await ImagePicker()
-        .pickImage(source: ImageSource.gallery, imageQuality: 75);
-    if (image == null) return;
-    final file = File(image.path);
-    final extension = image.path.split('.').last.toLowerCase();
-    final validType = const ['jpg', 'jpeg', 'png', 'webp'].contains(extension);
-    final validSize = await file.length() <= 5 * 1024 * 1024;
-    if (!mounted || !context.mounted) return;
-    if (!validType || !validSize) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(getTranslated(
-                validType
-                    ? 'wallet_proof_too_large'
-                    : 'wallet_proof_invalid_type',
-                context) ??
-            ''),
-      ));
+    late final XFile image;
+    try {
+      final picked = await ImagePicker()
+          .pickImage(source: ImageSource.gallery, imageQuality: 75);
+      if (picked == null || !mounted) return;
+      image = picked;
+      if (!hasPaymentProofExtension(image.name)) {
+        _showProofError('wallet_proof_invalid_type');
+        return;
+      }
+      final preview = await readPaymentProof(image);
+      if (!mounted) return;
+      setState(() {
+        _pickedImage = image;
+        _preview = preview;
+      });
+    } on FormatException {
+      if (mounted) _showProofError('wallet_proof_too_large');
+      return;
+    } catch (error) {
+      debugPrint('Receipt selection failed (${error.runtimeType})');
+      if (mounted) _showProofError('wallet_proof_invalid_format');
       return;
     }
-    setState(() => _pickedImage = file);
     if (fieldIndex != null &&
         fieldIndex < checkout.inputFieldControllerList.length) {
       checkout.inputFieldControllerList[fieldIndex].text = image.path;
     }
+  }
+
+  OfflineMethods? _resolveSelectedMethod(CheckoutController checkout) {
+    final methods = checkout.offlinePaymentModel?.offlineMethods;
+    if (methods == null || methods.isEmpty) return null;
+    final idx = checkout.offlineMethodSelectedIndex;
+    if (idx < 0 || idx >= methods.length) return methods.first;
+    return methods[idx];
   }
 
   @override
@@ -95,421 +122,524 @@ class _OfflinePaymentScreenState extends State<OfflinePaymentScreen> {
       appBar: CustomAppBar(title: getTranslated('transfer_payment', context)),
       body: SigmaResponsiveContent(
         child: Consumer<CheckoutController>(
-            builder: (context, checkoutProvider, _) {
-          final selectedMethod = checkoutProvider.offlinePaymentModel!
-              .offlineMethods![checkoutProvider.offlineMethodSelectedIndex];
-          final configuredInputs =
-              selectedMethod.methodInformations ?? const <MethodInformations>[];
-          final hasProofField =
-              configuredInputs.any((field) => field.inputType == 'image');
-          return CustomScrollView(slivers: [
-            SliverToBoxAdapter(
-                child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: Dimensions.homePagePadding),
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          TransferRecipientCard(
-                            channel: checkoutProvider.selectedTransferChannel,
-                            details: [
-                              for (final field in checkoutProvider
-                                      .offlinePaymentModel!
-                                      .offlineMethods![checkoutProvider
-                                          .offlineMethodSelectedIndex]
-                                      .methodFields ??
-                                  const <MethodFields>[])
-                                TransferRecipientDetail(field.inputName ?? '',
-                                    field.inputData ?? ''),
-                            ],
-                          ),
-                          Center(
-                              child: Padding(
-                                  padding: const EdgeInsets.all(
-                                      Dimensions.paddingSizeDefault),
-                                  child: Text(
-                                      '${getTranslated('amount', context)} : ${PriceConverter.convertPrice(context, widget.payableAmount)}',
-                                      style: textBold.copyWith(
-                                          fontSize:
-                                              Dimensions.fontSizeLarge)))),
-                          Text(
-                            '${getTranslated('payment_info', context)}',
-                            style: textBold.copyWith(
-                                fontSize: Dimensions.fontSizeLarge),
-                          ),
-                          Form(
-                            key: offlineFormKey,
-                            child: RepaintBoundary(
-                              child: ListView.builder(
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  shrinkWrap: true,
-                                  itemCount: configuredInputs.length +
-                                      (hasProofField ? 0 : 1),
-                                  itemBuilder: (context, index) {
-                                    if (index == configuredInputs.length) {
-                                      return Padding(
-                                        padding: const EdgeInsets.only(top: 16),
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                                getTranslated(
-                                                        'payment_screenshot',
-                                                        context) ??
-                                                    '',
-                                                style: textBold),
-                                            const SizedBox(height: 8),
-                                            OutlinedButton.icon(
-                                              onPressed: () =>
-                                                  _pickPaymentProof(context,
-                                                      checkoutProvider, null),
-                                              icon: const Icon(Icons
-                                                  .add_photo_alternate_outlined),
-                                              label: Text(getTranslated(
-                                                      'wallet_upload_proof',
-                                                      context) ??
-                                                  ''),
-                                            ),
-                                            if (_pickedImage != null)
-                                              Padding(
-                                                padding: const EdgeInsets.only(
-                                                    top: 8),
-                                                child: ClipRRect(
-                                                  borderRadius:
-                                                      BorderRadius.circular(12),
-                                                  child: Image.file(
-                                                      _pickedImage!,
-                                                      height: 140,
-                                                      width: double.infinity,
-                                                      fit: BoxFit.cover),
-                                                ),
-                                              ),
-                                            FormField<String>(
-                                              validator: (_) => _pickedImage ==
-                                                      null
-                                                  ? getTranslated(
-                                                      'wallet_proof_required',
-                                                      context)
-                                                  : null,
-                                              builder: (state) => state.hasError
-                                                  ? Text(state.errorText!,
-                                                      style: TextStyle(
-                                                          color:
-                                                              Theme.of(context)
-                                                                  .colorScheme
-                                                                  .error))
-                                                  : const SizedBox.shrink(),
-                                            ),
-                                          ],
-                                        ),
-                                      );
-                                    }
-                                    final methodInformation =
-                                        configuredInputs[index];
-
-                                    // إذا كان نوع الحقل القادم من الأدمن image يتم رسم زر اختيار صورة بدلاً من الـ TextField
-                                    if (methodInformation.inputType ==
-                                        'image') {
-                                      return Padding(
-                                        padding: const EdgeInsets.only(
-                                            top: Dimensions.paddingSizeDefault),
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              '${getTranslated(methodInformation.customerInput ?? '', context) ?? methodInformation.customerPlaceholder ?? ''}${methodInformation.isRequired == 1 ? ' *' : ''}',
-                                              style: textBold.copyWith(
-                                                  fontSize: Dimensions
-                                                      .fontSizeDefault),
-                                            ),
-                                            const SizedBox(height: 10),
-                                            InkWell(
-                                              onTap: () => _pickPaymentProof(
-                                                  context,
-                                                  checkoutProvider,
-                                                  index),
-                                              child: Container(
-                                                height: 140,
-                                                width: double.infinity,
-                                                decoration: BoxDecoration(
-                                                  color: Theme.of(context)
-                                                      .cardColor,
-                                                  borderRadius: BorderRadius
-                                                      .circular(Dimensions
-                                                          .paddingSizeSmall),
-                                                  border: Border.all(
-                                                      color: Theme.of(context)
-                                                          .hintColor
-                                                          .withValues(
-                                                              alpha: 0.5)),
-                                                ),
-                                                child: _pickedImage != null
-                                                    ? ClipRRect(
-                                                        borderRadius: BorderRadius
-                                                            .circular(Dimensions
-                                                                .paddingSizeSmall),
-                                                        child: Image.file(
-                                                            _pickedImage!,
-                                                            fit: BoxFit.cover),
-                                                      )
-                                                    : Column(
-                                                        mainAxisAlignment:
-                                                            MainAxisAlignment
-                                                                .center,
-                                                        children: [
-                                                          Icon(Icons.camera_alt,
-                                                              color: Theme.of(
-                                                                      context)
-                                                                  .hintColor,
-                                                              size: 40),
-                                                          const SizedBox(
-                                                              height: 8),
-                                                          Text(
-                                                            getTranslated(
-                                                                    'wallet_upload_proof',
-                                                                    context) ??
-                                                                '',
-                                                            style: textRegular.copyWith(
-                                                                color: Theme.of(
-                                                                        context)
-                                                                    .hintColor),
-                                                          ),
-                                                        ],
-                                                      ),
-                                              ),
-                                            ),
-                                            // حقل خفي للتحقق من أن المستخدم قام برفع الصورة إذا كانت مطلوبة (is_required = 1)
-                                            FormField<String>(
-                                              validator: (value) {
-                                                if (_pickedImage == null) {
-                                                  return getTranslated(
-                                                      'wallet_proof_required',
-                                                      context);
-                                                }
-                                                return null;
-                                              },
-                                              builder: (FormFieldState<String>
-                                                  state) {
-                                                return state.hasError
-                                                    ? Padding(
-                                                        padding:
-                                                            const EdgeInsets
-                                                                .only(
-                                                                top: 5,
-                                                                left: 5),
-                                                        child: Text(
-                                                            state.errorText!,
-                                                            style: textRegular
-                                                                .copyWith(
-                                                                    color: Colors
-                                                                        .red,
-                                                                    fontSize:
-                                                                        Dimensions
-                                                                            .fontSizeSmall)),
-                                                      )
-                                                    : const SizedBox();
-                                              },
-                                            ),
-                                          ],
-                                        ),
-                                      );
-                                    }
-
-                                    // الحقول النصية العادية ترسم TextField كما كانت سابقاً
-                                    final fieldKey =
-                                        methodInformation.customerInput ?? '';
-                                    final isSenderName =
-                                        fieldKey == 'sender_name';
-                                    final isSenderIdentifier =
-                                        fieldKey == 'sender_wallet_or_phone' ||
-                                            fieldKey == 'sender_identifier';
-                                    final isInstaPay = checkoutProvider
-                                            .selectedTransferChannel ==
-                                        'instapay';
-                                    final translatedLabel =
-                                        getTranslated(fieldKey, context);
-                                    final fallbackLabel = (methodInformation
-                                                .customerPlaceholder ??
-                                            fieldKey)
-                                        .replaceAll('_', ' ')
-                                        .capitalize();
-                                    final label = isSenderName
-                                        ? (isInstaPay
-                                            ? 'اسم الحساب الخاص بك'
-                                            : 'اسم المحفظة الخاصة بك')
-                                        : isSenderIdentifier
-                                            ? 'الرقم الذي حولت منه'
-                                            : translatedLabel != null &&
-                                                    translatedLabel != fieldKey
-                                                ? translatedLabel
-                                                : fallbackLabel;
-                                    final hint = isSenderName
-                                        ? getTranslated(
-                                                'transfer_sender_full_name_hint',
-                                                context) ??
-                                            label
-                                        : isSenderIdentifier
-                                            ? getTranslated(
-                                                    isInstaPay
-                                                        ? 'transfer_sender_instapay_hint'
-                                                        : 'transfer_sender_wallet_hint',
-                                                    context) ??
-                                                label
-                                            : (methodInformation
-                                                        .customerPlaceholder ??
-                                                    label)
-                                                .replaceAll('_', ' ')
-                                                .capitalize();
-                                    return Padding(
-                                      padding: const EdgeInsets.only(
-                                          top: Dimensions.paddingSizeDefault),
-                                      child: CustomTextFieldWidget(
-                                        controller: checkoutProvider
-                                            .inputFieldControllerList[index],
-                                        required: isSenderName ||
-                                            isSenderIdentifier ||
-                                            methodInformation.isRequired == 1,
-                                        labelText: label,
-                                        hintText: hint,
-                                        inputType: isSenderIdentifier
-                                            ? TextInputType.phone
-                                            : TextInputType.text,
-                                        validator: (value) {
-                                          if (isSenderIdentifier &&
-                                              !EgyptPhoneHelper.isValidLocal(
-                                                  value ?? '')) {
-                                            return 'أدخل رقم موبايل مصري صحيحًا من 11 رقمًا.';
-                                          }
-                                          // The sender's name is optional (website rule).
-                                          if (!isSenderName &&
-                                              (isSenderIdentifier ||
-                                                  methodInformation.isRequired ==
-                                                      1)) {
-                                            return ValidateCheck
-                                                .validateEmptyText(value,
-                                                    'transfer_field_required');
-                                          } else {
-                                            return null;
-                                          }
-                                        },
-                                      ),
-                                    );
-                                  }),
-                            ),
-                          ),
-                          if (!checkoutProvider.keyList
-                              .contains('sender_name')) ...[
-                            const SizedBox(height: 14),
-                            CustomTextFieldWidget(
-                              controller: senderNameController,
-                              // Optional, like the website: never blocks the payment.
-                              labelText:
-                                  '${getTranslated('transfer_sender_full_name', context)} (اختياري)',
-                              hintText: getTranslated(
-                                  'transfer_sender_full_name_hint', context),
-                              inputAction: TextInputAction.next,
-                              inputType: TextInputType.name,
-                            ),
-                          ],
-                          if (_senderIdentifierIndex(checkoutProvider) < 0) ...[
-                            const SizedBox(height: 14),
-                            CustomTextFieldWidget(
-                              controller: senderIdentifierController,
-                              required: true,
-                              labelText: getTranslated(
-                                  checkoutProvider.selectedTransferChannel ==
-                                          'instapay'
-                                      ? 'transfer_sender_instapay'
-                                      : 'transfer_sender_wallet',
-                                  context),
-                              hintText: getTranslated(
-                                  checkoutProvider.selectedTransferChannel ==
-                                          'instapay'
-                                      ? 'transfer_sender_instapay_hint'
-                                      : 'transfer_sender_wallet_hint',
-                                  context),
-                              inputAction: TextInputAction.next,
-                              inputType: TextInputType.text,
-                              validator: (value) =>
-                                  ValidateCheck.validateEmptyText(
-                                      value, 'transfer_field_required'),
-                            ),
-                          ],
-                          const SizedBox(
-                            height: 20,
-                          ),
-                          CustomTextFieldWidget(
-                            controller: paymentController,
-                            labelText: getTranslated('note', context),
-                            hintText: getTranslated('note', context),
-                          ),
-                          const SizedBox(
-                            height: 20,
-                          ),
-                        ])))
-          ]);
-        }),
+          builder: (context, checkoutProvider, _) =>
+              _buildPaymentBody(context, checkoutProvider),
+        ),
       ),
-      bottomNavigationBar:
-          Consumer<CheckoutController>(builder: (context, checkoutProvider, _) {
+      bottomNavigationBar: _buildProceedBar(),
+    );
+  }
+
+  Widget _buildPaymentBody(
+      BuildContext context, CheckoutController checkoutProvider) {
+    final selectedMethod = _resolveSelectedMethod(checkoutProvider);
+    if (selectedMethod == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    final configuredInputs =
+        selectedMethod.methodInformations ?? const <MethodInformations>[];
+    final hasProofField =
+        configuredInputs.any((field) => field.inputType == 'image');
+    return CustomScrollView(slivers: [
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+              horizontal: Dimensions.homePagePadding),
+          child: _buildPaymentContent(
+              context, checkoutProvider, configuredInputs, hasProofField),
+        ),
+      ),
+    ]);
+  }
+
+  Column _buildPaymentContent(BuildContext context,
+      CheckoutController checkoutProvider,
+      List<MethodInformations> configuredInputs, bool hasProofField) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _buildCheckoutProviderTransferRecipientCard(checkoutProvider),
+        _buildAmountCenter(context),
+        Text(
+          '${getTranslated('payment_info', context)}',
+          style: textBold.copyWith(fontSize: Dimensions.fontSizeLarge),
+        ),
+        _buildDynamicInputsForm(
+            checkoutProvider, configuredInputs, hasProofField),
+        if (!checkoutProvider.keyList.contains('sender_name')) ...[
+          const SizedBox(height: 14),
+          _buildTransferSenderFullNameCustomTextFieldWidget(context),
+        ],
+        if (_senderIdentifierIndex(checkoutProvider) < 0) ...[
+          const SizedBox(height: 14),
+          _buildCheckoutProviderCustomTextFieldWidget(
+              checkoutProvider, context),
+        ],
+        const SizedBox(height: 20),
+        CustomTextFieldWidget(
+          controller: paymentController,
+          labelText: getTranslated('note', context),
+          hintText: getTranslated('note', context),
+        ),
+        const SizedBox(height: 20),
+      ],
+    );
+  }
+
+  Form _buildDynamicInputsForm(
+    CheckoutController checkoutProvider,
+    List<MethodInformations> configuredInputs,
+    bool hasProofField,
+  ) {
+    return Form(
+      key: offlineFormKey,
+      child: RepaintBoundary(
+        child: ListView.builder(
+          physics: const NeverScrollableScrollPhysics(),
+          shrinkWrap: true,
+          itemCount: configuredInputs.length + (hasProofField ? 0 : 1),
+          itemBuilder: (context, index) => _buildDynamicInputItem(
+            context,
+            checkoutProvider,
+            configuredInputs,
+            index,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDynamicInputItem(
+    BuildContext context,
+    CheckoutController checkoutProvider,
+    List<MethodInformations> configuredInputs,
+    int index,
+  ) {
+    if (index == configuredInputs.length) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 16),
+        child: _buildPaymentScreenshotColumn(context, checkoutProvider),
+      );
+    }
+    final methodInformation = configuredInputs[index];
+    if (methodInformation.inputType == 'image') {
+      return _buildMethodInformationPadding(
+          methodInformation, context, checkoutProvider, index);
+    }
+    return _buildTextInputField(
+        context, checkoutProvider, methodInformation, index);
+  }
+
+  Widget _buildTextInputField(
+    BuildContext context,
+    CheckoutController checkoutProvider,
+    MethodInformations methodInformation,
+    int index,
+  ) {
+    final fieldKey = methodInformation.customerInput ?? '';
+    final isSenderName = fieldKey == 'sender_name';
+    final isSenderIdentifier = fieldKey == 'sender_wallet_or_phone' ||
+        fieldKey == 'sender_identifier';
+    final isInstaPay = checkoutProvider.selectedTransferChannel == 'instapay';
+    final label = _resolveFieldLabel(
+      context,
+      fieldKey: fieldKey,
+      placeholder: methodInformation.customerPlaceholder,
+      isSenderName: isSenderName,
+      isSenderIdentifier: isSenderIdentifier,
+      isInstaPay: isInstaPay,
+    );
+    final hint = _resolveFieldHint(
+      context,
+      label: label,
+      placeholder: methodInformation.customerPlaceholder,
+      isSenderName: isSenderName,
+      isSenderIdentifier: isSenderIdentifier,
+      isInstaPay: isInstaPay,
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: Dimensions.paddingSizeDefault),
+      child: CustomTextFieldWidget(
+        controller: checkoutProvider.inputFieldControllerList[index],
+        required: isSenderName ||
+            isSenderIdentifier ||
+            methodInformation.isRequired == 1,
+        labelText: label,
+        hintText: hint,
+        inputType:
+            isSenderIdentifier ? TextInputType.phone : TextInputType.text,
+        validator: (value) => _handleIsSenderIdentifierValidator(
+            isSenderIdentifier, value, isSenderName, methodInformation),
+      ),
+    );
+  }
+
+  String _resolveFieldLabel(
+    BuildContext context, {
+    required String fieldKey,
+    required String? placeholder,
+    required bool isSenderName,
+    required bool isSenderIdentifier,
+    required bool isInstaPay,
+  }) {
+    if (isSenderName) {
+      return isInstaPay ? 'اسم الحساب الخاص بك' : 'اسم المحفظة الخاصة بك';
+    }
+    if (isSenderIdentifier) return 'الرقم الذي حولت منه';
+    final translated = getTranslated(fieldKey, context);
+    if (translated != null && translated != fieldKey) return translated;
+    return (placeholder ?? fieldKey).replaceAll('_', ' ').capitalize();
+  }
+
+  String _resolveFieldHint(
+    BuildContext context, {
+    required String label,
+    required String? placeholder,
+    required bool isSenderName,
+    required bool isSenderIdentifier,
+    required bool isInstaPay,
+  }) {
+    if (isSenderName) {
+      return getTranslated('transfer_sender_full_name_hint', context) ?? label;
+    }
+    if (isSenderIdentifier) {
+      final key = isInstaPay
+          ? 'transfer_sender_instapay_hint'
+          : 'transfer_sender_wallet_hint';
+      return getTranslated(key, context) ?? label;
+    }
+    return (placeholder ?? label).replaceAll('_', ' ').capitalize();
+  }
+
+  Widget _buildProceedBar() {
+    return Consumer<CheckoutController>(
+      builder: (context, checkoutProvider, _) {
         return Consumer<ProfileController>(
-            builder: (context, profileProvider, _) {
+          builder: (context, profileProvider, _) {
             return Consumer<AddressController>(
-                builder: (context, locationProvider, _) {
-              return Padding(
+              builder: (context, locationProvider, _) => Padding(
                 padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
                 child: CustomButton(
                   isLoading: checkoutProvider.isLoading,
-                  onTap: () {
-                    final senderName = _senderName(checkoutProvider);
-                    final senderIdentifier =
-                        _senderIdentifier(checkoutProvider);
-                    if (!EgyptPhoneHelper.isValidLocal(senderIdentifier)) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(getTranslated(
-                                  'transfer_sender_details_required',
-                                  context) ??
-                              ''),
-                        ),
-                      );
-                      return;
-                    }
-                    if (offlineFormKey.currentState?.validate() ?? false) {
-                      String paymentNote = paymentController.text.trim();
-                      String orderNote =
-                          checkoutProvider.orderNoteController.text.trim();
-                      String addressId = checkoutProvider.addressIndex != null
-                          ? locationProvider
-                              .addressList![checkoutProvider.addressIndex!].id
-                              .toString()
-                          : '';
-
-                      const String billingAddressId = '';
-
-                      checkoutProvider.placeOrder(
-                        callback: widget.callback,
-                        paymentNote: paymentNote,
-                        addressID: addressId,
-                        billingAddressId: billingAddressId,
-                        orderNote: orderNote,
-                        senderName: senderName,
-                        senderIdentifier:
-                            EgyptPhoneHelper.normalizeLocal(senderIdentifier),
-                        paymentProofPath: _pickedImage?.path,
-                        isfOffline: true,
-                      );
-                    }
-                  },
+                  onTap: () =>
+                      _submitOfflineOrder(context, checkoutProvider, locationProvider),
                   buttonText: getTranslated('proceed', context),
                 ),
-              );
-            });
-        });
-      }),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _submitOfflineOrder(
+    BuildContext context,
+    CheckoutController checkoutProvider,
+    AddressController locationProvider,
+  ) {
+    if (checkoutProvider.isLoading) return;
+    final senderName = _senderName(checkoutProvider);
+    final senderIdentifier = _senderIdentifier(checkoutProvider);
+    if (!EgyptPhoneHelper.isValidLocal(senderIdentifier)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        _buildTransferSenderDetailsRequiredSnackBar(context),
+      );
+      return;
+    }
+    if (!(offlineFormKey.currentState?.validate() ?? false)) return;
+    final addresses = locationProvider.addressList;
+    final addressIndex = checkoutProvider.addressIndex;
+    final String addressId = (addresses != null &&
+            addressIndex != null &&
+            addressIndex >= 0 &&
+            addressIndex < addresses.length)
+        ? addresses[addressIndex].id.toString()
+        : '';
+    checkoutProvider.placeOrder(
+      callback: widget.callback,
+      paymentNote: paymentController.text.trim(),
+      addressID: addressId,
+      billingAddressId: '',
+      orderNote: checkoutProvider.orderNoteController.text.trim(),
+      senderName: senderName,
+      senderIdentifier: EgyptPhoneHelper.normalizeLocal(senderIdentifier),
+      paymentProofPath: _pickedImage?.path,
+      isfOffline: true,
+    );
+  }
+
+  String? _handleIsSenderIdentifierValidator(bool isSenderIdentifier, String? value, bool isSenderName, MethodInformations methodInformation) {
+    if (isSenderIdentifier &&
+        !EgyptPhoneHelper.isValidLocal(
+            value ?? '')) {
+      return 'أدخل رقم موبايل مصري صحيحًا من 11 رقمًا.';
+    }
+    // The sender's name is optional (website rule).
+    if (!isSenderName &&
+        (isSenderIdentifier ||
+            methodInformation.isRequired ==
+                1)) {
+      return ValidateCheck
+          .validateEmptyText(value,
+              'transfer_field_required');
+    } else {
+      return null;
+    }
+  }
+
+  SnackBar _buildTransferSenderDetailsRequiredSnackBar(BuildContext context) {
+    return SnackBar(
+      content: Text(getTranslated(
+              'transfer_sender_details_required',
+              context) ??
+          ''),
+    );
+  }
+
+  TransferRecipientCard _buildCheckoutProviderTransferRecipientCard(CheckoutController checkoutProvider) {
+    final selectedMethod = _resolveSelectedMethod(checkoutProvider);
+    return TransferRecipientCard(
+      channel: checkoutProvider.selectedTransferChannel,
+      details: [
+        for (final field in selectedMethod?.methodFields ?? const <MethodFields>[])
+          TransferRecipientDetail(field.inputName ?? '',
+              field.inputData ?? ''),
+      ],
+    );
+  }
+
+  Center _buildAmountCenter(BuildContext context) {
+    return Center(
+    child: Padding(
+        padding: const EdgeInsets.all(
+            Dimensions.paddingSizeDefault),
+        child: Text(
+            '${getTranslated('amount', context)} : ${PriceConverter.convertPrice(context, widget.payableAmount)}',
+            style: textBold.copyWith(
+                fontSize:
+                    Dimensions.fontSizeLarge))));
+  }
+
+  Column _buildPaymentScreenshotColumn(BuildContext context, CheckoutController checkoutProvider) {
+    return Column(
+      crossAxisAlignment:
+          CrossAxisAlignment.start,
+      children: [
+        Text(
+            getTranslated(
+                    'payment_screenshot',
+                    context) ??
+                '',
+            style: textBold),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: () =>
+              _pickPaymentProof(context,
+                  checkoutProvider, null),
+          icon: const Icon(Icons
+              .add_photo_alternate_outlined),
+          label: Text(getTranslated(
+                  'wallet_upload_proof',
+                  context) ??
+              ''),
+        ),
+        if (_pickedImage != null)
+          _buildPadding(),
+        _buildWalletProofRequiredFormField2(context),
+      ],
+    );
+  }
+
+  Padding _buildPadding() {
+    return Padding(
+      padding: const EdgeInsets.only(
+          top: 8),
+      child: ClipRRect(
+        borderRadius:
+            BorderRadius.circular(12),
+        child: Image.memory(
+            _preview!,
+            height: 140,
+            width: double.infinity,
+            fit: BoxFit.cover),
+      ),
+    );
+  }
+
+  FormField<String> _buildWalletProofRequiredFormField2(BuildContext context) {
+    return FormField<String>(
+      validator: (_) => _pickedImage ==
+              null
+          ? getTranslated(
+              'wallet_proof_required',
+              context)
+          : null,
+      builder: (state) => state.hasError
+          ? Text(state.errorText!,
+              style: TextStyle(
+                  color:
+                      Theme.of(context)
+                          .colorScheme
+                          .error))
+          : const SizedBox.shrink(),
+    );
+  }
+
+  Padding _buildMethodInformationPadding(MethodInformations methodInformation, BuildContext context, CheckoutController checkoutProvider, int index) {
+    return Padding(
+      padding: const EdgeInsets.only(
+          top: Dimensions.paddingSizeDefault),
+      child: Column(
+        crossAxisAlignment:
+            CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${getTranslated(methodInformation.customerInput ?? '', context) ?? methodInformation.customerPlaceholder ?? ''}${methodInformation.isRequired == 1 ? ' *' : ''}',
+            style: textBold.copyWith(
+                fontSize: Dimensions
+                    .fontSizeDefault),
+          ),
+          const SizedBox(height: 10),
+          _buildCheckoutProviderInkWell(context, checkoutProvider, index),
+          // حقل خفي للتحقق من أن المستخدم قام برفع الصورة إذا كانت مطلوبة (is_required = 1)
+          _buildWalletProofRequiredFormField(context),
+        ],
+      ),
+    );
+  }
+
+  InkWell _buildCheckoutProviderInkWell(BuildContext context, CheckoutController checkoutProvider, int index) {
+    return InkWell(
+      onTap: () => _pickPaymentProof(
+          context,
+          checkoutProvider,
+          index),
+      child: Container(
+        height: 140,
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: Theme.of(context)
+              .cardColor,
+          borderRadius: BorderRadius
+              .circular(Dimensions
+                  .paddingSizeSmall),
+          border: Border.all(
+              color: Theme.of(context)
+                  .hintColor
+                  .withValues(
+                      alpha: 0.5)),
+        ),
+        child: _pickedImage != null
+            ? ClipRRect(
+                borderRadius: BorderRadius
+                    .circular(Dimensions
+                        .paddingSizeSmall),
+                child: Image.memory(
+                    _preview!,
+                    fit: BoxFit.cover),
+              )
+            : _buildWalletUploadProofColumn(context),
+      ),
+    );
+  }
+
+  Column _buildWalletUploadProofColumn(BuildContext context) {
+    return Column(
+      mainAxisAlignment:
+          MainAxisAlignment
+              .center,
+      children: [
+        Icon(Icons.camera_alt,
+            color: Theme.of(
+                    context)
+                .hintColor,
+            size: 40),
+        const SizedBox(
+            height: 8),
+        Text(
+          getTranslated(
+                  'wallet_upload_proof',
+                  context) ??
+              '',
+          style: textRegular.copyWith(
+              color: Theme.of(
+                      context)
+                  .hintColor),
+        ),
+      ],
+    );
+  }
+
+  FormField<String> _buildWalletProofRequiredFormField(BuildContext context) {
+    return FormField<String>(
+      validator: (value) {
+        if (_pickedImage == null) {
+          return getTranslated(
+              'wallet_proof_required',
+              context);
+        }
+        return null;
+      },
+      builder: (FormFieldState<String>
+          state) {
+        return state.hasError
+            ? Padding(
+                padding:
+                    const EdgeInsets
+                        .only(
+                        top: 5,
+                        left: 5),
+                child: Text(
+                    state.errorText!,
+                    style: textRegular
+                        .copyWith(
+                            color: Colors
+                                .red,
+                            fontSize:
+                                Dimensions
+                                    .fontSizeSmall)),
+              )
+            : const SizedBox();
+      },
+    );
+  }
+
+  CustomTextFieldWidget _buildTransferSenderFullNameCustomTextFieldWidget(BuildContext context) {
+    return CustomTextFieldWidget(
+      controller: senderNameController,
+      // Optional, like the website: never blocks the payment.
+      labelText:
+          '${getTranslated('transfer_sender_full_name', context)} (اختياري)',
+      hintText: getTranslated(
+          'transfer_sender_full_name_hint', context),
+      inputAction: TextInputAction.next,
+      inputType: TextInputType.name,
+    );
+  }
+
+  CustomTextFieldWidget _buildCheckoutProviderCustomTextFieldWidget(CheckoutController checkoutProvider, BuildContext context) {
+    return CustomTextFieldWidget(
+      controller: senderIdentifierController,
+      required: true,
+      labelText: getTranslated(
+          checkoutProvider.selectedTransferChannel ==
+                  'instapay'
+              ? 'transfer_sender_instapay'
+              : 'transfer_sender_wallet',
+          context),
+      hintText: getTranslated(
+          checkoutProvider.selectedTransferChannel ==
+                  'instapay'
+              ? 'transfer_sender_instapay_hint'
+              : 'transfer_sender_wallet_hint',
+          context),
+      inputAction: TextInputAction.next,
+      inputType: TextInputType.text,
+      validator: (value) =>
+          ValidateCheck.validateEmptyText(
+              value, 'transfer_field_required'),
     );
   }
 }
